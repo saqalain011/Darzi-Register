@@ -238,5 +238,6 @@
   "listening": "سن رہا ہے…",
   "speechFailed": "آواز سے درج کرنا دستیاب نہیں",
   "measurementSlipTitle": "پیمائش کی سلپ",
-  "measurementShareCaption": "پیمائش - {name}"
+  "measurementShareCaption": "پیمائش - {name}",
+  "vibrationFeedback": "کمپن فیڈبیک"
 }

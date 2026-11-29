@@ -5,6 +5,7 @@ import '../db/database_helper.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/customer.dart';
 import '../services/shop_profile.dart';
+import '../utils/haptics.dart';
 import '../utils/input_formatters.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
@@ -366,6 +367,7 @@ class _DeleteCustomerDialogState extends State<_DeleteCustomerDialog> {
   bool _isDeleting = false;
 
   Future<void> _delete() async {
+    Haptics.error();
     setState(() => _isDeleting = true);
     final bool deleted = await widget.onDelete();
     if (!mounted) return;

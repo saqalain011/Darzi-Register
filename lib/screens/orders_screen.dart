@@ -5,6 +5,7 @@ import '../db/database_helper.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/order.dart';
 import '../utils/formatters.dart';
+import '../utils/haptics.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_spacing.dart';
 import '../widgets/order_status_chip.dart';
@@ -90,6 +91,7 @@ class OrdersScreenState extends State<OrdersScreen> {
 
   /// Opens the form, then refreshes the list if an order was saved.
   Future<void> _openNewOrder() async {
+    Haptics.light();
     final bool? saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(builder: (_) => const AddOrderScreen()),
     );

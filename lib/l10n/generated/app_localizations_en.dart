@@ -739,4 +739,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String measurementShareCaption(String name) {
     return 'Measurement - $name';
   }
+
+  @override
+  String get vibrationFeedback => 'Vibration feedback';
 }

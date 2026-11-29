@@ -4,10 +4,12 @@ import 'l10n/generated/app_localizations.dart';
 import 'screens/main_shell.dart';
 import 'services/locale_store.dart';
 import 'theme.dart';
+import 'utils/haptics.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLocale.load();
+  await Haptics.load();
   runApp(const DarziRegisterApp());
 }
 

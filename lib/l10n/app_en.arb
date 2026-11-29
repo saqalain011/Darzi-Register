@@ -547,6 +547,7 @@
   "speechFailed": "Voice input is not available",
   "measurementSlipTitle": "Measurement slip",
   "measurementShareCaption": "Measurement - {name}",
+  "vibrationFeedback": "Vibration feedback",
   "@measurementShareCaption": {
     "description": "Caption used when sharing a measurement slip.",
     "placeholders": {

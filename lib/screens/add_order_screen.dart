@@ -5,6 +5,7 @@ import '../db/database_helper.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/customer.dart';
 import '../models/order.dart';
+import '../utils/haptics.dart';
 import '../utils/input_formatters.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
@@ -53,6 +54,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
   }
 
   Future<void> _save() async {
+    Haptics.light();
     final AppLocalizations l10n = AppLocalizations.of(context);
     final Customer? customer = _selectedCustomer;
     if (customer?.id == null) return;

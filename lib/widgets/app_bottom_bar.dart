@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../utils/haptics.dart';
+
 /// Custom four-slot bottom bar with a raised Add action.
 ///
 /// Slot order is Customers, Add, Orders, Settings. `selectedIndex` follows the
@@ -40,6 +42,7 @@ class _AppBottomBarState extends State<AppBottomBar> {
   double _addScale = 1;
 
   Future<void> _pressAdd() async {
+    Haptics.light();
     if (mounted) setState(() => _addScale = 0.88);
     widget.onAdd();
     await Future<void>.delayed(const Duration(milliseconds: 120));
@@ -154,7 +157,10 @@ class _AppBottomBarState extends State<AppBottomBar> {
         selected: selected,
         button: true,
         child: InkResponse(
-          onTap: () => widget.onDestinationSelected(index),
+          onTap: () {
+            Haptics.selection();
+            widget.onDestinationSelected(index);
+          },
           containedInkWell: false,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

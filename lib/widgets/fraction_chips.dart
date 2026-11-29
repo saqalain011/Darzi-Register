@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/formatters.dart';
+import '../utils/haptics.dart';
 
 /// The three fraction options shown under a focused measurement field.
 ///
@@ -51,7 +52,10 @@ class FractionChips extends StatelessWidget {
         selected != null && (selected! - fraction).abs() < 1e-9;
 
     return InkWell(
-      onTap: () => onSelected(fraction),
+      onTap: () {
+        Haptics.selection();
+        onSelected(fraction);
+      },
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),

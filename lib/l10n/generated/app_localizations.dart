@@ -1531,6 +1531,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Measurement - {name}'**
   String measurementShareCaption(String name);
+
+  /// No description provided for @vibrationFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration feedback'**
+  String get vibrationFeedback;
 }
 
 class _AppLocalizationsDelegate

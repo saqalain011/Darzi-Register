@@ -11,6 +11,7 @@ import '../models/customer.dart';
 import '../models/measurement_catalog.dart';
 import '../models/measurement_set.dart';
 import '../utils/formatters.dart';
+import '../utils/haptics.dart';
 import '../utils/input_formatters.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
@@ -251,7 +252,9 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   // --- Navigation and saving ------------------------------------------------
 
   void _next() {
+    Haptics.selection();
     if (_step == 0 && !(_customerFormKey.currentState?.validate() ?? false)) {
+      Haptics.error();
       return;
     }
     setState(() => _step = _step + 1);
@@ -312,7 +315,9 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   }
 
   Future<void> _save({required bool includeOrder}) async {
+    Haptics.light();
     if (!_customerFieldsAreValid()) {
+      Haptics.error();
       setState(() => _step = 0);
       return;
     }
@@ -320,7 +325,10 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     final OrderFormState? orderForm = _orderFormKey.currentState;
     final bool createOrder =
         includeOrder && orderForm != null && !orderForm.isUntouched;
-    if (createOrder && !orderForm.validate()) return;
+    if (createOrder && !orderForm.validate()) {
+      Haptics.error();
+      return;
+    }
 
     final AppLocalizations l10n = AppLocalizations.of(context);
     setState(() => _isSaving = true);
@@ -514,7 +522,12 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
               width: 136,
               height: 48,
               child: OutlinedButton(
-                onPressed: _isSaving ? null : () => setState(() => _step = 0),
+                onPressed: _isSaving
+                    ? null
+                    : () {
+                        Haptics.selection();
+                        setState(() => _step = 0);
+                      },
                 child: Text(l10n.previousButton),
               ),
             ),
@@ -544,7 +557,12 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                 width: 136,
                 height: 48,
                 child: OutlinedButton(
-                  onPressed: _isSaving ? null : () => setState(() => _step = 1),
+                  onPressed: _isSaving
+                      ? null
+                      : () {
+                          Haptics.selection();
+                          setState(() => _step = 1);
+                        },
                   child: Text(l10n.previousButton),
                 ),
               ),
@@ -1111,7 +1129,10 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
           .toList(),
     );
 
-    if (code != null && mounted) setState(() => _choices[key] = code);
+    if (code != null && mounted) {
+      Haptics.selection();
+      setState(() => _choices[key] = code);
+    }
   }
 
   Widget _popupOption(MeasurementChoice choice, bool selected) {

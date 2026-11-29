@@ -736,4 +736,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String measurementShareCaption(String name) {
     return 'پیمائش - $name';
   }
+
+  @override
+  String get vibrationFeedback => 'کمپن فیڈبیک';
 }

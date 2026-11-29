@@ -3,13 +3,19 @@ import 'package:flutter/material.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../services/locale_store.dart';
+import '../utils/haptics.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_spacing.dart';
 import 'shop_profile_screen.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -37,6 +43,15 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               _LanguageTile(colors: colors),
+              const SizedBox(height: 12),
+              _HapticsTile(
+                colors: colors,
+                onChanged: (bool value) async {
+                  await Haptics.setEnabled(value);
+                  if (mounted) setState(() {});
+                  if (value) Haptics.selection();
+                },
+              ),
               const SizedBox(height: 12),
               _SettingsTile(
                 icon: Icons.logout_outlined,
@@ -105,6 +120,32 @@ class _SettingsTile extends StatelessWidget {
           const SizedBox(width: 12),
           Text(label, style: theme.textTheme.bodyLarge),
         ],
+      ),
+    );
+  }
+}
+
+class _HapticsTile extends StatelessWidget {
+  const _HapticsTile({required this.colors, required this.onChanged});
+
+  final ColorScheme colors;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+
+    return AppCard(
+      child: Material(
+        type: MaterialType.transparency,
+        child: SwitchListTile(
+          secondary: Icon(Icons.vibration_outlined, color: colors.primary),
+          title: Text(l10n.vibrationFeedback, style: theme.textTheme.bodyLarge),
+          value: Haptics.enabled,
+          onChanged: onChanged,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        ),
       ),
     );
   }
