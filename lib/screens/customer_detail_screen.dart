@@ -43,7 +43,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   double _balance = 0;
   bool _isLoading = true;
   bool _isSharing = false;
-  final GlobalKey _slipKey = GlobalKey();
+  final GlobalKey _slipFullKey = GlobalKey();
+  final GlobalKey _slipFirstKey = GlobalKey();
+  final GlobalKey _slipSecondKey = GlobalKey();
   ShopProfile _shopProfile = const ShopProfile();
 
   @override
@@ -180,30 +182,33 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     final AppLocalizations l10n = AppLocalizations.of(context);
     setState(() => _isSharing = true);
 
+    final DateTime date = DateTime.now();
     final OverlayState overlay = Overlay.of(context);
     final OverlayEntry entry = OverlayEntry(
       builder: (_) => Positioned(
         left: -10000,
         top: -10000,
-        child: RepaintBoundary(
-          key: _slipKey,
-          child: MeasurementSlip(
-            customer: _customer,
-            sets: _sets,
-            shopName: _shopProfile.shopName,
-            shopMobile: _shopProfile.mobile,
-            date: DateTime.now(),
-          ),
+        child: MeasurementSlipPack(
+          customer: _customer,
+          sets: _sets,
+          shopName: _shopProfile.shopName,
+          shopMobile: _shopProfile.mobile,
+          date: date,
+          fullKey: _slipFullKey,
+          firstKey: _slipFirstKey,
+          secondKey: _slipSecondKey,
         ),
       ),
     );
 
     overlay.insert(entry);
     try {
-      // Give the off-screen widget one frame to lay out before capture.
+      // Give the off-screen pages one frame to lay out before measuring.
       await Future<void>.delayed(const Duration(milliseconds: 50));
       await shareMeasurementSlip(
-        slipKey: _slipKey,
+        fullKey: _slipFullKey,
+        firstKey: _slipFirstKey,
+        secondKey: _slipSecondKey,
         l10n: l10n,
         customerName: _customer.name,
       );
