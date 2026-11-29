@@ -7,7 +7,6 @@ import '../models/customer.dart';
 import '../models/order.dart';
 import '../models/payment.dart';
 import '../utils/formatters.dart';
-import '../utils/haptics.dart';
 import '../utils/input_formatters.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
@@ -164,7 +163,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             TextButton(
               style: TextButton.styleFrom(foregroundColor: colors.error),
               onPressed: () {
-                Haptics.error();
                 Navigator.of(dialogContext).pop(true);
               },
               child: Text(l10n.deleteButton),
@@ -628,7 +626,6 @@ class _DeletePaymentDialogState extends State<_DeletePaymentDialog> {
   bool _isDeleting = false;
 
   Future<void> _delete() async {
-    Haptics.error();
     setState(() => _isDeleting = true);
     final bool deleted = await widget.onDelete();
     if (!mounted) return;

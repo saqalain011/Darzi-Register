@@ -86,12 +86,11 @@ void main() {
     await tester.pumpWidget(_screen(const SettingsScreen()));
     await _pump(tester);
 
-    await tester.tap(
-      find.byWidgetPredicate(
-        (Widget widget) => widget is Text && widget.data == 'اردو',
-      ),
-    );
-    await _pump(tester);
+    final Finder urdu = find.text('اردو');
+    await tester.ensureVisible(urdu);
+    await tester.pumpAndSettle();
+    await tester.tap(urdu);
+    await tester.pumpAndSettle();
 
     expect(AppLocale.notifier.value, const Locale('ur'));
     final SharedPreferences prefs = await SharedPreferences.getInstance();

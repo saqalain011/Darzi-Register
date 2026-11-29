@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../utils/haptics.dart';
-
 /// Floating, rounded snack bars using the active theme.
 class AppSnackbar {
   const AppSnackbar._();
 
   static void success(BuildContext context, String message) {
-    Haptics.success();
     final ColorScheme colors = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -32,7 +29,6 @@ class AppSnackbar {
   }
 
   static void error(BuildContext context, String message) {
-    Haptics.error();
     final ColorScheme colors = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

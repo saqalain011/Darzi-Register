@@ -10,7 +10,6 @@ import '../models/measurement_set.dart';
 import '../models/order.dart';
 import '../services/shop_profile.dart';
 import '../utils/formatters.dart';
-import '../utils/haptics.dart';
 import '../utils/input_formatters.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
@@ -123,7 +122,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   }
 
   Future<void> _edit() async {
-    Haptics.light();
     final bool? saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => AddCustomerScreen(customer: _customer, initialStep: 1),
@@ -133,7 +131,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   }
 
   Future<void> _newOrder() async {
-    Haptics.light();
     final bool? saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => AddOrderScreen(customer: _customer),
@@ -143,7 +140,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   }
 
   Future<void> _openOrder(Order order) async {
-    Haptics.light();
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => OrderDetailScreen(order: order)),
     );
@@ -166,14 +162,12 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   }
 
   void _call() {
-    Haptics.light();
     final String? phone = _customer.phone;
     if (phone == null || phone.isEmpty) return;
     _launch(Uri.parse('tel:${phoneDigits(phone)}'));
   }
 
   void _message() {
-    Haptics.light();
     final String? phone = _customer.phone;
     if (phone == null || phone.isEmpty) return;
     final String digits = phoneDigits(phone);
@@ -185,7 +179,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
 
   Future<void> _share() async {
     if (_sets.isEmpty || _isSharing) return;
-    Haptics.light();
     final AppLocalizations l10n = AppLocalizations.of(context);
     setState(() => _isSharing = true);
 
@@ -219,7 +212,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
         l10n: l10n,
         customerName: _customer.name,
       );
-      Haptics.success();
     } catch (error) {
       debugPrint('Failed to share: $error');
       if (mounted) AppSnackbar.error(context, l10n.shareFailed);
@@ -341,7 +333,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                 const SizedBox(height: 12),
                 TabBar(
                   controller: _tabController,
-                  onTap: (_) => Haptics.selection(),
                   labelColor: colors.primary,
                   unselectedLabelColor: colors.onSurfaceVariant,
                   indicatorColor: colors.primary,

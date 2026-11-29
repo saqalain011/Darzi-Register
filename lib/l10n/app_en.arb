@@ -532,7 +532,7 @@
   "saved": "Saved",
   "deleteAccount": "Delete account",
   "deleteAccountTitle": "Delete account?",
-  "deleteAccountMessage": "This permanently deletes all customers, measurements, orders, payments and the shop profile on this phone. Type DELETE to confirm.",
+  "deleteAccountMessage": "This permanently deletes all customers, measurements, orders, payments, the shop profile and the saved photo on this phone. It cannot be undone. Type DELETE to confirm.",
   "deleteConfirmHint": "Type DELETE",
   "logout": "Logout",
   "logoutTitle": "Logout?",
@@ -547,11 +547,49 @@
   "speechFailed": "Voice input is not available",
   "measurementSlipTitle": "Measurement slip",
   "measurementShareCaption": "Measurement - {name}",
-  "vibrationFeedback": "Vibration feedback",
   "@measurementShareCaption": {
     "description": "Caption used when sharing a measurement slip.",
     "placeholders": {
       "name": {"type": "String"}
     }
-  }
+  },
+  "settingsShopSection": "Shop",
+  "settingsPreferencesSection": "Preferences",
+  "settingsDataSection": "Data",
+  "settingsAboutSection": "About",
+  "settingsAccountSection": "Account",
+  "shopProfileSubtitle": "Name, address, photo",
+  "languageLabel": "Language",
+  "themeLabel": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "backupLabel": "Backup",
+  "backupSubtitle": "Available after Google sign-in",
+  "aboutTitle": "About",
+  "aboutMessage": "A simple register for customers, measurements and orders.",
+  "versionText": "Version {version} ({build})",
+  "@versionText": {
+    "description": "App version and build number.",
+    "placeholders": {
+      "version": {"type": "String"},
+      "build": {"type": "String"}
+    }
+  },
+  "yourShop": "Your shop",
+  "logoutRow": "Log out",
+  "logoutPlaceholder": "No account is connected yet. This only closes the local session.",
+  "shopPhotoTitle": "Shop photo",
+  "takePhoto": "Take photo",
+  "chooseFromGallery": "Choose from gallery",
+  "removePhoto": "Remove photo",
+  "photoRemoved": "Photo removed",
+  "photoCancelled": "Cancelled",
+  "photoPermissionDenied": "Camera permission denied",
+  "photoSaveFailed": "Could not save photo",
+  "shopSaveFailed": "Could not save shop profile",
+  "discardChangesTitle": "Discard changes?",
+  "discardChangesMessage": "You have unsaved changes. Discard them?",
+  "discardChanges": "Discard",
+  "keepEditing": "Keep editing"
 }

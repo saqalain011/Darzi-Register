@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../utils/formatters.dart';
-import '../utils/haptics.dart';
 
 /// A small integer stepper used for counts such as pockets or quantity.
 ///
@@ -79,7 +78,6 @@ class _CountStepperState extends State<CountStepper> {
                   tooltip: l10n.decreaseTooltip,
                   onPressed: canDecrease
                       ? () {
-                          Haptics.selection();
                           widget.onChanged(widget.value - 1);
                         }
                       : null,
@@ -97,7 +95,6 @@ class _CountStepperState extends State<CountStepper> {
                   tooltip: l10n.increaseTooltip,
                   onPressed: canIncrease
                       ? () {
-                          Haptics.selection();
                           widget.onChanged(widget.value + 1);
                         }
                       : null,

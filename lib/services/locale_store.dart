@@ -24,3 +24,12 @@ class AppLocale {
     await prefs.setString(_key, locale.languageCode);
   }
 }
+
+/// Small controller facade used by the Settings screen and by [main].
+class LocaleController {
+  const LocaleController._();
+
+  static ValueNotifier<Locale?> get notifier => AppLocale.notifier;
+  static Future<void> load() => AppLocale.load();
+  static Future<void> set(Locale locale) => AppLocale.set(locale);
+}

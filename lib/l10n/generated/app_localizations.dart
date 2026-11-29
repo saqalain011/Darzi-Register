@@ -1445,7 +1445,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountMessage.
   ///
   /// In en, this message translates to:
-  /// **'This permanently deletes all customers, measurements, orders, payments and the shop profile on this phone. Type DELETE to confirm.'**
+  /// **'This permanently deletes all customers, measurements, orders, payments, the shop profile and the saved photo on this phone. It cannot be undone. Type DELETE to confirm.'**
   String get deleteAccountMessage;
 
   /// No description provided for @deleteConfirmHint.
@@ -1532,11 +1532,197 @@ abstract class AppLocalizations {
   /// **'Measurement - {name}'**
   String measurementShareCaption(String name);
 
-  /// No description provided for @vibrationFeedback.
+  /// No description provided for @settingsShopSection.
   ///
   /// In en, this message translates to:
-  /// **'Vibration feedback'**
-  String get vibrationFeedback;
+  /// **'Shop'**
+  String get settingsShopSection;
+
+  /// No description provided for @settingsPreferencesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsPreferencesSection;
+
+  /// No description provided for @settingsDataSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get settingsDataSection;
+
+  /// No description provided for @settingsAboutSection.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAboutSection;
+
+  /// No description provided for @settingsAccountSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccountSection;
+
+  /// No description provided for @shopProfileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, address, photo'**
+  String get shopProfileSubtitle;
+
+  /// No description provided for @languageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageLabel;
+
+  /// No description provided for @themeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeLabel;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @backupLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get backupLabel;
+
+  /// No description provided for @backupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Available after Google sign-in'**
+  String get backupSubtitle;
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A simple register for customers, measurements and orders.'**
+  String get aboutMessage;
+
+  /// App version and build number.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} ({build})'**
+  String versionText(String version, String build);
+
+  /// No description provided for @yourShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shop'**
+  String get yourShop;
+
+  /// No description provided for @logoutRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get logoutRow;
+
+  /// No description provided for @logoutPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'No account is connected yet. This only closes the local session.'**
+  String get logoutPlaceholder;
+
+  /// No description provided for @shopPhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop photo'**
+  String get shopPhotoTitle;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get takePhoto;
+
+  /// No description provided for @chooseFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get chooseFromGallery;
+
+  /// No description provided for @removePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get removePhoto;
+
+  /// No description provided for @photoRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo removed'**
+  String get photoRemoved;
+
+  /// No description provided for @photoCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get photoCancelled;
+
+  /// No description provided for @photoPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission denied'**
+  String get photoPermissionDenied;
+
+  /// No description provided for @photoSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save photo'**
+  String get photoSaveFailed;
+
+  /// No description provided for @shopSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save shop profile'**
+  String get shopSaveFailed;
+
+  /// No description provided for @discardChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get discardChangesTitle;
+
+  /// No description provided for @discardChangesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You have unsaved changes. Discard them?'**
+  String get discardChangesMessage;
+
+  /// No description provided for @discardChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardChanges;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get keepEditing;
 }
 
 class _AppLocalizationsDelegate

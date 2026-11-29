@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../utils/haptics.dart';
 import 'app_spacing.dart';
 
 /// A checkbox styled like the app's other inputs: same height, rounded
@@ -60,7 +59,6 @@ class _InputCheckboxState extends State<InputCheckbox> {
         child: InkWell(
           onTap: widget.enabled
               ? () {
-                  Haptics.selection();
                   _focusNode.requestFocus();
                   widget.onChanged(!widget.value);
                 }

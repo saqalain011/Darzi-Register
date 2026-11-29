@@ -10,6 +10,7 @@ class SettingsRow extends StatelessWidget {
     required this.icon,
     required this.title,
     this.subtitle,
+    this.below,
     this.trailing,
     this.onTap,
     this.enabled = true,
@@ -18,6 +19,7 @@ class SettingsRow extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? subtitle;
+  final Widget? below;
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool enabled;
@@ -66,6 +68,10 @@ class SettingsRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: DesignTokens.rowSubtitle(colors.onSurfaceVariant),
                 ),
+              ],
+              if (below != null) ...<Widget>[
+                const SizedBox(height: DesignTokens.space1),
+                below!,
               ],
             ],
           ),

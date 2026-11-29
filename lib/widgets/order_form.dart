@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/order.dart';
 import '../utils/formatters.dart';
-import '../utils/haptics.dart';
 import 'app_spacing.dart';
 import 'count_stepper.dart';
 import 'order_status_chip.dart';
@@ -222,7 +221,6 @@ class OrderFormState extends State<OrderForm> {
                 labelFor,
                 value,
                 (String code) {
-                  Haptics.selection();
                   field.didChange(code);
                   onSelected(code);
                 },

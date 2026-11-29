@@ -691,7 +691,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get deleteAccountMessage =>
-      'یہ اس فون پر تمام گاہک، پیمائشیں، آرڈرز، ادائیگیاں اور دکان کی پروفائل مستقل طور پر حذف کر دے گا۔ تصدیق کے لیے DELETE لکھیں۔';
+      'یہ اس فون پر تمام گاہک، پیمائشیں، آرڈرز، ادائیگیاں، دکان کی پروفائل اور محفوظ تصویر مستقل طور پر حذف کر دے گا۔ اسے واپس نہیں لایا جا سکتا۔ تصدیق کے لیے DELETE لکھیں۔';
 
   @override
   String get deleteConfirmHint => 'DELETE لکھیں';
@@ -738,5 +738,102 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
-  String get vibrationFeedback => 'کمپن فیڈبیک';
+  String get settingsShopSection => 'دکان';
+
+  @override
+  String get settingsPreferencesSection => 'ترجیحات';
+
+  @override
+  String get settingsDataSection => 'ڈیٹا';
+
+  @override
+  String get settingsAboutSection => 'تعارف';
+
+  @override
+  String get settingsAccountSection => 'اکاؤنٹ';
+
+  @override
+  String get shopProfileSubtitle => 'نام، پتہ، تصویر';
+
+  @override
+  String get languageLabel => 'زبان';
+
+  @override
+  String get themeLabel => 'تھیم';
+
+  @override
+  String get themeSystem => 'سسٹم';
+
+  @override
+  String get themeLight => 'روشنی';
+
+  @override
+  String get themeDark => 'تاریکی';
+
+  @override
+  String get backupLabel => 'بیک اپ';
+
+  @override
+  String get backupSubtitle => 'Google سائن ان کے بعد دستیاب';
+
+  @override
+  String get aboutTitle => 'تعارف';
+
+  @override
+  String get aboutMessage => 'گاہک، پیمائش اور آرڈرز کے لیے سادہ رجسٹر۔';
+
+  @override
+  String versionText(String version, String build) {
+    return 'ورژن $version ($build)';
+  }
+
+  @override
+  String get yourShop => 'آپ کی دکان';
+
+  @override
+  String get logoutRow => 'لاگ آؤٹ';
+
+  @override
+  String get logoutPlaceholder =>
+      'ابھی کوئی اکاؤنٹ منسلک نہیں۔ یہ صرف مقامی سیشن بند کرتا ہے۔';
+
+  @override
+  String get shopPhotoTitle => 'دکان کی تصویر';
+
+  @override
+  String get takePhoto => 'تصویر لیں';
+
+  @override
+  String get chooseFromGallery => 'گیلری سے منتخب کریں';
+
+  @override
+  String get removePhoto => 'تصویر ہٹائیں';
+
+  @override
+  String get photoRemoved => 'تصویر ہٹا دی گئی';
+
+  @override
+  String get photoCancelled => 'منسوخ';
+
+  @override
+  String get photoPermissionDenied => 'کیمرا کی اجازت نہیں ملی';
+
+  @override
+  String get photoSaveFailed => 'تصویر محفوظ نہیں ہو سکی';
+
+  @override
+  String get shopSaveFailed => 'دکان کی پروفائل محفوظ نہیں ہو سکی';
+
+  @override
+  String get discardChangesTitle => 'تبدیلیاں ضائع کریں؟';
+
+  @override
+  String get discardChangesMessage =>
+      'آپ کے پاس محفوظ نہ کی گئی تبدیلیاں ہیں۔ کیا انہیں ضائع کریں؟';
+
+  @override
+  String get discardChanges => 'ضائع کریں';
+
+  @override
+  String get keepEditing => 'ترمیم جاری رکھیں';
 }

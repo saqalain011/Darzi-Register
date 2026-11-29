@@ -5,7 +5,6 @@ import '../db/database_helper.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../services/shop_profile.dart';
-import '../utils/haptics.dart';
 import '../utils/input_formatters.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/form_width.dart';
@@ -60,9 +59,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
   }
 
   Future<void> _save() async {
-    Haptics.light();
     if (!(_formKey.currentState?.validate() ?? false)) {
-      Haptics.error();
       return;
     }
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -259,7 +256,6 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           style: TextButton.styleFrom(foregroundColor: colors.error),
           onPressed: _controller.text.trim().toUpperCase() == 'DELETE'
               ? () {
-                  Haptics.error();
                   Navigator.of(context).pop(true);
                 }
               : null,

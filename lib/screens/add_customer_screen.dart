@@ -11,7 +11,6 @@ import '../models/customer.dart';
 import '../models/measurement_catalog.dart';
 import '../models/measurement_set.dart';
 import '../utils/formatters.dart';
-import '../utils/haptics.dart';
 import '../utils/input_formatters.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
@@ -252,9 +251,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   // --- Navigation and saving ------------------------------------------------
 
   void _next() {
-    Haptics.selection();
     if (_step == 0 && !(_customerFormKey.currentState?.validate() ?? false)) {
-      Haptics.error();
       return;
     }
     setState(() => _step = _step + 1);
@@ -315,9 +312,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   }
 
   Future<void> _save({required bool includeOrder}) async {
-    Haptics.light();
     if (!_customerFieldsAreValid()) {
-      Haptics.error();
       setState(() => _step = 0);
       return;
     }
@@ -326,7 +321,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     final bool createOrder =
         includeOrder && orderForm != null && !orderForm.isUntouched;
     if (createOrder && !orderForm.validate()) {
-      Haptics.error();
       return;
     }
 
@@ -526,7 +520,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                     onPressed: _isSaving
                         ? null
                         : () {
-                            Haptics.selection();
                             setState(() => _step = 0);
                           },
                     child: FittedBox(
@@ -571,7 +564,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                       onPressed: _isSaving
                           ? null
                           : () {
-                              Haptics.selection();
                               setState(() => _step = 1);
                             },
                       child: FittedBox(
@@ -1155,7 +1147,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     );
 
     if (code != null && mounted) {
-      Haptics.selection();
       setState(() => _choices[key] = code);
     }
   }

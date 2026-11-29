@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'screens/main_shell.dart';
 import 'services/locale_store.dart';
+import 'services/theme_mode_store.dart';
 import 'theme.dart';
-import 'utils/haptics.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await AppLocale.load();
-  await Haptics.load();
+  // Load both choices before runApp so the first frame uses the saved values.
+  await LocaleController.load();
+  await ThemeModeController.load();
   runApp(const DarziRegisterApp());
 }
 
@@ -20,20 +21,24 @@ class DarziRegisterApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<Locale?>(
-      valueListenable: AppLocale.notifier,
+      valueListenable: LocaleController.notifier,
       builder: (BuildContext context, Locale? locale, Widget? child) {
-        return MaterialApp(
-          // The window title is localized as well.
-          onGenerateTitle: (BuildContext context) =>
-              AppLocalizations.of(context).appTitle,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          themeMode: ThemeMode.system,
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const MainShell(),
+        return ValueListenableBuilder<ThemeMode>(
+          valueListenable: ThemeModeController.notifier,
+          builder: (BuildContext context, ThemeMode mode, Widget? child) {
+            return MaterialApp(
+              onGenerateTitle: (BuildContext context) =>
+                  AppLocalizations.of(context).appTitle,
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: mode,
+              locale: locale,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const MainShell(),
+            );
+          },
         );
       },
     );

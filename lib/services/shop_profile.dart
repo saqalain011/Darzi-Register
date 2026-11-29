@@ -8,6 +8,7 @@ class ShopProfile {
     this.shopName = '',
     this.mobile = '',
     this.email = '',
+    this.address = '',
     this.ownerName = '',
     this.photoPath = '',
   });
@@ -15,6 +16,7 @@ class ShopProfile {
   final String shopName;
   final String mobile;
   final String email;
+  final String address;
   final String ownerName;
   final String photoPath;
 
@@ -22,6 +24,7 @@ class ShopProfile {
       shopName.isEmpty &&
       mobile.isEmpty &&
       email.isEmpty &&
+      address.isEmpty &&
       ownerName.isEmpty &&
       photoPath.isEmpty;
 
@@ -29,6 +32,7 @@ class ShopProfile {
     String? shopName,
     String? mobile,
     String? email,
+    String? address,
     String? ownerName,
     String? photoPath,
   }) {
@@ -36,6 +40,7 @@ class ShopProfile {
       shopName: shopName ?? this.shopName,
       mobile: mobile ?? this.mobile,
       email: email ?? this.email,
+      address: address ?? this.address,
       ownerName: ownerName ?? this.ownerName,
       photoPath: photoPath ?? this.photoPath,
     );
@@ -54,6 +59,7 @@ class ShopProfileStore {
       shopName: prefs.getString('${_prefix}shopName') ?? '',
       mobile: prefs.getString('${_prefix}mobile') ?? '',
       email: prefs.getString('${_prefix}email') ?? '',
+      address: prefs.getString('${_prefix}address') ?? '',
       ownerName: prefs.getString('${_prefix}ownerName') ?? '',
       photoPath: prefs.getString('${_prefix}photoPath') ?? '',
     );
@@ -64,6 +70,7 @@ class ShopProfileStore {
     await prefs.setString('${_prefix}shopName', profile.shopName);
     await prefs.setString('${_prefix}mobile', profile.mobile);
     await prefs.setString('${_prefix}email', profile.email);
+    await prefs.setString('${_prefix}address', profile.address);
     await prefs.setString('${_prefix}ownerName', profile.ownerName);
     await prefs.setString('${_prefix}photoPath', profile.photoPath);
   }
@@ -74,6 +81,7 @@ class ShopProfileStore {
       prefs.remove('${_prefix}shopName'),
       prefs.remove('${_prefix}mobile'),
       prefs.remove('${_prefix}email'),
+      prefs.remove('${_prefix}address'),
       prefs.remove('${_prefix}ownerName'),
       prefs.remove('${_prefix}photoPath'),
     ]);

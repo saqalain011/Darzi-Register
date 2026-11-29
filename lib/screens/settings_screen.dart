@@ -1,13 +1,25 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../services/locale_store.dart';
-import '../utils/haptics.dart';
-import '../widgets/app_card.dart';
-import '../widgets/app_spacing.dart';
+import '../services/shop_profile.dart';
+import '../services/theme_mode_store.dart';
+import '../ui/design/app_icons.dart';
+import '../ui/design/app_segmented.dart';
+import '../ui/design/design_tokens.dart';
+import '../ui/design/group_entrance.dart';
+import '../ui/design/grouped_card.dart';
+import '../ui/design/hero_header.dart';
+import '../ui/design/section_label.dart';
+import '../ui/design/settings_row.dart';
+import '../widgets/app_bottom_bar.dart';
 import 'shop_profile_screen.dart';
 
+/// Premium Settings tab: shop, preferences, data, about and account.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -16,63 +28,111 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
+  static const ShopProfileStore _store = ShopProfileStore();
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsTitle)),
-      body: ListWidth(
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              _SettingsTile(
-                icon: Icons.store_outlined,
-                label: l10n.shopProfileTitle,
-                onTap: () async {
-                  await Navigator.of(context).push<bool>(
-                    MaterialPageRoute<bool>(
-                      builder: (_) => const ShopProfileScreen(),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-              _LanguageTile(colors: colors),
-              const SizedBox(height: 12),
-              _HapticsTile(
-                colors: colors,
-                onChanged: (bool value) async {
-                  await Haptics.setEnabled(value);
-                  if (mounted) setState(() {});
-                  if (value) Haptics.selection();
-                },
-              ),
-              const SizedBox(height: 12),
-              _SettingsTile(
-                icon: Icons.logout_outlined,
-                label: l10n.logout,
-                onTap: () => _confirmLogout(context),
-              ),
-            ],
+  ShopProfile _profile = const ShopProfile();
+  PackageInfo? _packageInfo;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+    _loadPackageInfo();
+  }
+
+  Future<void> _loadProfile() async {
+    final ShopProfile profile = await _store.load();
+    if (mounted) setState(() => _profile = profile);
+  }
+
+  Future<void> _loadPackageInfo() async {
+    try {
+      final PackageInfo info = await PackageInfo.fromPlatform();
+      if (mounted) setState(() => _packageInfo = info);
+    } catch (error) {
+      debugPrint('Failed to read package info: $error');
+    }
+  }
+
+  ImageProvider? get _heroPhoto {
+    final String path = _profile.photoPath;
+    if (path.isEmpty) return null;
+    final File file = File(path);
+    if (!file.existsSync()) return null;
+    return FileImage(file);
+  }
+
+  String get _heroSubtitle {
+    final String address = _profile.address.trim();
+    if (address.isEmpty) return '';
+    return address.split(RegExp(r'[\r\n]')).first;
+  }
+
+  Future<void> _openShopProfile() async {
+    final bool? changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => ShopProfileScreen(store: _store)),
+    );
+    if (changed == true) await _loadProfile();
+  }
+
+  Future<void> _editPhoto() async {
+    // The shop-photo picker is implemented in the shop profile task; opening
+    // the profile keeps this button useful until the shared sheet is wired.
+    await _openShopProfile();
+  }
+
+  Future<void> _showAboutSheet() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final String version = l10n.versionText(
+      _packageInfo?.version ?? '1.0.0',
+      _packageInfo?.buildNumber ?? '1',
+    );
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (BuildContext context) {
+        final ColorScheme colors = Theme.of(context).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(DesignTokens.space3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  l10n.aboutTitle,
+                  style: DesignTokens.screenTitle(colors.onSurface),
+                ),
+                const SizedBox(height: DesignTokens.space2),
+                Text(
+                  l10n.appTitle,
+                  style: DesignTokens.rowTitle(colors.onSurface),
+                ),
+                const SizedBox(height: DesignTokens.space1),
+                Text(
+                  version,
+                  style: DesignTokens.rowSubtitle(colors.onSurfaceVariant),
+                ),
+                const SizedBox(height: DesignTokens.space1),
+                Text(
+                  l10n.aboutMessage,
+                  style: DesignTokens.rowSubtitle(colors.onSurfaceVariant),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Future<void> _confirmLogout(BuildContext context) async {
+  Future<void> _confirmLogout() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final bool confirmed =
         await showDialog<bool>(
           context: context,
           builder: (_) => AlertDialog(
             title: Text(l10n.logoutTitle),
-            content: Text(l10n.logoutMessage),
+            content: Text(l10n.logoutPlaceholder),
             actions: <Widget>[
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
@@ -80,7 +140,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(true),
-                child: Text(l10n.logout),
+                child: Text(l10n.logoutRow),
               ),
             ],
           ),
@@ -88,135 +148,194 @@ class _SettingsScreenState extends State<SettingsScreen> {
         false;
     if (!confirmed) return;
 
-    // TODO: placeholder until real Google/Firebase sign-out exists.
+    // TODO: real Google/Firebase sign-out arrives with login. No claim is made
+    // that an account was signed out; this only clears the local session.
     await AuthService.signOut();
-    if (context.mounted) {
-      Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
-    }
+    if (!mounted) return;
+    Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
   }
-}
-
-class _SettingsTile extends StatelessWidget {
-  const _SettingsTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
-
-    return AppCard(
-      onTap: onTap,
-      child: Row(
-        children: <Widget>[
-          Icon(icon, color: colors.primary),
-          const SizedBox(width: 12),
-          Text(label, style: theme.textTheme.bodyLarge),
-        ],
-      ),
-    );
-  }
-}
-
-class _HapticsTile extends StatelessWidget {
-  const _HapticsTile({required this.colors, required this.onChanged});
-
-  final ColorScheme colors;
-  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = Theme.of(context).colorScheme;
 
-    return AppCard(
-      child: Material(
-        type: MaterialType.transparency,
-        child: SwitchListTile(
-          secondary: Icon(Icons.vibration_outlined, color: colors.primary),
-          title: Text(l10n.vibrationFeedback, style: theme.textTheme.bodyLarge),
-          value: Haptics.enabled,
-          onChanged: onChanged,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        ),
-      ),
-    );
-  }
-}
-
-class _LanguageTile extends StatelessWidget {
-  const _LanguageTile({required this.colors});
-
-  final ColorScheme colors;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final Locale current =
-        AppLocale.notifier.value ?? Localizations.localeOf(context);
-
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          _languageOption(
-            context: context,
-            title: l10n.english,
-            preview: l10n.englishPreview,
-            locale: const Locale('en'),
-            current: current,
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: AppBottomBar.addRaise + DesignTokens.space3,
           ),
-          const SizedBox(height: 8),
-          _languageOption(
-            context: context,
-            title: l10n.urdu,
-            preview: l10n.urduPreview,
-            locale: const Locale('ur'),
-            current: current,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _languageOption({
-    required BuildContext context,
-    required String title,
-    required String preview,
-    required Locale locale,
-    required Locale current,
-  }) {
-    final bool selected = current.languageCode == locale.languageCode;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: () => AppLocale.set(locale),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(title, style: Theme.of(context).textTheme.bodyLarge),
-                  const SizedBox(height: 2),
-                  Text(
-                    preview,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              GroupEntrance(
+                child: HeroHeader(
+                  photo: _heroPhoto,
+                  title: _profile.shopName.trim().isEmpty
+                      ? l10n.yourShop
+                      : _profile.shopName.trim(),
+                  subtitle: _heroSubtitle,
+                  onEditPhoto: _editPhoto,
+                  onTap: _openShopProfile,
+                ),
               ),
-            ),
-            if (selected) Icon(Icons.check, color: colors.primary),
-          ],
+              GroupEntrance(
+                child: SectionLabel(text: l10n.settingsShopSection),
+              ),
+              GroupEntrance(
+                child: GroupedCard(
+                  children: <Widget>[
+                    SettingsRow(
+                      icon: AppIcons.shop,
+                      title: l10n.shopProfileTitle,
+                      subtitle: l10n.shopProfileSubtitle,
+                      onTap: _openShopProfile,
+                    ),
+                  ],
+                ),
+              ),
+              GroupEntrance(
+                child: SectionLabel(text: l10n.settingsPreferencesSection),
+              ),
+              GroupEntrance(
+                child: GroupedCard(
+                  children: <Widget>[
+                    ValueListenableBuilder<Locale?>(
+                      valueListenable: LocaleController.notifier,
+                      builder:
+                          (
+                            BuildContext context,
+                            Locale? locale,
+                            Widget? child,
+                          ) {
+                            final int selected =
+                                (locale ?? Localizations.localeOf(context))
+                                        .languageCode ==
+                                    'ur'
+                                ? 1
+                                : 0;
+                            return SettingsRow(
+                              icon: AppIcons.language,
+                              title: l10n.languageLabel,
+                              trailing: const SizedBox.shrink(),
+                              below: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  AppSegmented(
+                                    options: <String>[l10n.english, l10n.urdu],
+                                    selectedIndex: selected,
+                                    onChanged: (int index) =>
+                                        LocaleController.set(
+                                          index == 1
+                                              ? const Locale('ur')
+                                              : const Locale('en'),
+                                        ),
+                                  ),
+                                  const SizedBox(height: DesignTokens.space1),
+                                  Text(
+                                    selected == 1
+                                        ? l10n.urduPreview
+                                        : l10n.englishPreview,
+                                    style: DesignTokens.rowSubtitle(
+                                      colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                    ),
+                    ValueListenableBuilder<ThemeMode>(
+                      valueListenable: ThemeModeController.notifier,
+                      builder:
+                          (
+                            BuildContext context,
+                            ThemeMode mode,
+                            Widget? child,
+                          ) {
+                            final int selected = switch (mode) {
+                              ThemeMode.light => 1,
+                              ThemeMode.dark => 2,
+                              ThemeMode.system => 0,
+                            };
+                            return SettingsRow(
+                              icon: AppIcons.theme,
+                              title: l10n.themeLabel,
+                              trailing: const SizedBox.shrink(),
+                              below: AppSegmented(
+                                options: <String>[
+                                  l10n.themeSystem,
+                                  l10n.themeLight,
+                                  l10n.themeDark,
+                                ],
+                                selectedIndex: selected,
+                                onChanged: (int index) {
+                                  ThemeModeController.set(switch (index) {
+                                    1 => ThemeMode.light,
+                                    2 => ThemeMode.dark,
+                                    _ => ThemeMode.system,
+                                  });
+                                },
+                              ),
+                            );
+                          },
+                    ),
+                  ],
+                ),
+              ),
+              GroupEntrance(
+                child: SectionLabel(text: l10n.settingsDataSection),
+              ),
+              GroupEntrance(
+                child: GroupedCard(
+                  children: <Widget>[
+                    SettingsRow(
+                      icon: AppIcons.backup,
+                      title: l10n.backupLabel,
+                      subtitle: l10n.backupSubtitle,
+                      enabled: false,
+                      // TODO: enable once Google sign-in and cloud backup exist.
+                      onTap: null,
+                    ),
+                  ],
+                ),
+              ),
+              GroupEntrance(
+                child: SectionLabel(text: l10n.settingsAboutSection),
+              ),
+              GroupEntrance(
+                child: GroupedCard(
+                  children: <Widget>[
+                    SettingsRow(
+                      icon: AppIcons.about,
+                      title: l10n.aboutTitle,
+                      subtitle: l10n.versionText(
+                        _packageInfo?.version ?? '1.0.0',
+                        _packageInfo?.buildNumber ?? '1',
+                      ),
+                      onTap: _showAboutSheet,
+                    ),
+                  ],
+                ),
+              ),
+              GroupEntrance(
+                child: SectionLabel(text: l10n.settingsAccountSection),
+              ),
+              GroupEntrance(
+                child: GroupedCard(
+                  children: <Widget>[
+                    SettingsRow(
+                      icon: AppIcons.logout,
+                      title: l10n.logoutRow,
+                      onTap: _confirmLogout,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

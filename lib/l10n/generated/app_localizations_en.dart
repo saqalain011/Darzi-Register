@@ -694,7 +694,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountMessage =>
-      'This permanently deletes all customers, measurements, orders, payments and the shop profile on this phone. Type DELETE to confirm.';
+      'This permanently deletes all customers, measurements, orders, payments, the shop profile and the saved photo on this phone. It cannot be undone. Type DELETE to confirm.';
 
   @override
   String get deleteConfirmHint => 'Type DELETE';
@@ -741,5 +741,102 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vibrationFeedback => 'Vibration feedback';
+  String get settingsShopSection => 'Shop';
+
+  @override
+  String get settingsPreferencesSection => 'Preferences';
+
+  @override
+  String get settingsDataSection => 'Data';
+
+  @override
+  String get settingsAboutSection => 'About';
+
+  @override
+  String get settingsAccountSection => 'Account';
+
+  @override
+  String get shopProfileSubtitle => 'Name, address, photo';
+
+  @override
+  String get languageLabel => 'Language';
+
+  @override
+  String get themeLabel => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get backupLabel => 'Backup';
+
+  @override
+  String get backupSubtitle => 'Available after Google sign-in';
+
+  @override
+  String get aboutTitle => 'About';
+
+  @override
+  String get aboutMessage =>
+      'A simple register for customers, measurements and orders.';
+
+  @override
+  String versionText(String version, String build) {
+    return 'Version $version ($build)';
+  }
+
+  @override
+  String get yourShop => 'Your shop';
+
+  @override
+  String get logoutRow => 'Log out';
+
+  @override
+  String get logoutPlaceholder =>
+      'No account is connected yet. This only closes the local session.';
+
+  @override
+  String get shopPhotoTitle => 'Shop photo';
+
+  @override
+  String get takePhoto => 'Take photo';
+
+  @override
+  String get chooseFromGallery => 'Choose from gallery';
+
+  @override
+  String get removePhoto => 'Remove photo';
+
+  @override
+  String get photoRemoved => 'Photo removed';
+
+  @override
+  String get photoCancelled => 'Cancelled';
+
+  @override
+  String get photoPermissionDenied => 'Camera permission denied';
+
+  @override
+  String get photoSaveFailed => 'Could not save photo';
+
+  @override
+  String get shopSaveFailed => 'Could not save shop profile';
+
+  @override
+  String get discardChangesTitle => 'Discard changes?';
+
+  @override
+  String get discardChangesMessage => 'You have unsaved changes. Discard them?';
+
+  @override
+  String get discardChanges => 'Discard';
+
+  @override
+  String get keepEditing => 'Keep editing';
 }
