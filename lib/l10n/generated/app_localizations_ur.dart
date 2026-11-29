@@ -728,4 +728,12 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get speechFailed => 'آواز سے درج کرنا دستیاب نہیں';
+
+  @override
+  String get measurementSlipTitle => 'پیمائش کی سلپ';
+
+  @override
+  String measurementShareCaption(String name) {
+    return 'پیمائش - $name';
+  }
 }

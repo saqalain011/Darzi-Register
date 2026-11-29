@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../db/database_helper.dart';
@@ -16,6 +15,7 @@ import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/app_spacing.dart';
 import '../widgets/measurement_input.dart';
+import '../widgets/measurement_slip.dart';
 import '../widgets/order_status_chip.dart';
 import 'add_customer_screen.dart';
 import 'add_order_screen.dart';
@@ -42,6 +42,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   List<MeasurementSet> _sets = <MeasurementSet>[];
   double _balance = 0;
   bool _isLoading = true;
+  bool _isSharing = false;
+  final GlobalKey _slipKey = GlobalKey();
   ShopProfile _shopProfile = const ShopProfile();
 
   @override
@@ -174,43 +176,43 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   }
 
   Future<void> _share() async {
+    if (_sets.isEmpty || _isSharing) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final StringBuffer text = StringBuffer()
-      ..writeln(
-        _shopProfile.shopName.isEmpty ? l10n.appTitle : _shopProfile.shopName,
-      )
-      ..writeln(_customer.name)
-      ..writeln(
-        _customer.phone == null || _customer.phone!.isEmpty
-            ? l10n.noPhoneNumber
-            : formatPhone(_customer.phone!),
-      )
-      ..writeln(formatMediumDate(context, DateTime.now()))
-      ..writeln();
+    setState(() => _isSharing = true);
 
-    for (final String section in <String>[
-      MeasurementGarment.qameez,
-      MeasurementGarment.shalwar,
-      MeasurementGarment.suit,
-    ]) {
-      final MeasurementSet? set = _sets.cast<MeasurementSet?>().firstWhere(
-        (MeasurementSet? item) => item?.garmentType == section,
-        orElse: () => null,
-      );
-      if (set == null) continue;
+    final OverlayState overlay = Overlay.of(context);
+    final OverlayEntry entry = OverlayEntry(
+      builder: (_) => Positioned(
+        left: -10000,
+        top: -10000,
+        child: RepaintBoundary(
+          key: _slipKey,
+          child: MeasurementSlip(
+            customer: _customer,
+            sets: _sets,
+            shopName: _shopProfile.shopName,
+            shopMobile: _shopProfile.mobile,
+            date: DateTime.now(),
+          ),
+        ),
+      ),
+    );
 
-      text.writeln(_sectionTitle(section, l10n));
-      for (final MapEntry<String, String> row in _rowsForSet(set, l10n)) {
-        text.writeln('${row.value}: ${row.key}');
-      }
-      text.writeln();
-    }
-
+    overlay.insert(entry);
     try {
-      await SharePlus.instance.share(ShareParams(text: text.toString()));
+      // Give the off-screen widget one frame to lay out before capture.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await shareMeasurementSlip(
+        slipKey: _slipKey,
+        l10n: l10n,
+        customerName: _customer.name,
+      );
     } catch (error) {
       debugPrint('Failed to share: $error');
       if (mounted) AppSnackbar.error(context, l10n.shareFailed);
+    } finally {
+      entry.remove();
+      if (mounted) setState(() => _isSharing = false);
     }
   }
 
@@ -461,8 +463,14 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
             ),
             IconButton(
               tooltip: l10n.shareButton,
-              onPressed: _share,
-              icon: const Icon(Icons.share_outlined),
+              onPressed: _sets.isEmpty || _isSharing ? null : _share,
+              icon: _isSharing
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.share_outlined),
             ),
             IconButton(
               tooltip: l10n.editButton,

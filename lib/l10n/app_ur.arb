@@ -236,5 +236,7 @@
   "urduPreview": "گاہک · آرڈرز · ترتیبات",
   "microphoneButton": "آواز سے درج کریں",
   "listening": "سن رہا ہے…",
-  "speechFailed": "آواز سے درج کرنا دستیاب نہیں"
+  "speechFailed": "آواز سے درج کرنا دستیاب نہیں",
+  "measurementSlipTitle": "پیمائش کی سلپ",
+  "measurementShareCaption": "پیمائش - {name}"
 }

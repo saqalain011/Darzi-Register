@@ -1519,6 +1519,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice input is not available'**
   String get speechFailed;
+
+  /// No description provided for @measurementSlipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement slip'**
+  String get measurementSlipTitle;
+
+  /// Caption used when sharing a measurement slip.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement - {name}'**
+  String measurementShareCaption(String name);
 }
 
 class _AppLocalizationsDelegate

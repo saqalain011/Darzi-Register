@@ -731,4 +731,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speechFailed => 'Voice input is not available';
+
+  @override
+  String get measurementSlipTitle => 'Measurement slip';
+
+  @override
+  String measurementShareCaption(String name) {
+    return 'Measurement - $name';
+  }
 }

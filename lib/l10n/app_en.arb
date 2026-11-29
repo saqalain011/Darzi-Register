@@ -544,5 +544,13 @@
   "urduPreview": "گاہک · آرڈرز · ترتیبات",
   "microphoneButton": "Voice input",
   "listening": "Listening…",
-  "speechFailed": "Voice input is not available"
+  "speechFailed": "Voice input is not available",
+  "measurementSlipTitle": "Measurement slip",
+  "measurementShareCaption": "Measurement - {name}",
+  "@measurementShareCaption": {
+    "description": "Caption used when sharing a measurement slip.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  }
 }
