@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 /// Single place where Settings icons are chosen.
 ///
-/// The initial implementation uses Material icons as placeholders; Task 2b
-/// swaps these getters to the approved Tabler outline set.
+/// All icons are outline variants from the approved Tabler set.
 class AppIcons {
   const AppIcons._();
 
-  static const IconData shop = Icons.store_outlined;
-  static const IconData camera = Icons.photo_camera_outlined;
-  static const IconData language = Icons.language;
-  static const IconData theme = Icons.dark_mode_outlined;
-  static const IconData backup = Icons.cloud_upload_outlined;
-  static const IconData about = Icons.info_outline;
-  static const IconData logout = Icons.logout;
-  static const IconData delete = Icons.delete_outline;
-  static const IconData gallery = Icons.photo_outlined;
+  static const IconData shop = TablerIcons.buildingStore;
+  static const IconData camera = TablerIcons.camera;
+  static const IconData language = TablerIcons.language;
+  static const IconData theme = TablerIcons.moon;
+  static const IconData backup = TablerIcons.cloudUpload;
+  static const IconData about = TablerIcons.infoCircle;
+  static const IconData logout = TablerIcons.logout;
+  static const IconData delete = TablerIcons.trash;
+  static const IconData gallery = TablerIcons.photo;
 
+  /// Icon fonts do not mirror themselves, so the chevron is chosen by direction.
   static IconData chevron(BuildContext context) =>
       Directionality.of(context) == TextDirection.rtl
-      ? Icons.chevron_left
-      : Icons.chevron_right;
+      ? TablerIcons.chevronLeft
+      : TablerIcons.chevronRight;
 }
