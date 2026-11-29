@@ -42,8 +42,7 @@ class MeasurementValueText extends StatelessWidget {
           ],
         ],
       ),
-      textDirection: TextDirection.ltr,
-      textAlign: TextAlign.center,
+      textAlign: TextAlign.start,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
@@ -276,34 +275,33 @@ class _MeasurementInputBodyState extends State<_MeasurementInputBody> {
                   // node is always attached and a tap can focus it.
                   Opacity(
                     opacity: focused ? 1 : 0,
-                    child: Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          SizedBox(
-                            width: fieldWidth,
-                            child: TextField(
-                              controller: _wholeController,
-                              focusNode: _focusNode,
-                              enabled: widget.enabled,
-                              onChanged: (_) => _emit(),
-                              keyboardType: TextInputType.number,
-                              inputFormatters: <TextInputFormatter>[
-                                FilteringTextInputFormatter.digitsOnly,
-                              ],
-                              textDirection: TextDirection.ltr,
-                              textAlign: TextAlign.center,
-                              style: base,
-                              decoration: const InputDecoration(
-                                border: InputBorder.none,
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
-                              ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      children: <Widget>[
+                        SizedBox(
+                          width: fieldWidth,
+                          child: TextField(
+                            controller: _wholeController,
+                            focusNode: _focusNode,
+                            enabled: widget.enabled,
+                            onChanged: (_) => _emit(),
+                            keyboardType: TextInputType.number,
+                            inputFormatters: <TextInputFormatter>[
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            textAlign: TextAlign.start,
+                            style: base,
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
                             ),
                           ),
-                          if (fractionText.isNotEmpty)
-                            Text.rich(
+                        ),
+                        if (fractionText.isNotEmpty)
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text.rich(
                               TextSpan(
                                 children: <InlineSpan>[
                                   const TextSpan(text: '\u2009'),
@@ -314,8 +312,8 @@ class _MeasurementInputBodyState extends State<_MeasurementInputBody> {
                                 ],
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
                   ),
                   if (!focused)

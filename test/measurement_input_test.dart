@@ -229,7 +229,7 @@ void main() {
     expect(find.text('1/4'), findsNothing);
   });
 
-  testWidgets('digits and fraction stay left-to-right in an RTL form', (
+  testWidgets('field respects RTL direction in an Urdu form', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -244,11 +244,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       Directionality.of(tester.element(find.byType(TextField))),
-      TextDirection.ltr,
+      TextDirection.rtl,
     );
   });
 
-  testWidgets('empty focused field stays empty and centres its value', (
+  testWidgets('empty focused field stays empty and is start-aligned', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -265,9 +265,36 @@ void main() {
     );
     expect(
       tester.widget<TextField>(find.byType(TextField)).textAlign,
-      TextAlign.center,
+      TextAlign.start,
     );
     expect(find.text('0'), findsNothing);
+  });
+
+  testWidgets('a focused field has one editable widget and no circular card', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _harness(
+        MeasurementInput(
+          key: const ValueKey<String>('single-editable'),
+          label: 'Length',
+          initialValue: 38.5,
+        ),
+      ),
+    );
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EditableText), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (Widget widget) =>
+            widget is Container &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration! as BoxDecoration).shape == BoxShape.circle,
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('pocket counters still provide the -/+ buttons', (

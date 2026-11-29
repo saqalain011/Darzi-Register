@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/order.dart';
 import '../utils/formatters.dart';
+import 'app_spacing.dart';
 import 'count_stepper.dart';
 import 'order_status_chip.dart';
 import 'remarks_field.dart';
@@ -149,7 +150,7 @@ class OrderFormState extends State<OrderForm> {
       color: colors.surface,
       elevation: 4,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppSpacing.popupRadius),
         side: BorderSide(color: colors.outlineVariant),
       ),
       constraints: BoxConstraints(

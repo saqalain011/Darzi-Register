@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_spacing.dart';
+
 /// A checkbox styled like the app's other inputs: same height, rounded
 /// outline, surface colour and blue focus border. Tapping anywhere toggles it.
 class InputCheckbox extends StatefulWidget {
@@ -61,7 +63,7 @@ class _InputCheckboxState extends State<InputCheckbox> {
                   widget.onChanged(!widget.value);
                 }
               : null,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppSpacing.fieldRadius),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 120),
             height: 56,
@@ -70,7 +72,7 @@ class _InputCheckboxState extends State<InputCheckbox> {
               color:
                   theme.inputDecorationTheme.fillColor ??
                   colors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppSpacing.fieldRadius),
               border: Border.fromBorderSide(side),
             ),
             child: Row(

@@ -9,7 +9,9 @@ import '../models/measurement_catalog.dart';
 import '../models/measurement_set.dart';
 import '../utils/formatters.dart';
 import '../utils/input_formatters.dart';
+import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
+import '../widgets/app_spacing.dart';
 import '../widgets/count_stepper.dart';
 import '../widgets/form_width.dart';
 import '../widgets/input_checkbox.dart';
@@ -573,7 +575,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
           textInputAction: TextInputAction.next,
           inputFormatters: <TextInputFormatter>[const NameInputFormatter()],
           decoration: InputDecoration(
-            hintText: l10n.customerNameHint,
+            labelText: l10n.customerNameHint,
             prefixIcon: const Icon(Icons.person_outline),
           ),
           validator: (String? value) {
@@ -595,9 +597,10 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
           textInputAction: TextInputAction.next,
           inputFormatters: <TextInputFormatter>[const PhoneInputFormatter()],
           decoration: InputDecoration(
+            labelText: l10n.mobileNumberHint,
             hintText: _phoneFocusNode.hasFocus && _phoneController.text.isEmpty
                 ? l10n.mobileNumberFormatHint
-                : l10n.mobileNumberHint,
+                : null,
             prefixIcon: const Icon(Icons.phone_outlined),
           ),
           validator: (String? value) {
@@ -722,12 +725,9 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   Widget _buildSectionHeader(String title, IconData icon) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
-    return Container(
+    return AppCard(
+      verticalMargin: 0,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
-      ),
       child: Row(
         children: <Widget>[
           Icon(icon, size: 20, color: colors.primary),
@@ -1017,7 +1017,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       color: colors.surface,
       elevation: 4,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppSpacing.popupRadius),
         side: BorderSide(color: colors.outlineVariant),
       ),
       constraints: BoxConstraints(
@@ -1048,7 +1048,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       decoration: selected
           ? BoxDecoration(
               color: colors.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppSpacing.popupRadius),
             )
           : null,
       child: Row(
