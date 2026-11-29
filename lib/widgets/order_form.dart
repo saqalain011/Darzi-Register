@@ -173,7 +173,7 @@ class OrderFormState extends State<OrderForm> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: selected == code
-                            ? colors.onPrimaryContainer
+                            ? colors.primary
                             : colors.onSurface,
                         fontWeight: selected == code
                             ? FontWeight.w600

@@ -25,6 +25,13 @@ class AppTheme {
   static const Color darkMuted = Color(0xFFCBD5E1);
   static const Color softBorderDark = Color(0xFF374151);
 
+  /// Tick/selection colours shared by checkboxes, radios and selected chips.
+  static const Color uncheckedBoxBorder = Color(0xFF9AA3B2);
+  static const Color selectedChipTint = Color(0xFFE3EBFA);
+  static const Color segmentedTrack = Color(0xFFE6EAF1);
+  static const Color heroPlaceholder = Color(0xFFD9E4F7);
+  static const Color hairline = Color(0xFFDDE2EA);
+
   static ThemeData get light => _buildTheme(Brightness.light);
   static ThemeData get dark => _buildTheme(Brightness.dark);
 
@@ -206,41 +213,61 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(style: outlineButton),
       textButtonTheme: TextButtonThemeData(style: textButton),
       chipTheme: ChipThemeData(
-        backgroundColor: colors.surfaceContainerHighest,
-        selectedColor: colors.primary,
-        secondarySelectedColor: colors.primaryContainer,
-        checkmarkColor: colors.onPrimary,
+        backgroundColor: isDark ? colors.surfaceContainerHigh : white,
+        selectedColor: isDark ? colors.primaryContainer : selectedChipTint,
+        secondarySelectedColor: isDark
+            ? colors.primaryContainer
+            : selectedChipTint,
+        checkmarkColor: colors.primary,
         disabledColor: colors.surfaceContainerHighest,
         side: BorderSide(color: colors.outlineVariant),
         shape: pillShape,
-        labelStyle: TextStyle(color: colors.onSurface, fontSize: 12),
-        secondaryLabelStyle: TextStyle(color: colors.onPrimary, fontSize: 12),
+        labelStyle: TextStyle(
+          color: isDark ? colors.onPrimaryContainer : colors.primary,
+          fontSize: 12,
+        ),
+        secondaryLabelStyle: TextStyle(color: colors.primary, fontSize: 12),
         padding: const EdgeInsets.symmetric(horizontal: 6),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith<Color>((
           Set<WidgetState> states,
         ) {
+          if (states.contains(WidgetState.selected)) return colors.primary;
+          return isDark ? colors.surfaceContainerLow : white;
+        }),
+        // Light: white tick on blue. Dark: dark tick on light-blue fill.
+        checkColor: WidgetStatePropertyAll<Color>(colors.onPrimary),
+        side: BorderSide(
+          color: isDark ? colors.outline : uncheckedBoxBorder,
+          width: 1.5,
+        ),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith<Color>((
+          Set<WidgetState> states,
+        ) {
           return states.contains(WidgetState.selected)
               ? colors.primary
-              : surfaceColor;
+              : (isDark ? colors.outline : uncheckedBoxBorder);
         }),
-        checkColor: WidgetStatePropertyAll<Color>(colors.onPrimary),
-        side: BorderSide(color: colors.outline),
+        overlayColor: WidgetStatePropertyAll<Color>(
+          colors.primary.withValues(alpha: 0.12),
+        ),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith<Color>((
           Set<WidgetState> states,
         ) {
           return states.contains(WidgetState.selected)
-              ? colors.primary
-              : colors.onSurfaceVariant;
+              ? colors.onPrimary
+              : (isDark ? colors.onSurfaceVariant : uncheckedBoxBorder);
         }),
         trackColor: WidgetStateProperty.resolveWith<Color>((
           Set<WidgetState> states,
         ) {
           return states.contains(WidgetState.selected)
-              ? colors.primary.withValues(alpha: 0.5)
+              ? colors.primary
               : colors.surfaceContainerHighest;
         }),
       ),

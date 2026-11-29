@@ -14,6 +14,9 @@ class MeasurementSpacing {
   /// Section title banner -> first field row (~12 px, ~0.22 x field).
   static const double titleGap = 12;
 
+  /// Section card title row -> first field row inside the card.
+  static const double cardTitleGap = 8;
+
   /// One field row -> next field row (~8 px, ~0.15 x field).
   static const double rowGap = 8;
 

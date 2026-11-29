@@ -36,13 +36,17 @@ Future<void> _unfocus(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-String _plain(WidgetTester tester) {
-  final Finder rich = find.descendant(
-    of: find.byType(MeasurementValueText),
-    matching: find.byType(RichText),
+TextSpan _span(WidgetTester tester) {
+  final Finder fieldFinder = find.byType(TextField);
+  final TextField field = tester.widget<TextField>(fieldFinder);
+  return field.controller!.buildTextSpan(
+    context: tester.element(fieldFinder),
+    style: field.style,
+    withComposing: false,
   );
-  return tester.widget<RichText>(rich).text.toPlainText();
 }
+
+String _plain(WidgetTester tester) => _span(tester).toPlainText();
 
 void main() {
   testWidgets('38 plus 1/2 shows 38<thin-space>1/2 and stores 38.5', (
@@ -72,20 +76,12 @@ void main() {
     expect(captured, 38.5);
 
     // Focused view: thin space + smaller fraction, no glued text.
-    final Finder fieldRow = find.ancestor(
-      of: find.byType(TextField),
-      matching: find.byType(Row),
+    final TextSpan root = _span(tester);
+    expect(root.toPlainText(), '38\u20091/2');
+    final TextSpan fraction = root.children!.whereType<TextSpan>().firstWhere(
+      (TextSpan child) => child.text == '1/2',
     );
-    final RichText rich = tester
-        .widgetList<RichText>(
-          find.descendant(of: fieldRow, matching: find.byType(RichText)),
-        )
-        .singleWhere(
-          (RichText item) => item.text.toPlainText().contains('1/2'),
-        );
-    final TextSpan root = rich.text as TextSpan;
-    expect(rich.text.toPlainText(), '\u20091/2');
-    expect(root.children, isNotNull);
+    expect(fraction.style?.fontSize, lessThan(root.style?.fontSize ?? 16));
 
     await _unfocus(tester);
     expect(_plain(tester), '38\u20091/2');
@@ -284,7 +280,7 @@ void main() {
   });
 
   testWidgets(
-    'every focused measurement field has one editable widget and no circle',
+    'every measurement field has one outlined field and stays fixed',
     (WidgetTester tester) async {
       const List<String> labels = <String>[
         'Length',
@@ -297,6 +293,9 @@ void main() {
         'Slit',
         'Collar size',
         'Cuff size',
+        'Shalwar length',
+        'Ankle',
+        'Shalwar width',
       ];
 
       await tester.pumpWidget(
@@ -327,29 +326,127 @@ void main() {
         await tester.tap(field);
         await tester.pumpAndSettle();
 
+        final Finder measurement = find.ancestor(
+          of: field,
+          matching: find.byType(MeasurementInput),
+        );
+        final Finder textFields = find.descendant(
+          of: measurement,
+          matching: find.byType(TextField),
+        );
+        final Finder decorators = find.descendant(
+          of: measurement,
+          matching: find.byType(InputDecorator),
+        );
+
         expect(
-          find.descendant(of: field, matching: find.byType(EditableText)),
+          textFields,
+          findsOneWidget,
+          reason: '$label must contain exactly one TextField',
+        );
+        expect(
+          decorators,
+          findsOneWidget,
+          reason: '$label must contain exactly one InputDecorator',
+        );
+        expect(
+          find.descendant(of: measurement, matching: find.byType(EditableText)),
           findsOneWidget,
           reason: '$label must contain exactly one editable widget',
         );
+
+        final TextField textField = tester.widget<TextField>(textFields);
         expect(
-          tester
-              .widget<TextField>(
-                find.descendant(of: field, matching: find.byType(TextField)),
-              )
-              .enableInteractiveSelection,
+          textField.enableInteractiveSelection,
           isFalse,
           reason: '$label must not show selection handles',
         );
         expect(
+          textField.selectionControls,
+          isA<NoSelectionHandles>(),
+          reason: '$label must build no handle widget',
+        );
+        expect(
+          textField.showCursor ?? true,
+          isTrue,
+          reason: '$label must keep its blinking cursor',
+        );
+        expect(
+          textField.cursorWidth,
+          2.0,
+          reason: '$label keeps the default thin cursor',
+        );
+
+        final InputDecorator decorator = tester.widget<InputDecorator>(
+          decorators,
+        );
+        expect(
+          decorator.decoration.border,
+          isA<OutlineInputBorder>(),
+          reason: '$label must use one outlined field decoration',
+        );
+        expect(
           find.descendant(
-            of: field,
+            of: measurement,
             matching: find.byWidgetPredicate(_isCircularShape),
           ),
           findsNothing,
           reason: '$label must not contain a circular widget',
         );
+
+        final Size fieldSizeBefore = tester.getSize(field);
+        final Size widgetSizeBefore = tester.getSize(measurement);
+        await tester.enterText(textFields, '123445');
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.getSize(field),
+          fieldSizeBefore,
+          reason: '$label field must not grow while typing digits',
+        );
+        expect(
+          tester.getSize(measurement),
+          widgetSizeBefore,
+          reason: '$label widget must not grow while typing digits',
+        );
       }
+    },
+  );
+
+  testWidgets(
+    'tapping a measurement field creates no magnifier or selection overlay',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _harness(
+          MeasurementInput(
+            key: const ValueKey<String>('overlay'),
+            label: 'Length',
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      final EditableText editable = tester.widget<EditableText>(
+        find.byType(EditableText),
+      );
+      expect(editable.enableInteractiveSelection, isFalse);
+      expect(editable.selectionControls, isNull);
+      expect(editable.showSelectionHandles, isFalse);
+      expect(find.byType(TextMagnifier), findsNothing);
+      expect(find.byType(RawMagnifier), findsNothing);
+      expect(find.byType(SelectionOverlay), findsNothing);
+
+      final TestGesture gesture = await tester.startGesture(
+        tester.getCenter(find.byType(TextField)),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.byType(TextMagnifier), findsNothing);
+      expect(find.byType(RawMagnifier), findsNothing);
+      expect(find.byType(SelectionOverlay), findsNothing);
+      await gesture.up();
+      await tester.pumpAndSettle();
     },
   );
 

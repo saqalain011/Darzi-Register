@@ -12,6 +12,7 @@ class AppCard extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.verticalMargin = 8,
+    this.horizontalMargin = AppSpacing.listHorizontalPadding,
   });
 
   final Widget child;
@@ -19,6 +20,7 @@ class AppCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final double verticalMargin;
+  final double horizontalMargin;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +29,7 @@ class AppCard extends StatelessWidget {
 
     final Widget card = Container(
       margin: EdgeInsets.symmetric(
-        horizontal: AppSpacing.listHorizontalPadding,
+        horizontal: horizontalMargin,
         vertical: verticalMargin,
       ),
       padding: padding,

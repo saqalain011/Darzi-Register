@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../utils/formatters.dart';
 import '../utils/haptics.dart';
 
@@ -60,7 +61,11 @@ class FractionChips extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? colors.primaryContainer : colors.surface,
+          color: isSelected
+              ? (theme.brightness == Brightness.dark
+                    ? colors.primaryContainer
+                    : AppTheme.selectedChipTint)
+              : colors.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? colors.primary : colors.outlineVariant,
@@ -71,8 +76,8 @@ class FractionChips extends StatelessWidget {
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             fontSize: 14,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-            color: isSelected ? colors.onPrimaryContainer : colors.onSurface,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            color: isSelected ? colors.primary : colors.onSurface,
           ),
         ),
       ),

@@ -516,30 +516,40 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     if (_step == 1) {
       return Center(
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            SizedBox(
-              width: 136,
-              height: 48,
-              child: OutlinedButton(
-                onPressed: _isSaving
-                    ? null
-                    : () {
-                        Haptics.selection();
-                        setState(() => _step = 0);
-                      },
-                child: Text(l10n.previousButton),
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 136),
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed: _isSaving
+                        ? null
+                        : () {
+                            Haptics.selection();
+                            setState(() => _step = 0);
+                          },
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(l10n.previousButton),
+                    ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 8),
-            SizedBox(
-              width: 136,
-              height: 48,
-              child: LoadingButton(
-                label: l10n.nextButton,
-                icon: Icons.arrow_forward,
-                isLoading: _isSaving,
-                onPressed: _isSaving ? null : _next,
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 136),
+                child: SizedBox(
+                  height: 48,
+                  child: LoadingButton(
+                    label: l10n.nextButton,
+                    icon: Icons.arrow_forward,
+                    isLoading: _isSaving,
+                    onPressed: _isSaving ? null : _next,
+                  ),
+                ),
               ),
             ),
           ],
@@ -551,30 +561,42 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       children: <Widget>[
         Center(
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              SizedBox(
-                width: 136,
-                height: 48,
-                child: OutlinedButton(
-                  onPressed: _isSaving
-                      ? null
-                      : () {
-                          Haptics.selection();
-                          setState(() => _step = 1);
-                        },
-                  child: Text(l10n.previousButton),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 136),
+                  child: SizedBox(
+                    height: 48,
+                    child: OutlinedButton(
+                      onPressed: _isSaving
+                          ? null
+                          : () {
+                              Haptics.selection();
+                              setState(() => _step = 1);
+                            },
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(l10n.previousButton),
+                      ),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
-              SizedBox(
-                width: 136,
-                height: 48,
-                child: LoadingButton(
-                  label: l10n.saveButton,
-                  icon: Icons.save_outlined,
-                  isLoading: _isSaving,
-                  onPressed: _isSaving ? null : () => _save(includeOrder: true),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 136),
+                  child: SizedBox(
+                    height: 48,
+                    child: LoadingButton(
+                      label: l10n.saveButton,
+                      icon: Icons.save_outlined,
+                      isLoading: _isSaving,
+                      onPressed: _isSaving
+                          ? null
+                          : () => _save(includeOrder: true),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -811,8 +833,11 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
 
+    // The date field and the section cards share FormWidth. The card has no
+    // extra horizontal margin, so its outer edges match the date field's.
     return AppCard(
       verticalMargin: 0,
+      horizontalMargin: 0,
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -831,7 +856,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.rowGap),
+          const SizedBox(height: MeasurementSpacing.cardTitleGap),
           ...rows,
         ],
       ),
@@ -1183,61 +1208,174 @@ class _WizardProgress extends StatelessWidget {
   final int step;
   final List<String> labels;
 
+  static const double _circleRadius = 12;
+  static const double _connectorGap = 4;
+  static const double _lineThickness = 2;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+    final TextDirection direction = Directionality.of(context);
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        for (int index = 0; index < labels.length; index++) ...<Widget>[
-          Expanded(
-            child: Align(
-              alignment: index == 0
-                  ? AlignmentDirectional.centerStart
-                  : index == labels.length - 1
-                  ? AlignmentDirectional.centerEnd
-                  : AlignmentDirectional.center,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  CircleAvatar(
-                    radius: 12,
-                    backgroundColor: index <= step
-                        ? colors.primary
-                        : colors.surfaceContainerHighest,
-                    foregroundColor: index <= step
-                        ? colors.onPrimary
-                        : colors.onSurfaceVariant,
-                    child: index < step
-                        ? const Icon(Icons.check, size: 13)
-                        : Text(
-                            '${index + 1}',
-                            style: const TextStyle(fontSize: 11),
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double cell = constraints.maxWidth / labels.length;
+        final double halfCell = cell / 2;
+
+        // Directional coordinates: start is the first circle's side, so the
+        // same numbers mirror automatically in Urdu RTL.
+        final List<double> starts = <double>[
+          _circleRadius * 2 + _connectorGap,
+          cell + halfCell + _circleRadius + _connectorGap,
+        ];
+        final List<double> ends = <double>[
+          cell + halfCell - _circleRadius - _connectorGap,
+          cell * 3 - _circleRadius * 2 - _connectorGap,
+        ];
+
+        return Stack(
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                for (int index = 0; index < labels.length; index++) ...<Widget>[
+                  Expanded(
+                    child: Align(
+                      alignment: index == 0
+                          ? AlignmentDirectional.centerStart
+                          : index == labels.length - 1
+                          ? AlignmentDirectional.centerEnd
+                          : AlignmentDirectional.center,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Builder(
+                            builder: (BuildContext context) {
+                              final bool completed = index < step;
+                              final bool current = index == step;
+                              return Container(
+                                width: _circleRadius * 2,
+                                height: _circleRadius * 2,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: completed
+                                      ? colors.primary
+                                      : (current
+                                            ? colors.surface
+                                            : colors.surfaceContainerHighest),
+                                  border: current
+                                      ? Border.all(
+                                          color: colors.primary,
+                                          width: 1.5,
+                                        )
+                                      : null,
+                                ),
+                                child: Center(
+                                  child: completed
+                                      ? Icon(
+                                          Icons.check,
+                                          size: 13,
+                                          color: colors.onPrimary,
+                                        )
+                                      : Text(
+                                          '${index + 1}',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: current
+                                                ? colors.primary
+                                                : colors.onSurfaceVariant,
+                                            fontWeight: current
+                                                ? FontWeight.w600
+                                                : FontWeight.normal,
+                                          ),
+                                        ),
+                                ),
+                              );
+                            },
                           ),
-                  ),
-                  const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      labels[index],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: index <= step
-                            ? colors.onSurface
-                            : colors.onSurfaceVariant,
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              labels[index],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: index <= step
+                                    ? colors.onSurface
+                                    : colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ],
-              ),
+              ],
             ),
+            for (int index = 0; index < starts.length; index++)
+              Positioned.directional(
+                key: ValueKey<String>('progress_connector_$index'),
+                textDirection: direction,
+                start: starts[index],
+                top: _circleRadius - _lineThickness / 2,
+                child: _Connector(
+                  id: index,
+                  width: ends[index] - starts[index],
+                  filled: step > index,
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// One thin connector between two step circles. The grey base is always drawn;
+/// the blue fill grows from the completed circle towards the next one.
+class _Connector extends StatelessWidget {
+  const _Connector({
+    required this.id,
+    required this.width,
+    required this.filled,
+  });
+
+  final int id;
+  final double width;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        Container(
+          key: ValueKey<String>('progress_connector_${id}_base'),
+          width: width,
+          height: _WizardProgress._lineThickness,
+          color: colors.outlineVariant,
+        ),
+        Positioned.directional(
+          textDirection: Directionality.of(context),
+          start: 0,
+          top: 0,
+          child: AnimatedContainer(
+            key: ValueKey<String>('progress_connector_${id}_fill'),
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+            width: filled ? width : 0,
+            height: _WizardProgress._lineThickness,
+            color: filled ? colors.primary : Colors.transparent,
           ),
-        ],
+        ),
       ],
     );
   }

@@ -2,8 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../utils/formatters.dart';
+import 'app_spacing.dart';
 import 'fraction_chips.dart';
 import 'measurement_spacing.dart';
+
+/// Selection controls for numeric measurement fields: keeps the caret but
+/// never builds the Android insertion-handle circle under it.
+class NoSelectionHandles extends MaterialTextSelectionControls {
+  NoSelectionHandles();
+
+  @override
+  Widget buildHandle(
+    BuildContext context,
+    TextSelectionHandleType type,
+    double textHeight, [
+    VoidCallback? onTap,
+  ]) => const SizedBox.shrink();
+
+  @override
+  Offset getHandleAnchor(TextSelectionHandleType type, double textLineHeight) =>
+      Offset.zero;
+}
 
 /// Displays a stored measurement as a whole number plus a smaller fraction.
 ///
@@ -81,6 +100,49 @@ TextStyle fractionStyle(TextStyle base) {
   );
 }
 
+/// Renders the editable whole number and a smaller, read-only fraction in the
+/// same [TextField]. The fraction is visual only: the controller's actual text
+/// stays digits-only, so typing can never widen or nest another field.
+class _MeasurementTextController extends TextEditingController {
+  _MeasurementTextController({required this.step});
+
+  final double step;
+  double _fraction = 0;
+
+  double get fraction => _fraction;
+
+  set fraction(double value) {
+    if (_fraction == value) return;
+    _fraction = value;
+    notifyListeners();
+  }
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    final TextSpan whole = super.buildTextSpan(
+      context: context,
+      style: style,
+      withComposing: withComposing,
+    );
+    if (_fraction <= 0) return whole;
+
+    final TextStyle base = style ?? const TextStyle();
+    final String fractionText = formatMeasurementText(_fraction, step: step);
+    return TextSpan(
+      style: style,
+      children: <InlineSpan>[
+        whole,
+        const TextSpan(text: '\u2009'),
+        TextSpan(text: fractionText, style: fractionStyle(base)),
+      ],
+    );
+  }
+}
+
 /// Input for one measurement in inches.
 ///
 /// A plain outlined field. The whole number is typed with an integer keyboard;
@@ -151,7 +213,7 @@ class _MeasurementInputBody extends StatefulWidget {
 }
 
 class _MeasurementInputBodyState extends State<_MeasurementInputBody> {
-  late final TextEditingController _wholeController;
+  late final _MeasurementTextController _wholeController;
   late final FocusNode _focusNode;
   double _fraction = 0;
   double? _lastValue;
@@ -159,7 +221,7 @@ class _MeasurementInputBodyState extends State<_MeasurementInputBody> {
   @override
   void initState() {
     super.initState();
-    _wholeController = TextEditingController();
+    _wholeController = _MeasurementTextController(step: widget.step);
     _focusNode = FocusNode()..addListener(_onFocusChanged);
     _lastValue = widget.value;
     _applyValue(widget.value);
@@ -200,8 +262,9 @@ class _MeasurementInputBodyState extends State<_MeasurementInputBody> {
   /// Splits a saved double into whole inches plus a fraction on the step grid.
   void _applyValue(double? value) {
     if (value == null) {
-      _wholeController.clear();
       _fraction = 0;
+      _wholeController.fraction = 0;
+      _wholeController.clear();
       return;
     }
 
@@ -214,6 +277,7 @@ class _MeasurementInputBodyState extends State<_MeasurementInputBody> {
     }
 
     _fraction = fraction;
+    _wholeController.fraction = fraction;
     // A fraction-only value has no whole part: leave the field empty rather
     // than showing a "0".
     final String text = whole == 0 && fraction > 0 ? '' : whole.toString();
@@ -238,6 +302,7 @@ class _MeasurementInputBodyState extends State<_MeasurementInputBody> {
   void _selectFraction(double fraction) {
     final bool alreadySelected = (_fraction - fraction).abs() < 1e-9;
     _fraction = alreadySelected ? 0 : fraction;
+    _wholeController.fraction = _fraction;
     _emit();
     // Keep the keyboard and the blinking cursor visible, as in the screenshot.
     _focusNode.requestFocus();
@@ -249,92 +314,54 @@ class _MeasurementInputBodyState extends State<_MeasurementInputBody> {
     final TextStyle base =
         theme.textTheme.titleMedium ?? const TextStyle(fontSize: 16);
     final bool focused = _focusNode.hasFocus && widget.enabled;
-    final double? current = _compose();
-    final String fractionText = splitMeasurementValue(
-      current,
-      widget.step,
-    ).fraction;
-    final double fieldWidth = (_wholeController.text.length * 11 + 16)
-        .clamp(20.0, 96.0)
-        .toDouble();
+    final bool hasValue = _compose() != null;
+    const BorderRadius fieldRadius = BorderRadius.all(
+      Radius.circular(AppSpacing.fieldRadius),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         GestureDetector(
-          // The unfocused view has no TextField yet, so tapping anywhere on
-          // the field must hand focus to the shared FocusNode.
+          // The TextField owns the outlined field now; this only makes the
+          // whole tap target focus the same field.
           onTap: widget.enabled ? () => _focusNode.requestFocus() : null,
-          child: InputDecorator(
-            isFocused: focused,
+          child: TextField(
+            controller: _wholeController,
+            focusNode: _focusNode,
+            enabled: widget.enabled,
+            // Keep the cursor but never show selection handles.
+            enableInteractiveSelection: false,
+            selectionControls: NoSelectionHandles(),
+            onChanged: (_) => _emit(),
+            keyboardType: TextInputType.number,
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.digitsOnly,
+            ],
+            textAlign: TextAlign.start,
+            style: base,
+            cursorWidth: 2.0,
             decoration: InputDecoration(
               labelText: widget.label,
               errorText: widget.errorText,
               helperText: widget.helperText,
               enabled: widget.enabled,
-            ),
-            child: SizedBox(
-              height: 32,
-              child: Stack(
-                alignment: AlignmentDirectional.center,
-                children: <Widget>[
-                  // The field stays mounted (even when hidden) so its focus
-                  // node is always attached and a tap can focus it.
-                  Opacity(
-                    opacity: focused ? 1 : 0,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      children: <Widget>[
-                        SizedBox(
-                          width: fieldWidth,
-                          child: TextField(
-                            controller: _wholeController,
-                            focusNode: _focusNode,
-                            enabled: widget.enabled,
-                            // Keep the cursor but never show selection handles.
-                            enableInteractiveSelection: false,
-                            onChanged: (_) => _emit(),
-                            keyboardType: TextInputType.number,
-                            inputFormatters: <TextInputFormatter>[
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            textAlign: TextAlign.start,
-                            style: base,
-                            decoration: const InputDecoration(
-                              border: InputBorder.none,
-                              isDense: true,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                          ),
-                        ),
-                        if (fractionText.isNotEmpty)
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Text.rich(
-                              TextSpan(
-                                children: <InlineSpan>[
-                                  const TextSpan(text: '\u2009'),
-                                  TextSpan(
-                                    text: fractionText,
-                                    style: fractionStyle(base),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (!focused)
-                    IgnorePointer(
-                      child: MeasurementValueText(
-                        value: current,
-                        step: widget.step,
-                        style: base,
-                      ),
-                    ),
-                ],
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
               ),
+              border: const OutlineInputBorder(borderRadius: fieldRadius),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: fieldRadius,
+                borderSide: BorderSide(
+                  color: theme.colorScheme.primary,
+                  width: 2,
+                ),
+              ),
+              floatingLabelBehavior: focused || hasValue
+                  ? FloatingLabelBehavior.always
+                  : FloatingLabelBehavior.auto,
             ),
           ),
         ),
