@@ -57,7 +57,10 @@ class MeasurementValueText extends StatelessWidget {
   final String text = formatMeasurementText(value, step: step);
   if (text.isEmpty || text == '—') return (whole: '', fraction: '');
 
-  final int space = text.indexOf(' ');
+  // formatMeasurementText uses a thin space so the fraction stays attached;
+  // split on any whitespace so the fraction can get its smaller glyph style.
+  int space = text.indexOf('\u2009');
+  if (space < 0) space = text.indexOf(' ');
   if (space >= 0) {
     return (
       whole: text.substring(0, space),
@@ -68,10 +71,14 @@ class MeasurementValueText extends StatelessWidget {
   return (whole: text, fraction: '');
 }
 
-/// Fraction glyphs are about 60% of the whole-number size.
+/// Fraction glyphs are about 60% of the whole-number size and keep the
+/// surrounding weight so bold summary values stay bold in both halves.
 TextStyle fractionStyle(TextStyle base) {
   final double size = base.fontSize ?? 16;
-  return base.copyWith(fontSize: size * 0.6, fontWeight: FontWeight.w500);
+  return base.copyWith(
+    fontSize: size * 0.6,
+    fontWeight: base.fontWeight ?? FontWeight.w500,
+  );
 }
 
 /// Input for one measurement in inches.

@@ -273,7 +273,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
           }
         case MeasurementFieldType.choice:
           final Object? value = set.styles[field.key];
-          if (value is String) {
+          if (value is String && value.isNotEmpty) {
             final MeasurementChoice? matched = field.choices
                 .cast<MeasurementChoice?>()
                 .firstWhere(
@@ -286,10 +286,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
             rows.add(MapEntry<String, String>(label, _fieldLabel(field)));
           }
         case MeasurementFieldType.flag:
-          final bool on = set.styles[field.key] == true;
-          rows.add(
-            MapEntry<String, String>(on ? '✓' : '□', _fieldLabel(field)),
-          );
+          // Unticked checkboxes and dropdowns without a choice are hidden.
+          if (set.styles[field.key] == true) {
+            rows.add(MapEntry<String, String>('✓', _fieldLabel(field)));
+          }
         case MeasurementFieldType.text:
           final Object? value = set.styles[field.key];
           if (value is String && value.isNotEmpty) {
@@ -453,31 +453,37 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     return ListView(
       padding: const EdgeInsets.only(top: 12, bottom: 96),
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                l10n.measurementTab,
-                style: theme.textTheme.titleMedium,
+        Padding(
+          // Line up with the content inside the cards below (16 + 8).
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.listHorizontalPadding + 8,
+          ),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  l10n.measurementTab,
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
-            ),
-            IconButton(
-              tooltip: l10n.shareButton,
-              onPressed: _sets.isEmpty || _isSharing ? null : _share,
-              icon: _isSharing
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.share_outlined),
-            ),
-            IconButton(
-              tooltip: l10n.editButton,
-              onPressed: _edit,
-              icon: const Icon(Icons.edit_outlined),
-            ),
-          ],
+              IconButton(
+                tooltip: l10n.shareButton,
+                onPressed: _sets.isEmpty || _isSharing ? null : _share,
+                icon: _isSharing
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.share_outlined),
+              ),
+              IconButton(
+                tooltip: l10n.editButton,
+                onPressed: _edit,
+                icon: const Icon(Icons.edit_outlined),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         if (_sets.isEmpty)
@@ -522,7 +528,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
             const SizedBox(height: AppSpacing.rowGap),
             ...rows.map(
               (MapEntry<String, String> row) =>
-                  _measurementRow(row.value, row.key),
+                  _measurementRow(row.key, row.value),
             ),
           ],
         ),
@@ -538,35 +544,32 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   Widget _measurementRow(String value, String label) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+    final TextStyle nameStyle = theme.textTheme.bodyMedium!.copyWith(
+      color: colors.onSurfaceVariant,
+      fontSize: 14,
+      fontWeight: FontWeight.w400,
+    );
+    final TextStyle valueStyle = theme.textTheme.bodyLarge!.copyWith(
+      color: colors.onSurface,
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: <Widget>[
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-          ),
+          Expanded(child: Text(label, style: nameStyle)),
           const SizedBox(width: 12),
           Flexible(
             child: value == '✓'
                 ? Icon(Icons.check_box, color: colors.primary, size: 18)
-                : value == '□'
-                ? const Icon(Icons.check_box_outline_blank, size: 18)
                 : _isNumericValue(value)
                 ? MeasurementValueText(
                     value: parseMeasurement(value),
-                    style: theme.textTheme.bodyLarge,
+                    style: valueStyle,
                   )
-                : Text(
-                    value,
-                    textAlign: TextAlign.end,
-                    style: theme.textTheme.bodyLarge,
-                  ),
+                : Text(value, textAlign: TextAlign.end, style: valueStyle),
           ),
         ],
       ),
