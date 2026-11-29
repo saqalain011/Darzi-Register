@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../widgets/app_bottom_bar.dart';
 import 'add_customer_screen.dart';
 import 'customers_screen.dart';
 import 'orders_screen.dart';
@@ -61,52 +62,25 @@ class _MainShellState extends State<MainShell> {
     if (saved == true) await _customersKey.currentState?.reload();
   }
 
-  Widget _addIcon(ColorScheme colors) {
-    return Container(
-      width: 40,
-      height: 32,
-      decoration: BoxDecoration(
-        color: colors.primary,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(Icons.add_circle_outline, color: colors.onPrimary, size: 22),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      body: IndexedStack(index: _pageIndex, children: _pages),
-      bottomNavigationBar: NavigationBar(
+      // The raised Add circle extends 16dp above the bar; keep page content
+      // clear of it as well as of the bar itself.
+      body: Padding(
+        padding: const EdgeInsets.only(bottom: AppBottomBar.addRaise),
+        child: IndexedStack(index: _pageIndex, children: _pages),
+      ),
+      bottomNavigationBar: AppBottomBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _onDestinationChanged,
-        indicatorColor: colors.primaryContainer,
-        backgroundColor: colors.surface,
-        destinations: <Widget>[
-          NavigationDestination(
-            icon: const Icon(Icons.people_outline),
-            selectedIcon: const Icon(Icons.people),
-            label: l10n.customersTab,
-          ),
-          NavigationDestination(
-            icon: _addIcon(colors),
-            selectedIcon: _addIcon(colors),
-            label: l10n.addTab,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.receipt_long_outlined),
-            selectedIcon: const Icon(Icons.receipt_long),
-            label: l10n.ordersTab,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: l10n.settingsTab,
-          ),
-        ],
+        onAdd: _openAddCustomerScreen,
+        customersLabel: l10n.customersTab,
+        addLabel: l10n.addTab,
+        ordersLabel: l10n.ordersTab,
+        settingsLabel: l10n.settingsTab,
       ),
     );
   }
