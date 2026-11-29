@@ -257,6 +257,14 @@ class AppTheme {
         labelStyle: const TextStyle(fontWeight: FontWeight.w600),
         unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
       ),
+      // The Android selection handle is a blue circle under the cursor. Hide
+      // it globally; numeric measurement fields also disable interactive
+      // selection while keeping the blinking cursor.
+      textSelectionTheme: TextSelectionThemeData(
+        selectionHandleColor: Colors.transparent,
+        cursorColor: colors.primary,
+        selectionColor: colors.primary.withValues(alpha: 0.25),
+      ),
     );
   }
 }

@@ -284,6 +284,8 @@ class _MeasurementInputBodyState extends State<_MeasurementInputBody> {
                             controller: _wholeController,
                             focusNode: _focusNode,
                             enabled: widget.enabled,
+                            // Keep the cursor but never show selection handles.
+                            enableInteractiveSelection: false,
                             onChanged: (_) => _emit(),
                             keyboardType: TextInputType.number,
                             inputFormatters: <TextInputFormatter>[

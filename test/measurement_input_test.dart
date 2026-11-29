@@ -1,11 +1,13 @@
 import 'package:darzi_register/l10n/generated/app_localizations.dart';
 import 'package:darzi_register/widgets/count_stepper.dart';
+import 'package:darzi_register/theme.dart';
 import 'package:darzi_register/widgets/measurement_input.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _harness(Widget child, {TextDirection direction = TextDirection.ltr}) {
   return MaterialApp(
+    theme: AppTheme.light,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('en'),
@@ -16,6 +18,17 @@ Widget _harness(Widget child, {TextDirection direction = TextDirection.ltr}) {
       ),
     ),
   );
+}
+
+bool _isCircularShape(Widget widget) {
+  if (widget is CircleAvatar || widget is ClipOval || widget is CircleBorder) {
+    return true;
+  }
+  if (widget is Container && widget.decoration is BoxDecoration) {
+    final BoxDecoration decoration = widget.decoration! as BoxDecoration;
+    return decoration.shape == BoxShape.circle;
+  }
+  return false;
 }
 
 Future<void> _unfocus(WidgetTester tester) async {
@@ -270,32 +283,75 @@ void main() {
     expect(find.text('0'), findsNothing);
   });
 
-  testWidgets('a focused field has one editable widget and no circular card', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      _harness(
-        MeasurementInput(
-          key: const ValueKey<String>('single-editable'),
-          label: 'Length',
-          initialValue: 38.5,
-        ),
-      ),
-    );
-    await tester.tap(find.byType(TextField));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'every focused measurement field has one editable widget and no circle',
+    (WidgetTester tester) async {
+      const List<String> labels = <String>[
+        'Length',
+        'Shoulder',
+        'Sleeve',
+        'Armhole',
+        'Width',
+        'Chest',
+        'Front pocket size',
+        'Slit',
+        'Collar size',
+        'Cuff size',
+      ];
 
-    expect(find.byType(EditableText), findsOneWidget);
-    expect(
-      find.byWidgetPredicate(
-        (Widget widget) =>
-            widget is Container &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).shape == BoxShape.circle,
-      ),
-      findsNothing,
-    );
-  });
+      await tester.pumpWidget(
+        _harness(
+          SingleChildScrollView(
+            child: Column(
+              children: <Widget>[
+                for (final String label in labels)
+                  MeasurementInput(key: ValueKey<String>(label), label: label),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final ThemeData theme = Theme.of(
+        tester.element(find.byType(TextField).first),
+      );
+      expect(theme.textSelectionTheme.selectionHandleColor, Colors.transparent);
+
+      for (final String label in labels) {
+        final Finder field = find.byWidgetPredicate(
+          (Widget widget) =>
+              widget is InputDecorator && widget.decoration.labelText == label,
+        );
+        await tester.ensureVisible(field);
+        await tester.tap(field);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.descendant(of: field, matching: find.byType(EditableText)),
+          findsOneWidget,
+          reason: '$label must contain exactly one editable widget',
+        );
+        expect(
+          tester
+              .widget<TextField>(
+                find.descendant(of: field, matching: find.byType(TextField)),
+              )
+              .enableInteractiveSelection,
+          isFalse,
+          reason: '$label must not show selection handles',
+        );
+        expect(
+          find.descendant(
+            of: field,
+            matching: find.byWidgetPredicate(_isCircularShape),
+          ),
+          findsNothing,
+          reason: '$label must not contain a circular widget',
+        );
+      }
+    },
+  );
 
   testWidgets('pocket counters still provide the -/+ buttons', (
     WidgetTester tester,
