@@ -1501,6 +1501,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'گاہک · آرڈرز · ترتیبات'**
   String get urduPreview;
+
+  /// No description provided for @microphoneButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input'**
+  String get microphoneButton;
+
+  /// No description provided for @listening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening…'**
+  String get listening;
+
+  /// No description provided for @speechFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input is not available'**
+  String get speechFailed;
 }
 
 class _AppLocalizationsDelegate

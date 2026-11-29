@@ -233,5 +233,8 @@
   "urdu": "اردو",
   "invalidEmail": "درست ای میل درج کریں",
   "englishPreview": "Customers · Orders · Settings",
-  "urduPreview": "گاہک · آرڈرز · ترتیبات"
+  "urduPreview": "گاہک · آرڈرز · ترتیبات",
+  "microphoneButton": "آواز سے درج کریں",
+  "listening": "سن رہا ہے…",
+  "speechFailed": "آواز سے درج کرنا دستیاب نہیں"
 }

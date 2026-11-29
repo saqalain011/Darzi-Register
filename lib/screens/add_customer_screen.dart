@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:speech_to_text/speech_recognition_error.dart';
+import 'package:speech_to_text/speech_recognition_result.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../db/database_helper.dart';
@@ -39,7 +42,9 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   final DatabaseHelper _database = DatabaseHelper.instance;
   final GlobalKey<FormState> _customerFormKey = GlobalKey<FormState>();
   final GlobalKey<OrderFormState> _orderFormKey = GlobalKey<OrderFormState>();
+  final stt.SpeechToText _speech = stt.SpeechToText();
   late final FocusNode _phoneFocusNode;
+  bool _isListening = false;
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
@@ -92,6 +97,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     _addressController.dispose();
     _notesController.dispose();
     _phoneFocusNode.dispose();
+    _speech.cancel();
     for (final TextEditingController controller in _textControllers.values) {
       controller.dispose();
     }
@@ -251,6 +257,52 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     setState(() => _step = _step + 1);
   }
 
+  Future<void> _startVoiceInput() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (_isListening) {
+      await _speech.stop();
+      if (mounted) setState(() => _isListening = false);
+      return;
+    }
+
+    final bool available = await _speech.initialize(
+      onError: (SpeechRecognitionError error) {
+        if (mounted) {
+          setState(() => _isListening = false);
+          AppSnackbar.error(context, l10n.speechFailed);
+        }
+      },
+      onStatus: (String status) {
+        if ((status == 'done' || status == 'notListening') && mounted) {
+          setState(() => _isListening = false);
+        }
+      },
+    );
+    if (!available || !mounted) {
+      if (mounted) AppSnackbar.error(context, l10n.speechFailed);
+      return;
+    }
+
+    setState(() => _isListening = true);
+    await _speech.listen(
+      listenOptions: stt.SpeechListenOptions(
+        localeId: Localizations.localeOf(context).toLanguageTag(),
+      ),
+      onResult: (SpeechRecognitionResult result) {
+        if (!result.finalResult || !mounted) return;
+        setState(() {
+          final String spoken = cleanName(result.recognizedWords);
+          final String current = _nameController.text;
+          final String separator = current.isNotEmpty && !current.endsWith(' ')
+              ? ' '
+              : '';
+          _nameController.text = cleanName('$current$separator$spoken');
+          _isListening = false;
+        });
+      },
+    );
+  }
+
   /// The step-1 Form is unmounted while step 2 is visible, so its FormState
   /// is null there. Validate the controllers directly when saving.
   bool _customerFieldsAreValid() {
@@ -313,14 +365,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     }
 
     if (!mounted) return;
-    AppSnackbar.success(
-      context,
-      createOrder
-          ? l10n.customerAndOrderSaved
-          : _isEditing
-          ? l10n.customerUpdated
-          : l10n.customerSaved,
-    );
+    AppSnackbar.success(context, l10n.customerSaved);
     Navigator.of(context).pop(true);
   }
 
@@ -526,142 +571,169 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     );
   }
 
-  /// Shared narrow, centered scroll body for both wizard steps.
-  Widget _stepContent(List<Widget> children, AppLocalizations l10n) {
+  /// Shared scroll body: the step header is wider than the form column.
+  Widget _stepContent(
+    List<Widget> children,
+    AppLocalizations l10n, {
+    required Widget header,
+  }) {
     return SingleChildScrollView(
-      child: FormWidth(
-        child: Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              ...children,
-              const SizedBox(height: 24),
-              _buildFooter(l10n),
-            ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.stepHeaderHorizontalPadding,
+            ),
+            child: header,
           ),
-        ),
+          FormWidth(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16, bottom: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  ...children,
+                  const SizedBox(height: 24),
+                  _buildFooter(l10n),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  Widget _stepHeader(AppLocalizations l10n) => _WizardProgress(
+    step: _step,
+    labels: <String>[l10n.stepCustomer, l10n.stepMeasurement, l10n.stepOrder],
+  );
 
   Widget _buildCustomerStep(AppLocalizations l10n) {
     return Form(
       key: _customerFormKey,
-      child: _stepContent(<Widget>[
-        _WizardProgress(
-          step: _step,
-          labels: <String>[
-            l10n.stepCustomer,
-            l10n.stepMeasurement,
-            l10n.stepOrder,
-          ],
-        ),
-        const SizedBox(height: 20),
-        Text(
-          l10n.customerDetailsTitle,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          l10n.customerBasicInfoSubtitle,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: 20),
-        TextFormField(
-          controller: _nameController,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.next,
-          inputFormatters: <TextInputFormatter>[const NameInputFormatter()],
-          decoration: InputDecoration(
-            labelText: l10n.customerNameHint,
-            prefixIcon: const Icon(Icons.person_outline),
+      child: _stepContent(
+        <Widget>[
+          const SizedBox(height: 20),
+          Text(
+            l10n.customerDetailsTitle,
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
-          validator: (String? value) {
-            final String cleaned = cleanName(value ?? '');
-            final int letters = cleaned
-                .replaceAll(RegExp(r'[^\p{L}]', unicode: true), '')
-                .length;
-            if (letters < 2) return l10n.nameRequired;
-            return null;
-          },
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: _phoneController,
-          focusNode: _phoneFocusNode,
-          keyboardType: TextInputType.number,
-          textDirection: TextDirection.ltr,
-          enabled: !_noMobile,
-          textInputAction: TextInputAction.next,
-          inputFormatters: <TextInputFormatter>[const PhoneInputFormatter()],
-          decoration: InputDecoration(
-            labelText: l10n.mobileNumberHint,
-            hintText: _phoneFocusNode.hasFocus && _phoneController.text.isEmpty
-                ? l10n.mobileNumberFormatHint
-                : null,
-            prefixIcon: const Icon(Icons.phone_outlined),
-          ),
-          validator: (String? value) {
-            if (_noMobile) return null;
-            if (!isValidPhone(value ?? '')) return l10n.phoneRequired;
-            return null;
-          },
-        ),
-        const SizedBox(height: 4),
-        InputCheckbox(
-          label: l10n.noMobileCheckbox,
-          value: _noMobile,
-          onChanged: (bool value) {
-            setState(() {
-              _noMobile = value;
-              if (_noMobile) _phoneController.clear();
-            });
-          },
-        ),
-        const SizedBox(height: 8),
-        ExpansionTile(
-          title: Text(l10n.moreDetailsSection),
-          shape: const Border(),
-          collapsedShape: const Border(),
-          initiallyExpanded: _moreDetailsExpanded,
-          onExpansionChanged: (bool expanded) =>
-              setState(() => _moreDetailsExpanded = expanded),
-          children: <Widget>[
-            TextFormField(
-              controller: _addressController,
-              textCapitalization: TextCapitalization.sentences,
-              minLines: 1,
-              maxLines: 2,
-              decoration: InputDecoration(labelText: l10n.addressLabel),
+          const SizedBox(height: 4),
+          Text(
+            l10n.customerBasicInfoSubtitle,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 12),
-            RemarksField(label: l10n.notesLabel, controller: _notesController),
-          ],
-        ),
-      ], l10n),
+          ),
+          const SizedBox(height: 20),
+          TextFormField(
+            controller: _nameController,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            inputFormatters: <TextInputFormatter>[const NameInputFormatter()],
+            decoration: InputDecoration(
+              labelText: l10n.customerNameHint,
+              prefixIcon: const Icon(Icons.person_outline),
+              suffixIcon: IconButton(
+                tooltip: _isListening ? l10n.listening : l10n.microphoneButton,
+                onPressed: _startVoiceInput,
+                icon: Icon(
+                  _isListening ? Icons.mic : Icons.mic_none,
+                  color: _isListening
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
+                ),
+              ),
+            ),
+            validator: (String? value) {
+              final String cleaned = cleanName(value ?? '');
+              final int letters = cleaned
+                  .replaceAll(RegExp(r'[^\p{L}]', unicode: true), '')
+                  .length;
+              if (letters < 2) return l10n.nameRequired;
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _phoneController,
+            focusNode: _phoneFocusNode,
+            keyboardType: TextInputType.number,
+            textDirection: TextDirection.ltr,
+            enabled: !_noMobile,
+            textInputAction: TextInputAction.next,
+            inputFormatters: <TextInputFormatter>[const PhoneInputFormatter()],
+            decoration: InputDecoration(
+              labelText: l10n.mobileNumberHint,
+              hintText:
+                  _phoneFocusNode.hasFocus && _phoneController.text.isEmpty
+                  ? l10n.mobileNumberFormatHint
+                  : null,
+              prefixIcon: const Icon(Icons.phone_outlined),
+            ),
+            validator: (String? value) {
+              if (_noMobile) return null;
+              if (!isValidPhone(value ?? '')) return l10n.phoneRequired;
+              return null;
+            },
+          ),
+          const SizedBox(height: 4),
+          InputCheckbox(
+            label: l10n.noMobileCheckbox,
+            value: _noMobile,
+            onChanged: (bool value) {
+              setState(() {
+                _noMobile = value;
+                if (_noMobile) _phoneController.clear();
+              });
+            },
+          ),
+          const SizedBox(height: 8),
+          ExpansionTile(
+            title: Text(l10n.moreDetailsSection),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            initiallyExpanded: _moreDetailsExpanded,
+            onExpansionChanged: (bool expanded) =>
+                setState(() => _moreDetailsExpanded = expanded),
+            children: <Widget>[
+              TextFormField(
+                controller: _addressController,
+                textCapitalization: TextCapitalization.sentences,
+                minLines: 1,
+                maxLines: 2,
+                decoration: InputDecoration(labelText: l10n.addressLabel),
+              ),
+              const SizedBox(height: 12),
+              RemarksField(
+                label: l10n.notesLabel,
+                controller: _notesController,
+              ),
+            ],
+          ),
+        ],
+        l10n,
+        header: _stepHeader(l10n),
+      ),
     );
   }
 
   Widget _buildOrderStep(AppLocalizations l10n) {
-    return _stepContent(<Widget>[
-      _WizardProgress(
-        step: _step,
-        labels: <String>[
-          l10n.stepCustomer,
-          l10n.stepMeasurement,
-          l10n.stepOrder,
-        ],
-      ),
-      const SizedBox(height: 16),
-      Text(
-        l10n.orderDetailsTitle,
-        style: Theme.of(context).textTheme.headlineSmall,
-      ),
-      const SizedBox(height: 16),
-      OrderForm(key: _orderFormKey),
-    ], l10n);
+    return _stepContent(
+      <Widget>[
+        const SizedBox(height: 16),
+        Text(
+          l10n.orderDetailsTitle,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 16),
+        OrderForm(key: _orderFormKey),
+      ],
+      l10n,
+      header: _stepHeader(l10n),
+    );
   }
 
   Widget _buildMeasurementStep(AppLocalizations l10n) {
@@ -673,37 +745,32 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
         highlightColor: colors.surfaceContainerLow,
       ),
       child: Form(
-        child: _stepContent(<Widget>[
-          _WizardProgress(
-            step: _step,
-            labels: <String>[
-              l10n.stepCustomer,
-              l10n.stepMeasurement,
-              l10n.stepOrder,
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildMeasurementDateField(l10n),
-          const SizedBox(height: MeasurementSpacing.sectionGap),
-          _buildSectionHeader(l10n.garmentQameez, Icons.straighten_outlined),
-          const SizedBox(height: MeasurementSpacing.titleGap),
-          ..._buildQameezRows(),
-          const SizedBox(height: MeasurementSpacing.sectionGap),
-          _buildSectionHeader(
-            l10n.sherwaniCollarCuffSection,
-            Icons.style_outlined,
-          ),
-          const SizedBox(height: MeasurementSpacing.titleGap),
-          ..._buildCollarCuffRows(),
-          const SizedBox(height: MeasurementSpacing.sectionGap),
-          _buildSectionHeader(l10n.garmentShalwar, Icons.straighten_outlined),
-          const SizedBox(height: MeasurementSpacing.titleGap),
-          ..._buildShalwarRows(),
-          const SizedBox(height: MeasurementSpacing.sectionGap),
-          _buildSectionHeader(l10n.featuresSection, Icons.checklist_outlined),
-          const SizedBox(height: MeasurementSpacing.titleGap),
-          ..._buildFeatureRows(),
-        ], l10n),
+        child: _stepContent(
+          <Widget>[
+            const SizedBox(height: 16),
+            _buildMeasurementDateField(l10n),
+            const SizedBox(height: 16),
+            _buildMeasurementCard(
+              l10n.garmentQameez,
+              Icons.straighten_outlined,
+              <Widget>[..._buildQameezRows(), ..._buildCollarCuffRows()],
+            ),
+            const SizedBox(height: 16),
+            _buildMeasurementCard(
+              l10n.garmentShalwar,
+              Icons.straighten_outlined,
+              _buildShalwarRows(),
+            ),
+            const SizedBox(height: 16),
+            _buildMeasurementCard(
+              l10n.featuresSection,
+              Icons.checklist_outlined,
+              _buildFeatureRows(),
+            ),
+          ],
+          l10n,
+          header: _stepHeader(l10n),
+        ),
       ),
     );
   }
@@ -722,24 +789,32 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     );
   }
 
-  Widget _buildSectionHeader(String title, IconData icon) {
+  Widget _buildMeasurementCard(String title, IconData icon, List<Widget> rows) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+
     return AppCard(
       verticalMargin: 0,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      child: Row(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Icon(icon, size: 20, color: colors.primary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium,
-            ),
+          Row(
+            children: <Widget>[
+              Icon(icon, size: 20, color: colors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: AppSpacing.rowGap),
+          ...rows,
         ],
       ),
     );
@@ -817,7 +892,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     required String section,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: MeasurementSpacing.rowGap),
+      padding: const EdgeInsets.only(bottom: AppSpacing.rowGap),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -1092,63 +1167,56 @@ class _WizardProgress extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        LinearProgressIndicator(
-          value: (step + 1) / labels.length,
-          minHeight: 4,
-          backgroundColor: colors.surfaceContainerHighest,
-          color: colors.primary,
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: <Widget>[
-            for (int index = 0; index < labels.length; index++) ...<Widget>[
-              if (index > 0) const SizedBox(width: 16),
-              Expanded(
-                child: Row(
-                  children: <Widget>[
-                    CircleAvatar(
-                      radius: 10,
-                      backgroundColor: index <= step
-                          ? colors.primary
-                          : colors.surfaceContainerHighest,
-                      foregroundColor: index <= step
-                          ? colors.onPrimary
-                          : colors.onSurfaceVariant,
-                      child: index < step
-                          ? const Icon(Icons.check, size: 12)
-                          : Text(
-                              '${index + 1}',
-                              style: const TextStyle(fontSize: 10),
-                            ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          labels[index],
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: index <= step
-                                ? colors.onSurface
-                                : colors.onSurfaceVariant,
+        for (int index = 0; index < labels.length; index++) ...<Widget>[
+          Expanded(
+            child: Align(
+              alignment: index == 0
+                  ? AlignmentDirectional.centerStart
+                  : index == labels.length - 1
+                  ? AlignmentDirectional.centerEnd
+                  : AlignmentDirectional.center,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  CircleAvatar(
+                    radius: 12,
+                    backgroundColor: index <= step
+                        ? colors.primary
+                        : colors.surfaceContainerHighest,
+                    foregroundColor: index <= step
+                        ? colors.onPrimary
+                        : colors.onSurfaceVariant,
+                    child: index < step
+                        ? const Icon(Icons.check, size: 13)
+                        : Text(
+                            '${index + 1}',
+                            style: const TextStyle(fontSize: 11),
                           ),
-                        ),
+                  ),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      labels[index],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: index <= step
+                            ? colors.onSurface
+                            : colors.onSurfaceVariant,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ],
-        ),
+            ),
+          ),
+        ],
       ],
     );
   }

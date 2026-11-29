@@ -25,6 +25,9 @@ class AppSpacing {
 
   /// Gap between rows/content blocks.
   static const double rowGap = 12;
+
+  /// Screen margin for the wizard step header (wider than the form column).
+  static const double stepHeaderHorizontalPadding = 20;
 }
 
 /// Centered, full-width container for lists and cards.

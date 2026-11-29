@@ -719,4 +719,13 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get urduPreview => 'گاہک · آرڈرز · ترتیبات';
+
+  @override
+  String get microphoneButton => 'آواز سے درج کریں';
+
+  @override
+  String get listening => 'سن رہا ہے…';
+
+  @override
+  String get speechFailed => 'آواز سے درج کرنا دستیاب نہیں';
 }

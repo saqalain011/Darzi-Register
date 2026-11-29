@@ -722,4 +722,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get urduPreview => 'گاہک · آرڈرز · ترتیبات';
+
+  @override
+  String get microphoneButton => 'Voice input';
+
+  @override
+  String get listening => 'Listening…';
+
+  @override
+  String get speechFailed => 'Voice input is not available';
 }

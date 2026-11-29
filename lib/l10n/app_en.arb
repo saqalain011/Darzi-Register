@@ -541,5 +541,8 @@
   "urdu": "اردو",
   "invalidEmail": "Enter a valid email",
   "englishPreview": "Customers · Orders · Settings",
-  "urduPreview": "گاہک · آرڈرز · ترتیبات"
+  "urduPreview": "گاہک · آرڈرز · ترتیبات",
+  "microphoneButton": "Voice input",
+  "listening": "Listening…",
+  "speechFailed": "Voice input is not available"
 }
