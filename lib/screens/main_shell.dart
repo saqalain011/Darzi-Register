@@ -84,7 +84,7 @@ class _MainShellState extends State<MainShell> {
         selectedIndex: _selectedIndex,
         onDestinationSelected: _onDestinationChanged,
         indicatorColor: colors.primaryContainer,
-        backgroundColor: colors.surfaceContainer,
+        backgroundColor: colors.surface,
         destinations: <Widget>[
           NavigationDestination(
             icon: const Icon(Icons.people_outline),

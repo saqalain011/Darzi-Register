@@ -4,7 +4,7 @@ import 'widgets/app_spacing.dart';
 
 /// Central place for the app's light and dark themes.
 ///
-/// Light: cream page, white surfaces, blue accents, dark grey text.
+/// Light: white page/app bars, soft grey-blue cards, blue accents, dark text.
 /// Dark: neutral dark page and surfaces, light blue accents, near-white text.
 /// All colours flow through [ColorScheme] so widgets stay theme-aware.
 class AppTheme {
@@ -13,15 +13,16 @@ class AppTheme {
   // New palette.
   static const Color blue = Color(0xFF2457C5);
   static const Color lightBlue = Color(0xFF6D93E8);
-  static const Color cream = Color(0xFFFFFBF2);
   static const Color white = Color(0xFFFFFFFF);
+  static const Color card = Color(0xFFF4F6FA);
+  static const Color cardShade = Color(0xFFE5EAF3);
+  static const Color fieldBorder = Color(0xFFD5DBE5);
   static const Color ink = Color(0xFF1F2937);
   static const Color muted = Color(0xFF6B7280);
   static const Color darkBackground = Color(0xFF111827);
   static const Color darkSurface = Color(0xFF1F2937);
   static const Color nearWhite = Color(0xFFF9FAFB);
   static const Color darkMuted = Color(0xFFCBD5E1);
-  static const Color softBorder = Color(0xFFE5E7EB);
   static const Color softBorderDark = Color(0xFF374151);
 
   static ThemeData get light => _buildTheme(Brightness.light);
@@ -78,18 +79,18 @@ class AppTheme {
             onTertiary: white,
             tertiaryContainer: const Color(0xFFE8EFFC),
             onTertiaryContainer: const Color(0xFF17378A),
-            surface: cream,
+            surface: white,
             onSurface: ink,
             onSurfaceVariant: muted,
             surfaceContainerLowest: white,
-            surfaceContainerLow: white,
-            surfaceContainer: white,
-            surfaceContainerHigh: const Color(0xFFF8FAFC),
-            surfaceContainerHighest: const Color(0xFFF1F5F9),
-            outline: const Color(0xFFD1D5DB),
-            outlineVariant: softBorder,
+            surfaceContainerLow: card,
+            surfaceContainer: card,
+            surfaceContainerHigh: card,
+            surfaceContainerHighest: cardShade,
+            outline: fieldBorder,
+            outlineVariant: fieldBorder,
             inverseSurface: ink,
-            onInverseSurface: cream,
+            onInverseSurface: white,
             inversePrimary: blue,
           );
 
@@ -177,7 +178,7 @@ class AppTheme {
         floatingLabelStyle: TextStyle(fontSize: 12, color: colors.primary),
       ),
       cardTheme: CardThemeData(
-        color: surfaceColor,
+        color: isDark ? colors.surfaceContainer : card,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: const RoundedRectangleBorder(borderRadius: cardRadius),
@@ -206,8 +207,8 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(style: textButton),
       chipTheme: ChipThemeData(
         backgroundColor: colors.surfaceContainerHighest,
-        selectedColor: colors.onPrimary,
-        secondarySelectedColor: colors.primary,
+        selectedColor: colors.primary,
+        secondarySelectedColor: colors.primaryContainer,
         checkmarkColor: colors.onPrimary,
         disabledColor: colors.surfaceContainerHighest,
         side: BorderSide(color: colors.outlineVariant),

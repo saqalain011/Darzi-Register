@@ -45,7 +45,7 @@ class MeasurementSlip extends StatelessWidget {
 
     return Container(
       width: slipWidth,
-      color: Colors.white,
+      color: colors.surface,
       padding: const EdgeInsets.all(16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -193,7 +193,7 @@ class MeasurementSlip extends StatelessWidget {
       Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: colors.surfaceContainerLowest,
+          color: colors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
         ),
         child: Column(

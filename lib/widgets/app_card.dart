@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'app_spacing.dart';
 
-/// One shared card look for the whole app: soft theme surface, rounded 20,
-/// no border, no divider, with the shared 16dp horizontal margin.
+/// One shared card look for the whole app: soft grey-blue surface in light
+/// mode, rounded corners, no border, no divider, with the shared 16dp margin.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
