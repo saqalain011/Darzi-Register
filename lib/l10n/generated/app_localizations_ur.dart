@@ -1,0 +1,722 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Urdu (`ur`).
+class AppLocalizationsUr extends AppLocalizations {
+  AppLocalizationsUr([String locale = 'ur']) : super(locale);
+
+  @override
+  String get appTitle => 'درزی رجسٹر';
+
+  @override
+  String get customersTab => 'گاہک';
+
+  @override
+  String get addTab => 'شامل کریں';
+
+  @override
+  String get ordersTab => 'آرڈرز';
+
+  @override
+  String get settingsTab => 'ترتیبات';
+
+  @override
+  String get customersTitle => 'گاہک';
+
+  @override
+  String get ordersTitle => 'آرڈرز';
+
+  @override
+  String get settingsTitle => 'ترتیبات';
+
+  @override
+  String get addCustomerTitle => 'گاہک شامل کریں';
+
+  @override
+  String get editCustomerTitle => 'گاہک میں ترمیم کریں';
+
+  @override
+  String get customerDetailsTitle => 'گاہک کی تفصیلات';
+
+  @override
+  String get customerBasicInfoSubtitle => 'گاہک کی بنیادی معلومات درج کریں';
+
+  @override
+  String get searchCustomersHint => 'نام یا فون سے تلاش کریں';
+
+  @override
+  String get noCustomers =>
+      'ابھی کوئی گاہک نہیں۔ نیا گاہک شامل کرنے کے لیے شامل کریں دبائیں۔';
+
+  @override
+  String get noSearchResults => 'کوئی مماثل گاہک نہیں ملا';
+
+  @override
+  String get nameLabel => 'نام';
+
+  @override
+  String get phoneLabel => 'فون';
+
+  @override
+  String get addressLabel => 'پتہ';
+
+  @override
+  String get notesLabel => 'نوٹس';
+
+  @override
+  String get measurementsSection => 'پیمائشیں';
+
+  @override
+  String get lengthLabel => 'لمبائی';
+
+  @override
+  String get chestLabel => 'سینہ';
+
+  @override
+  String get waistLabel => 'کمر';
+
+  @override
+  String get shoulderLabel => 'کندھا';
+
+  @override
+  String get sleeveLabel => 'آستین';
+
+  @override
+  String get neckLabel => 'گلا';
+
+  @override
+  String get shalwarLengthLabel => 'شلوار کی لمبائی';
+
+  @override
+  String get bottomOpeningLabel => 'پائنچہ';
+
+  @override
+  String get saveButton => 'محفوظ کریں';
+
+  @override
+  String get editButton => 'ترمیم کریں';
+
+  @override
+  String get deleteButton => 'حذف کریں';
+
+  @override
+  String get cancelButton => 'منسوخ کریں';
+
+  @override
+  String get deleteCustomerTitle => 'گاہک حذف کریں؟';
+
+  @override
+  String get deleteCustomerMessage =>
+      'یہ گاہک، اس کے آرڈرز اور ادائیگیاں مستقل طور پر حذف ہو جائیں گی۔';
+
+  @override
+  String get nameRequired => 'نام درکار ہے';
+
+  @override
+  String get invalidNumber => 'درست نمبر درج کریں';
+
+  @override
+  String get ordersKhataSection => 'آرڈرز / کھاتہ';
+
+  @override
+  String get comingSoon => 'جلد آ رہا ہے';
+
+  @override
+  String get notRecorded => 'درج نہیں';
+
+  @override
+  String get addedOnLabel => 'شامل کردہ تاریخ';
+
+  @override
+  String get saveFailed => 'گاہک محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get deleteFailed => 'گاہک حذف نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get searchOrdersHint => 'گاہک کے نام سے تلاش کریں';
+
+  @override
+  String get filterAll => 'تمام';
+
+  @override
+  String get statusPending => 'زیر التوا';
+
+  @override
+  String get statusReady => 'تیار';
+
+  @override
+  String get statusDelivered => 'ڈیلیور شدہ';
+
+  @override
+  String get statusLabel => 'حالت';
+
+  @override
+  String get newOrderButton => 'نیا آرڈر';
+
+  @override
+  String get noOrders =>
+      'ابھی کوئی آرڈر نہیں۔ نیا آرڈر بنانے کے لیے نیا آرڈر دبائیں۔';
+
+  @override
+  String get noOrderSearchResults => 'کوئی مماثل آرڈر نہیں ملا';
+
+  @override
+  String garmentQuantity(String garment, String quantity) {
+    return '$garment × $quantity';
+  }
+
+  @override
+  String get deliveryLabel => 'ڈیلیوری';
+
+  @override
+  String get balanceLabel => 'بقایا';
+
+  @override
+  String get totalBalanceLabel => 'کل بقایا';
+
+  @override
+  String get orderDetailsTitle => 'آرڈر کی تفصیلات';
+
+  @override
+  String get orderInfoSection => 'آرڈر';
+
+  @override
+  String get customerLabel => 'گاہک';
+
+  @override
+  String get garmentTypeLabel => 'کپڑے کی قسم';
+
+  @override
+  String get quantityLabel => 'تعداد';
+
+  @override
+  String get priceLabel => 'قیمت';
+
+  @override
+  String get advanceLabel => 'پیشگی ادائیگی';
+
+  @override
+  String get deliveryDateLabel => 'ڈیلیوری کی تاریخ';
+
+  @override
+  String get paymentsSection => 'ادائیگیاں';
+
+  @override
+  String get noPayments => 'ابھی کوئی ادائیگی نہیں';
+
+  @override
+  String get addPaymentButton => 'ادائیگی شامل کریں';
+
+  @override
+  String get paidLabel => 'ادا شدہ';
+
+  @override
+  String get remainingLabel => 'باقی';
+
+  @override
+  String get paymentAmountLabel => 'رقم';
+
+  @override
+  String get paymentDateLabel => 'تاریخ';
+
+  @override
+  String get paymentNoteLabel => 'نوٹ';
+
+  @override
+  String get newOrderTitle => 'نیا آرڈر';
+
+  @override
+  String get editOrderTitle => 'آرڈر میں ترمیم کریں';
+
+  @override
+  String get selectCustomerHint => 'گاہک منتخب کریں';
+
+  @override
+  String get searchCustomersPickerHint => 'گاہک تلاش کریں';
+
+  @override
+  String get garmentRequired => 'کپڑے کی قسم منتخب کریں';
+
+  @override
+  String get priceRequired => 'درست قیمت درج کریں';
+
+  @override
+  String get quantityRequired => 'درست تعداد درج کریں';
+
+  @override
+  String get advanceTooHigh => 'پیشگی قیمت سے زیادہ نہیں ہو سکتی';
+
+  @override
+  String get amountRequired => 'درست رقم درج کریں';
+
+  @override
+  String get amountTooHigh => 'رقم باقی بقایا سے زیادہ نہیں ہو سکتی';
+
+  @override
+  String get deliveryDateRequired => 'ڈیلیوری کی تاریخ منتخب کریں';
+
+  @override
+  String get garmentShalwarKameez => 'شلوار قمیض';
+
+  @override
+  String get garmentWaistcoat => 'واسکٹ';
+
+  @override
+  String get garmentPantShirt => 'پتلون شرٹ';
+
+  @override
+  String get garmentCoat => 'کوٹ';
+
+  @override
+  String get garmentOther => 'دیگر';
+
+  @override
+  String get saveOrderFailed => 'آرڈر محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get deleteOrderTitle => 'آرڈر حذف کریں؟';
+
+  @override
+  String get deleteOrderMessage =>
+      'یہ آرڈر اور اس کی تمام ادائیگیاں مستقل طور پر حذف ہو جائیں گی۔';
+
+  @override
+  String get deleteOrderFailed => 'آرڈر حذف نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get deletingOrder => 'آرڈر حذف ہو رہا ہے…';
+
+  @override
+  String get statusUpdateFailed => 'حالت تبدیل نہیں ہو سکی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get savePaymentFailed =>
+      'ادائیگی محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get deletePaymentTitle => 'ادائیگی حذف کریں؟';
+
+  @override
+  String get deletePaymentMessage => 'یہ ادائیگی مستقل طور پر حذف ہو جائے گی۔';
+
+  @override
+  String get deletePaymentFailed =>
+      'ادائیگی حذف نہیں ہو سکی۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get noCustomerOrders => 'اس گاہک کا ابھی کوئی آرڈر نہیں۔';
+
+  @override
+  String get noCustomersForOrder => 'کوئی گاہک نہیں ملا۔ پہلے گاہک شامل کریں۔';
+
+  @override
+  String get dueSoonTooltip => 'دو دن میں واجب الادا';
+
+  @override
+  String get overdueTooltip => 'تاخیر شدہ';
+
+  @override
+  String get statusInProgress => 'سل رہا';
+
+  @override
+  String get stepCustomer => 'گاہک';
+
+  @override
+  String get stepMeasurement => 'پیمائش';
+
+  @override
+  String get stepOrder => 'آرڈر';
+
+  @override
+  String get nextButton => 'اگلا';
+
+  @override
+  String get previousButton => 'پچھلا';
+
+  @override
+  String get saveAllButton => 'سب محفوظ کریں';
+
+  @override
+  String get skipOrderButton => 'صرف گاہک محفوظ کریں';
+
+  @override
+  String get moreDetailsSection => 'مزید تفصیلات';
+
+  @override
+  String get phoneRequired => 'موبائل نمبر درکار ہے';
+
+  @override
+  String get noMobileCheckbox => 'کسٹمر کے پاس موبائل نمبر نہیں ہے';
+
+  @override
+  String get lastModifiedLabel => 'آخری تبدیلی';
+
+  @override
+  String get receivedLabel => 'وصول شدہ';
+
+  @override
+  String get totalAmountLabel => 'کل رقم';
+
+  @override
+  String get moreInstructionsLabel => 'مزید ہدایات';
+
+  @override
+  String get orderNumberLabel => 'آرڈر نمبر';
+
+  @override
+  String get featuresSection => 'خصوصیات';
+
+  @override
+  String get addGarmentButton => 'کپڑا شامل کریں';
+
+  @override
+  String get measurementDateLabel => 'پیمائش کی تاریخ';
+
+  @override
+  String get garmentQameez => 'قمیض';
+
+  @override
+  String get garmentShalwar => 'شلوار';
+
+  @override
+  String get garmentSuit => 'سوٹ';
+
+  @override
+  String get measurementLength => 'لمبائی';
+
+  @override
+  String get measurementTeera => 'تیرا';
+
+  @override
+  String get measurementSleeve => 'بازو';
+
+  @override
+  String get measurementArmpit => 'بغل';
+
+  @override
+  String get measurementWidth => 'چوڑائی';
+
+  @override
+  String get measurementChest => 'سینہ';
+
+  @override
+  String get measurementFrontPocket => 'سامنے جیب';
+
+  @override
+  String get measurementFrontPocketNote => 'سامنے جیب کی تفصیل';
+
+  @override
+  String get measurementSidePocket => 'سائڈ جیب';
+
+  @override
+  String get measurementChaak => 'چاک';
+
+  @override
+  String get measurementSherwani => 'تبصرے';
+
+  @override
+  String get measurementCollarSize => 'گلا ناپ';
+
+  @override
+  String get measurementCollarType => 'گلا قسم';
+
+  @override
+  String get measurementCuff => 'کف';
+
+  @override
+  String get measurementCuffType => 'کف قسم';
+
+  @override
+  String get measurementAdditionalInfo => 'تبصرے';
+
+  @override
+  String get measurementShalwarStyle => 'شلوار';
+
+  @override
+  String get measurementPocketType => 'جیب قسم';
+
+  @override
+  String get measurementPancha => 'پانچہ';
+
+  @override
+  String get measurementShalwarWidth => 'شلوار چوڑائی';
+
+  @override
+  String get measurementButton => 'بٹن';
+
+  @override
+  String get measurementThread => 'دھاگہ';
+
+  @override
+  String get measurementStitch => 'سلائی';
+
+  @override
+  String get measurementHem => 'دامن کی قسم';
+
+  @override
+  String get measurementDoublePatti => 'ڈبل پلیٹ';
+
+  @override
+  String get measurementEmbroidery => 'کڑھائی';
+
+  @override
+  String get measurementChaakPattiButton => 'چاک پٹی بٹن';
+
+  @override
+  String get collarTypeBan => 'بین';
+
+  @override
+  String get cuffTypeRoundSleeve => 'گول بازو';
+
+  @override
+  String get shalwarStyleSimple => 'سادہ';
+
+  @override
+  String get pocketTypeSide => 'سائڈ جیب';
+
+  @override
+  String get buttonPlain => 'سادہ';
+
+  @override
+  String get threadSilk => 'ریشمی';
+
+  @override
+  String get stitchDouble => 'ڈبل سلائی';
+
+  @override
+  String get hemRound => 'گول دامن';
+
+  @override
+  String get measurementUnitInches => 'انچ';
+
+  @override
+  String get increaseTooltip => 'بڑھائیں';
+
+  @override
+  String get decreaseTooltip => 'کم کریں';
+
+  @override
+  String get clearTooltip => 'صاف کریں';
+
+  @override
+  String get measurementRequired => 'پیمائش درکار ہے';
+
+  @override
+  String get measurementInvalid => 'درست پیمائش درج کریں';
+
+  @override
+  String get measurementTooSmall => 'پیمائش بہت کم ہے';
+
+  @override
+  String get measurementTooLarge => 'پیمائش بہت زیادہ ہے';
+
+  @override
+  String get measurementFrontPocketSize => 'سامنے جیب کی پیمائش';
+
+  @override
+  String get sherwaniCollarCuffSection => 'شیروانی / کالر اور کف';
+
+  @override
+  String get collarTypeCollar => 'کالر';
+
+  @override
+  String get collarTypeHalfBan => 'آدھا بین';
+
+  @override
+  String get collarTypeDoubleCollar => 'ڈبل کالر';
+
+  @override
+  String get collarTypeFancy => 'فینسی';
+
+  @override
+  String get collarTypeMaghazi => 'مغازی';
+
+  @override
+  String get cuffTypeRounded => 'گول';
+
+  @override
+  String get cuffTypeSquare => 'چورس';
+
+  @override
+  String get cuffTypeGolBazo => 'گول بازو';
+
+  @override
+  String get cuffTypeBanPatti => 'بین پٹی';
+
+  @override
+  String get shalwarStyleTrouser => 'پتلون';
+
+  @override
+  String get shalwarStyleKudaywali => 'کڈی والی';
+
+  @override
+  String get shalwarStyleCapriPajama => 'کیپری پجامہ';
+
+  @override
+  String get pocketTypeZip1 => 'زپ 1';
+
+  @override
+  String get pocketTypeZip2 => 'زپ 2';
+
+  @override
+  String get buttonSimple => 'سادہ';
+
+  @override
+  String get buttonPlastic => 'پلاسٹک';
+
+  @override
+  String get buttonRing => 'رنگ';
+
+  @override
+  String get buttonLoop => 'لوپ';
+
+  @override
+  String get buttonSingleStud => 'سنگل اسٹڈ';
+
+  @override
+  String get threadSimple => 'سادہ';
+
+  @override
+  String get threadSilky => 'ریشمی';
+
+  @override
+  String get stitchSingle => 'سنگل سلائی';
+
+  @override
+  String get stitchTriple => 'ٹرپل سلائی';
+
+  @override
+  String get hemRoundDaman => 'گول دامن';
+
+  @override
+  String get hemSquareDaman => 'چورس دامن';
+
+  @override
+  String get customerSaved => 'گاہک محفوظ ہو گیا';
+
+  @override
+  String get customerUpdated => 'گاہک اپ ڈیٹ ہو گیا';
+
+  @override
+  String get customerDeleted => 'گاہک حذف ہو گیا';
+
+  @override
+  String get orderSaved => 'آرڈر محفوظ ہو گیا';
+
+  @override
+  String get orderUpdated => 'آرڈر اپ ڈیٹ ہو گیا';
+
+  @override
+  String get orderDeleted => 'آرڈر حذف ہو گیا';
+
+  @override
+  String get paymentSaved => 'ادائیگی محفوظ ہو گئی';
+
+  @override
+  String get paymentDeleted => 'ادائیگی حذف ہو گئی';
+
+  @override
+  String get garmentKameez => 'قمیض';
+
+  @override
+  String get saveWithoutOrder => 'آرڈر کے بغیر محفوظ کریں';
+
+  @override
+  String get customerAndOrderSaved => 'گاہک اور آرڈر محفوظ ہو گئے';
+
+  @override
+  String get customerNameHint => 'گاہک کا نام';
+
+  @override
+  String get mobileNumberHint => 'موبائل نمبر';
+
+  @override
+  String get mobileNumberFormatHint => '03XX-XXXXXXX';
+
+  @override
+  String get noPhone => 'فون نہیں';
+
+  @override
+  String get noPhoneNumber => 'فون نمبر نہیں';
+
+  @override
+  String get lastChangedLabel => 'آخری تبدیلی';
+
+  @override
+  String get measurementTab => 'پیمائش';
+
+  @override
+  String get callButton => 'کال';
+
+  @override
+  String get messageButton => 'پیغام';
+
+  @override
+  String get shareButton => 'شیئر';
+
+  @override
+  String get noMeasurements => 'ابھی کوئی پیمائش درج نہیں';
+
+  @override
+  String get launchFailed => 'لنک نہیں کھل سکا';
+
+  @override
+  String get shareFailed => 'خلاصہ شیئر نہیں ہو سکا';
+
+  @override
+  String get shopProfileTitle => 'دکان کی پروفائل';
+
+  @override
+  String get profileInformation => 'پروفائل کی معلومات';
+
+  @override
+  String get shopNameHint => 'دکان کا نام';
+
+  @override
+  String get emailHint => 'ای میل';
+
+  @override
+  String get saved => 'محفوظ';
+
+  @override
+  String get deleteAccount => 'اکاؤنٹ حذف کریں';
+
+  @override
+  String get deleteAccountTitle => 'اکاؤنٹ حذف کریں؟';
+
+  @override
+  String get deleteAccountMessage =>
+      'یہ اس فون پر تمام گاہک، پیمائشیں، آرڈرز، ادائیگیاں اور دکان کی پروفائل مستقل طور پر حذف کر دے گا۔ تصدیق کے لیے DELETE لکھیں۔';
+
+  @override
+  String get deleteConfirmHint => 'DELETE لکھیں';
+
+  @override
+  String get logout => 'لاگ آؤٹ';
+
+  @override
+  String get logoutTitle => 'لاگ آؤٹ؟';
+
+  @override
+  String get logoutMessage => 'کیا آپ سائن آؤٹ کرنا چاہتے ہیں؟';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get urdu => 'اردو';
+
+  @override
+  String get invalidEmail => 'درست ای میل درج کریں';
+
+  @override
+  String get englishPreview => 'Customers · Orders · Settings';
+
+  @override
+  String get urduPreview => 'گاہک · آرڈرز · ترتیبات';
+}

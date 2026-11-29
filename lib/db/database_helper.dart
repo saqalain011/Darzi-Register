@@ -1,0 +1,613 @@
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import '../models/customer.dart';
+import '../models/measurement_set.dart';
+import '../models/order.dart';
+import '../models/payment.dart';
+import 'measurement_migration.dart';
+
+/// Singleton that owns the app's SQLite database.
+///
+/// Usage: `DatabaseHelper.instance.getAllCustomers()`.
+class DatabaseHelper {
+  DatabaseHelper._();
+
+  /// The one and only instance of this helper.
+  static final DatabaseHelper instance = DatabaseHelper._();
+
+  static const String _databaseName = 'darzi_register.db';
+  static const String _customersTable = 'customers';
+  static const String _ordersTable = 'orders';
+  static const String _paymentsTable = 'payments';
+  static const String _measurementSetsTable = 'measurement_sets';
+
+  /// Version 2 added `orders` and `payments`; version 3 added measurement sets.
+  static const int _databaseVersion = 3;
+
+  /// Opened lazily on first use and reused afterwards.
+  Database? _database;
+
+  Future<Database> get database async {
+    return _database ??= await _openDatabase();
+  }
+
+  /// Opens (and, on first run, creates) the database file.
+  Future<Database> _openDatabase() async {
+    final String path = p.join(await getDatabasesPath(), _databaseName);
+
+    return openDatabase(
+      path,
+      version: _databaseVersion,
+      onConfigure: (Database db) async {
+        // Needed for the ON DELETE CASCADE rules below.
+        await db.execute('PRAGMA foreign_keys = ON');
+      },
+      onCreate: (Database db, int version) async {
+        await _createCustomersTable(db);
+        await _createOrderTables(db);
+        await _createMeasurementSetsTable(db);
+      },
+      onUpgrade: (Database db, int oldVersion, int newVersion) async {
+        if (oldVersion < 2) {
+          // Existing customer rows are kept; only the new tables are added.
+          await _createOrderTables(db);
+        }
+        if (oldVersion < 3) {
+          // The eight legacy measurement columns stay in place as a backup.
+          await _addUpdatedAtColumn(db);
+          await _createMeasurementSetsTable(db);
+          await _backfillUpdatedAt(db);
+          await _backfillLegacyMeasurements(db);
+        }
+      },
+    );
+  }
+
+  /// Creates the customers table.
+  Future<void> _createCustomersTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE $_customersTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        phone TEXT,
+        address TEXT,
+        notes TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT,
+        length REAL,
+        chest REAL,
+        waist REAL,
+        shoulder REAL,
+        sleeve REAL,
+        neck REAL,
+        shalwar_length REAL,
+        bottom_opening REAL
+      )
+    ''');
+  }
+
+  /// Creates the orders and payments tables and their indexes.
+  ///
+  /// Deleting a customer cascades to their orders, and deleting an order
+  /// cascades to its payments.
+  Future<void> _createOrderTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE $_ordersTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        customer_id INTEGER NOT NULL,
+        garment_type TEXT NOT NULL,
+        quantity INTEGER NOT NULL DEFAULT 1,
+        price REAL NOT NULL,
+        delivery_date TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        notes TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (customer_id) REFERENCES $_customersTable (id)
+          ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE $_paymentsTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id INTEGER NOT NULL,
+        customer_id INTEGER NOT NULL,
+        amount REAL NOT NULL,
+        paid_on TEXT NOT NULL,
+        note TEXT,
+        FOREIGN KEY (order_id) REFERENCES $_ordersTable (id)
+          ON DELETE CASCADE,
+        FOREIGN KEY (customer_id) REFERENCES $_customersTable (id)
+          ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute(
+      'CREATE INDEX idx_orders_customer ON $_ordersTable (customer_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_payments_order ON $_paymentsTable (order_id)',
+    );
+  }
+
+  /// Creates the measurement sets table and its indexes.
+  ///
+  /// Numeric values and style choices are stored as JSON so new measurement
+  /// fields do not require a schema change.
+  Future<void> _createMeasurementSetsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $_measurementSetsTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        customer_id INTEGER NOT NULL,
+        garment_type TEXT NOT NULL,
+        measured_on TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        values_json TEXT NOT NULL DEFAULT '{}',
+        styles_json TEXT NOT NULL DEFAULT '{}',
+        notes TEXT,
+        FOREIGN KEY (customer_id) REFERENCES $_customersTable (id)
+          ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_measurement_sets_customer_garment
+      ON $_measurementSetsTable (customer_id, garment_type)
+    ''');
+  }
+
+  /// Adds `updated_at` when upgrading a version 2 database.
+  Future<void> _addUpdatedAtColumn(Database db) async {
+    final List<Map<String, Object?>> columns = await db.rawQuery(
+      'PRAGMA table_info($_customersTable)',
+    );
+    final bool exists = columns.any(
+      (Map<String, Object?> column) => column['name'] == 'updated_at',
+    );
+    if (!exists) {
+      await db.execute(
+        'ALTER TABLE $_customersTable ADD COLUMN updated_at TEXT',
+      );
+    }
+  }
+
+  /// Gives existing customers a meaningful last-modified date.
+  Future<void> _backfillUpdatedAt(Database db) async {
+    await db.execute(
+      'UPDATE $_customersTable SET updated_at = created_at '
+      'WHERE updated_at IS NULL',
+    );
+  }
+
+  /// Copies the old measurement columns into the new JSON sets.
+  ///
+  /// The insert is idempotent: if a set already exists (for example after an
+  /// interrupted upgrade), it is kept and no data is overwritten.
+  Future<void> _backfillLegacyMeasurements(Database db) async {
+    final List<Map<String, Object?>> rows = await db.query(_customersTable);
+    for (final Map<String, Object?> row in rows) {
+      for (final MeasurementSet set in buildLegacyMeasurementSets(row)) {
+        await db.insert(
+          _measurementSetsTable,
+          set.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Customers
+  // ---------------------------------------------------------------------------
+
+  /// Builds a customer row and stamps `updated_at` for a new save.
+  Map<String, Object?> _customerRow(Customer customer) {
+    final Map<String, Object?> row = customer.toMap();
+    row['updated_at'] = DateTime.now().toIso8601String();
+    return row;
+  }
+
+  /// Inserts a new customer and returns the generated id.
+  Future<int> insertCustomer(Customer customer) async {
+    final Database db = await database;
+    return db.insert(_customersTable, _customerRow(customer));
+  }
+
+  /// Updates an existing customer (matched by id).
+  Future<int> updateCustomer(Customer customer) async {
+    final Database db = await database;
+    return db.update(
+      _customersTable,
+      _customerRow(customer),
+      where: 'id = ?',
+      whereArgs: <Object?>[customer.id],
+    );
+  }
+
+  /// Deletes the customer with [id]. Their orders and payments are removed
+  /// as well by the database's cascade rules.
+  Future<int> deleteCustomer(int id) async {
+    final Database db = await database;
+    return db.delete(
+      _customersTable,
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
+  /// Returns every customer, sorted by name.
+  Future<List<Customer>> getAllCustomers() async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.query(
+      _customersTable,
+      orderBy: 'name COLLATE NOCASE ASC',
+    );
+    return rows.map(Customer.fromMap).toList();
+  }
+
+  /// Searches customers whose name or phone contains [query].
+  ///
+  /// An empty query simply returns all customers.
+  Future<List<Customer>> searchCustomers(String query) async {
+    final String term = query.trim();
+    if (term.isEmpty) return getAllCustomers();
+
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.query(
+      _customersTable,
+      where: 'name LIKE ? OR phone LIKE ?',
+      whereArgs: <Object?>['%$term%', '%$term%'],
+      orderBy: 'name COLLATE NOCASE ASC',
+    );
+    return rows.map(Customer.fromMap).toList();
+  }
+
+  /// Returns one customer by [id], or null when it does not exist.
+  Future<Customer?> getCustomer(int id) async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.query(
+      _customersTable,
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : Customer.fromMap(rows.first);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Measurement sets
+  // ---------------------------------------------------------------------------
+
+  /// Returns every measurement set of one customer.
+  ///
+  /// If the new table has no rows for this customer, the old columns on the
+  /// customer row are converted on the fly so legacy data stays visible.
+  Future<List<MeasurementSet>> getMeasurementSets(int customerId) async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.query(
+      _measurementSetsTable,
+      where: 'customer_id = ?',
+      whereArgs: <Object?>[customerId],
+      orderBy: 'garment_type ASC, id ASC',
+    );
+
+    final List<MeasurementSet> sets = rows.map(MeasurementSet.fromMap).toList();
+    if (sets.isNotEmpty) return sets;
+
+    final Customer? customer = await getCustomer(customerId);
+    if (customer == null) return <MeasurementSet>[];
+    return buildLegacyMeasurementSets(customer.toMap());
+  }
+
+  /// Returns one garment's measurement set, or null when it is not recorded.
+  Future<MeasurementSet?> getMeasurementSet(
+    int customerId,
+    String garmentType,
+  ) async {
+    final List<MeasurementSet> sets = await getMeasurementSets(customerId);
+    for (final MeasurementSet set in sets) {
+      if (set.garmentType == garmentType) return set;
+    }
+    return null;
+  }
+
+  /// Inserts a new set or updates the existing set for the same garment.
+  Future<int> upsertMeasurementSet(MeasurementSet set) async {
+    final Database db = await database;
+    return _upsertMeasurementSet(db, set);
+  }
+
+  /// Transaction-safe version of [upsertMeasurementSet].
+  Future<int> _upsertMeasurementSet(
+    DatabaseExecutor db,
+    MeasurementSet set,
+  ) async {
+    final List<Map<String, Object?>> rows = await db.query(
+      _measurementSetsTable,
+      columns: <String>['id'],
+      where: 'customer_id = ? AND garment_type = ?',
+      whereArgs: <Object?>[set.customerId, set.garmentType],
+      limit: 1,
+    );
+
+    final Map<String, Object?> row = set.toMap()..remove('id');
+
+    if (rows.isNotEmpty) {
+      final int id = (rows.first['id'] as num).toInt();
+      await db.update(
+        _measurementSetsTable,
+        row,
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+      );
+      return id;
+    }
+
+    return db.insert(_measurementSetsTable, row);
+  }
+
+  /// Deletes one measurement set by id.
+  Future<int> deleteMeasurementSet(int id) async {
+    final Database db = await database;
+    return db.delete(
+      _measurementSetsTable,
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
+  /// Saves a customer, their measurement sets, and an optional first order.
+  ///
+  /// Everything is written in one transaction, so the wizard cannot leave a
+  /// customer saved without their measurements (or vice versa).
+  Future<int> saveCustomerBundle({
+    required Customer customer,
+    required List<MeasurementSet> measurements,
+    Order? order,
+    double advance = 0,
+  }) async {
+    final Database db = await database;
+    return db.transaction<int>((Transaction txn) async {
+      late final int customerId;
+      if (customer.id == null) {
+        customerId = await txn.insert(_customersTable, _customerRow(customer));
+      } else {
+        customerId = customer.id!;
+        final int updated = await txn.update(
+          _customersTable,
+          _customerRow(customer),
+          where: 'id = ?',
+          whereArgs: <Object?>[customerId],
+        );
+        if (updated == 0) {
+          throw StateError('Customer $customerId no longer exists');
+        }
+      }
+
+      for (final MeasurementSet set in measurements) {
+        await _upsertMeasurementSet(txn, set.copyWith(customerId: customerId));
+      }
+
+      if (order != null) {
+        final int orderId = await txn.insert(
+          _ordersTable,
+          order.copyWith(customerId: customerId).toMap(),
+        );
+        if (advance > 0) {
+          final Payment payment = Payment(
+            orderId: orderId,
+            customerId: customerId,
+            amount: advance,
+            paidOn: DateTime.now(),
+          );
+          await txn.insert(_paymentsTable, payment.toMap());
+        }
+      }
+
+      return customerId;
+    });
+  }
+
+  /// Deletes every locally stored app record. Used by account deletion.
+  Future<void> deleteAllData() async {
+    final Database db = await database;
+    await db.transaction<void>((Transaction txn) async {
+      await txn.delete(_paymentsTable);
+      await txn.delete(_ordersTable);
+      await txn.delete(_measurementSetsTable);
+      await txn.delete(_customersTable);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Orders
+  // ---------------------------------------------------------------------------
+
+  /// Inserts a new order and returns the generated id.
+  Future<int> insertOrder(Order order) async {
+    final Database db = await database;
+    return db.insert(_ordersTable, order.toMap());
+  }
+
+  /// Inserts a new order and, when [advance] is greater than zero, records it
+  /// as the order's first payment. Both writes happen in one transaction.
+  Future<int> insertOrderWithAdvance(Order order, double advance) async {
+    final Database db = await database;
+    return db.transaction<int>((Transaction txn) async {
+      final int orderId = await txn.insert(_ordersTable, order.toMap());
+      if (advance > 0) {
+        final Payment payment = Payment(
+          orderId: orderId,
+          customerId: order.customerId,
+          amount: advance,
+          paidOn: DateTime.now(),
+        );
+        await txn.insert(_paymentsTable, payment.toMap());
+      }
+      return orderId;
+    });
+  }
+
+  /// Updates an existing order (matched by id).
+  ///
+  /// Payments are moved to the new customer too, so their customer id always
+  /// matches the order's.
+  Future<int> updateOrder(Order order) async {
+    final int? id = order.id;
+    if (id == null) return 0;
+
+    final Database db = await database;
+    return db.transaction<int>((Transaction txn) async {
+      final int updated = await txn.update(
+        _ordersTable,
+        order.toMap(),
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+      );
+      await txn.update(
+        _paymentsTable,
+        <String, Object?>{'customer_id': order.customerId},
+        where: 'order_id = ?',
+        whereArgs: <Object?>[id],
+      );
+      return updated;
+    });
+  }
+
+  /// Deletes the order with [id]. Its payments are removed by the cascade.
+  Future<int> deleteOrder(int id) async {
+    final Database db = await database;
+    return db.delete(_ordersTable, where: 'id = ?', whereArgs: <Object?>[id]);
+  }
+
+  /// Returns orders with the customer name and total paid amount.
+  ///
+  /// [status] limits the result to one status (null means every status) and
+  /// [query] searches the customer's name.
+  Future<List<Order>> getOrders({String? status, String query = ''}) async {
+    final Database db = await database;
+    final List<String> conditions = <String>[];
+    final List<Object?> args = <Object?>[];
+
+    if (status != null && status.isNotEmpty) {
+      conditions.add('o.status = ?');
+      args.add(status);
+    }
+
+    final String term = query.trim();
+    if (term.isNotEmpty) {
+      conditions.add('c.name LIKE ?');
+      args.add('%$term%');
+    }
+
+    final String where = conditions.isEmpty
+        ? ''
+        : 'WHERE ${conditions.join(' AND ')}';
+
+    final List<Map<String, Object?>> rows = await db.rawQuery('''
+      SELECT o.*, c.name AS customer_name,
+             COALESCE(SUM(p.amount), 0) AS paid_amount
+      FROM $_ordersTable o
+      JOIN $_customersTable c ON c.id = o.customer_id
+      LEFT JOIN $_paymentsTable p ON p.order_id = o.id
+      $where
+      GROUP BY o.id
+      ORDER BY o.delivery_date ASC, o.id DESC
+    ''', args);
+
+    return rows.map(Order.fromMap).toList();
+  }
+
+  /// Returns one order by [id], or null when it does not exist.
+  Future<Order?> getOrderById(int id) async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.rawQuery(
+      '''
+      SELECT o.*, c.name AS customer_name,
+             COALESCE(SUM(p.amount), 0) AS paid_amount
+      FROM $_ordersTable o
+      JOIN $_customersTable c ON c.id = o.customer_id
+      LEFT JOIN $_paymentsTable p ON p.order_id = o.id
+      WHERE o.id = ?
+      GROUP BY o.id
+      LIMIT 1
+      ''',
+      <Object?>[id],
+    );
+    return rows.isEmpty ? null : Order.fromMap(rows.first);
+  }
+
+  /// Returns every order of one customer, newest delivery date first.
+  Future<List<Order>> getOrdersByCustomer(int customerId) async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.rawQuery(
+      '''
+      SELECT o.*, c.name AS customer_name,
+             COALESCE(SUM(p.amount), 0) AS paid_amount
+      FROM $_ordersTable o
+      JOIN $_customersTable c ON c.id = o.customer_id
+      LEFT JOIN $_paymentsTable p ON p.order_id = o.id
+      WHERE o.customer_id = ?
+      GROUP BY o.id
+      ORDER BY o.delivery_date DESC, o.id DESC
+      ''',
+      <Object?>[customerId],
+    );
+    return rows.map(Order.fromMap).toList();
+  }
+
+  /// Returns the sum of the remaining balances of all orders of a customer.
+  Future<double> getCustomerBalance(int customerId) async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.rawQuery(
+      '''
+      SELECT COALESCE(SUM(o.price - COALESCE(p.paid, 0)), 0) AS balance
+      FROM $_ordersTable o
+      LEFT JOIN (
+        SELECT order_id, SUM(amount) AS paid
+        FROM $_paymentsTable
+        GROUP BY order_id
+      ) p ON p.order_id = o.id
+      WHERE o.customer_id = ?
+      ''',
+      <Object?>[customerId],
+    );
+    return _asDouble(rows.first['balance']) ?? 0;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Payments (khata)
+  // ---------------------------------------------------------------------------
+
+  /// Records a payment for an order and returns its id.
+  Future<int> addPayment(Payment payment) async {
+    final Database db = await database;
+    return db.insert(_paymentsTable, payment.toMap());
+  }
+
+  /// Deletes the payment with [id].
+  Future<int> deletePayment(int id) async {
+    final Database db = await database;
+    return db.delete(_paymentsTable, where: 'id = ?', whereArgs: <Object?>[id]);
+  }
+
+  /// Returns all payments of one order, newest first.
+  Future<List<Payment>> getPaymentsByOrder(int orderId) async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.query(
+      _paymentsTable,
+      where: 'order_id = ?',
+      whereArgs: <Object?>[orderId],
+      orderBy: 'paid_on DESC, id DESC',
+    );
+    return rows.map(Payment.fromMap).toList();
+  }
+
+  /// SQLite may return either an int or a double for a REAL column.
+  static double? _asDouble(Object? value) {
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString());
+  }
+}

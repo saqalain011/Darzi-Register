@@ -1,0 +1,47 @@
+import 'package:flutter/material.dart';
+
+/// Shared layout values. Change these once to adjust the whole app.
+class AppSpacing {
+  const AppSpacing._();
+
+  /// Horizontal margin for lists and cards.
+  static const double listHorizontalPadding = 16;
+
+  /// Maximum width for list content on very wide screens.
+  static const double listMaxWidth = 600;
+
+  /// Horizontal padding for form fields.
+  static const double formHorizontalPadding = 24;
+
+  /// Maximum width for centered form content.
+  static const double formMaxWidth = 400;
+
+  /// Shared corner radii.
+  static const double cardRadius = 12;
+  static const double fieldRadius = 12;
+  static const double popupRadius = 12;
+  static const double dialogRadius = 16;
+  static const double sheetRadius = 20;
+
+  /// Gap between rows/content blocks.
+  static const double rowGap = 12;
+}
+
+/// Centered, full-width container for lists and cards.
+///
+/// No horizontal padding here: [AppCard] supplies the 16dp margin.
+class ListWidth extends StatelessWidget {
+  const ListWidth({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSpacing.listMaxWidth),
+        child: SizedBox(width: double.infinity, child: child),
+      ),
+    );
+  }
+}

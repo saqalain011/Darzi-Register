@@ -1,0 +1,545 @@
+{
+  "@@locale": "en",
+  "appTitle": "Darzi Register",
+  "@appTitle": {
+    "description": "Application name shown in the task switcher."
+  },
+  "customersTab": "Customers",
+  "@customersTab": {
+    "description": "Label for the Customers tab."
+  },
+  "addTab": "Add",
+  "@addTab": {
+    "description": "Label for the center Add button."
+  },
+  "ordersTab": "Orders",
+  "@ordersTab": {
+    "description": "Label for the Orders tab."
+  },
+  "settingsTab": "Settings",
+  "@settingsTab": {
+    "description": "Label for the Settings tab."
+  },
+  "customersTitle": "Customers",
+  "@customersTitle": {
+    "description": "Title of the Customers screen."
+  },
+  "ordersTitle": "Orders",
+  "@ordersTitle": {
+    "description": "Title of the Orders placeholder screen."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the Settings placeholder screen."
+  },
+  "addCustomerTitle": "Add Customer",
+  "@addCustomerTitle": {
+    "description": "Title of the screen used to create a customer."
+  },
+  "editCustomerTitle": "Edit Customer",
+  "@editCustomerTitle": {
+    "description": "Title of the screen used to edit a customer."
+  },
+  "customerDetailsTitle": "Customer Details",
+  "@customerDetailsTitle": {
+    "description": "Title of the customer detail screen."
+  },
+  "customerBasicInfoSubtitle": "Enter the customer's basic information",
+  "searchCustomersHint": "Search by name or phone",
+  "@searchCustomersHint": {
+    "description": "Hint text of the customer search field."
+  },
+  "noCustomers": "No customers yet. Tap Add to create one.",
+  "@noCustomers": {
+    "description": "Empty state shown when the customer list is empty."
+  },
+  "noSearchResults": "No matching customers found",
+  "@noSearchResults": {
+    "description": "Empty state shown when a search returns nothing."
+  },
+  "nameLabel": "Name",
+  "@nameLabel": {
+    "description": "Label for the customer name field."
+  },
+  "phoneLabel": "Phone",
+  "@phoneLabel": {
+    "description": "Label for the customer phone field."
+  },
+  "addressLabel": "Address",
+  "@addressLabel": {
+    "description": "Label for the customer address field."
+  },
+  "notesLabel": "Notes",
+  "@notesLabel": {
+    "description": "Label for the customer notes field."
+  },
+  "measurementsSection": "Measurements",
+  "@measurementsSection": {
+    "description": "Heading for the measurement fields and section."
+  },
+  "lengthLabel": "Length",
+  "@lengthLabel": {
+    "description": "Measurement label for length."
+  },
+  "chestLabel": "Chest",
+  "@chestLabel": {
+    "description": "Measurement label for chest."
+  },
+  "waistLabel": "Waist",
+  "@waistLabel": {
+    "description": "Measurement label for waist."
+  },
+  "shoulderLabel": "Shoulder",
+  "@shoulderLabel": {
+    "description": "Measurement label for shoulder."
+  },
+  "sleeveLabel": "Sleeve",
+  "@sleeveLabel": {
+    "description": "Measurement label for sleeve."
+  },
+  "neckLabel": "Neck",
+  "@neckLabel": {
+    "description": "Measurement label for neck."
+  },
+  "shalwarLengthLabel": "Shalwar Length",
+  "@shalwarLengthLabel": {
+    "description": "Measurement label for shalwar length."
+  },
+  "bottomOpeningLabel": "Bottom Opening",
+  "@bottomOpeningLabel": {
+    "description": "Measurement label for the bottom opening."
+  },
+  "saveButton": "Save",
+  "@saveButton": {
+    "description": "Label of the save button."
+  },
+  "editButton": "Edit",
+  "@editButton": {
+    "description": "Label/tooltip of the edit button."
+  },
+  "deleteButton": "Delete",
+  "@deleteButton": {
+    "description": "Label of the delete button."
+  },
+  "cancelButton": "Cancel",
+  "@cancelButton": {
+    "description": "Label of the cancel button."
+  },
+  "deleteCustomerTitle": "Delete customer?",
+  "@deleteCustomerTitle": {
+    "description": "Title of the delete confirmation dialog."
+  },
+  "deleteCustomerMessage": "This customer, their orders and payments will be permanently deleted.",
+  "@deleteCustomerMessage": {
+    "description": "Body of the delete confirmation dialog."
+  },
+  "nameRequired": "Name is required",
+  "@nameRequired": {
+    "description": "Validation message when the name field is empty."
+  },
+  "invalidNumber": "Enter a valid number",
+  "@invalidNumber": {
+    "description": "Validation message for a non-numeric measurement."
+  },
+  "ordersKhataSection": "Orders / Khata",
+  "@ordersKhataSection": {
+    "description": "Heading of the future orders and khata section."
+  },
+  "comingSoon": "Coming soon",
+  "@comingSoon": {
+    "description": "Placeholder text for features that are not built yet."
+  },
+  "notRecorded": "Not recorded",
+  "@notRecorded": {
+    "description": "Shown when a customer has no measurements saved."
+  },
+  "addedOnLabel": "Added on",
+  "@addedOnLabel": {
+    "description": "Label for the date a customer was added."
+  },
+  "saveFailed": "Could not save the customer. Please try again.",
+  "@saveFailed": {
+    "description": "Error shown when saving a customer fails."
+  },
+  "deleteFailed": "Could not delete the customer. Please try again.",
+  "@deleteFailed": {
+    "description": "Error shown when deleting a customer fails."
+  },
+  "searchOrdersHint": "Search by customer name",
+  "@searchOrdersHint": {
+    "description": "Hint text of the orders search field."
+  },
+  "filterAll": "All",
+  "@filterAll": {
+    "description": "Order filter chip that shows every order."
+  },
+  "statusPending": "Pending",
+  "@statusPending": {
+    "description": "Label for a pending order."
+  },
+  "statusReady": "Ready",
+  "@statusReady": {
+    "description": "Label for a ready order."
+  },
+  "statusDelivered": "Delivered",
+  "@statusDelivered": {
+    "description": "Label for a delivered order."
+  },
+  "statusLabel": "Status",
+  "@statusLabel": {
+    "description": "Heading of the order status control."
+  },
+  "newOrderButton": "New Order",
+  "@newOrderButton": {
+    "description": "Button that opens the new order form."
+  },
+  "noOrders": "No orders yet. Tap New Order to create one.",
+  "@noOrders": {
+    "description": "Empty state shown when the order list is empty."
+  },
+  "noOrderSearchResults": "No matching orders found",
+  "@noOrderSearchResults": {
+    "description": "Empty state shown when an order search returns nothing."
+  },
+  "garmentQuantity": "{garment} × {quantity}",
+  "@garmentQuantity": {
+    "description": "Garment type and quantity, e.g. Shalwar Kameez × 2.",
+    "placeholders": {
+      "garment": {
+        "type": "String"
+      },
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryLabel": "Delivery",
+  "@deliveryLabel": {
+    "description": "Short label for the delivery date on order cards."
+  },
+  "balanceLabel": "Balance",
+  "@balanceLabel": {
+    "description": "Label for the amount still owed (baqaya)."
+  },
+  "totalBalanceLabel": "Total balance",
+  "@totalBalanceLabel": {
+    "description": "Label for a customer's total balance."
+  },
+  "orderDetailsTitle": "Order Details",
+  "@orderDetailsTitle": {
+    "description": "Title of the order detail screen."
+  },
+  "orderInfoSection": "Order",
+  "@orderInfoSection": {
+    "description": "Heading of the order information card."
+  },
+  "customerLabel": "Customer",
+  "@customerLabel": {
+    "description": "Label for a customer."
+  },
+  "garmentTypeLabel": "Garment type",
+  "@garmentTypeLabel": {
+    "description": "Label for the garment type field."
+  },
+  "quantityLabel": "Quantity",
+  "@quantityLabel": {
+    "description": "Label for the order quantity field."
+  },
+  "priceLabel": "Price",
+  "@priceLabel": {
+    "description": "Label for the order price field."
+  },
+  "advanceLabel": "Advance paid",
+  "@advanceLabel": {
+    "description": "Label for the advance payment entered with a new order."
+  },
+  "deliveryDateLabel": "Delivery date",
+  "@deliveryDateLabel": {
+    "description": "Label for the delivery date field."
+  },
+  "paymentsSection": "Payments",
+  "@paymentsSection": {
+    "description": "Heading of the payments (khata) section."
+  },
+  "noPayments": "No payments yet",
+  "@noPayments": {
+    "description": "Shown when an order has no payments."
+  },
+  "addPaymentButton": "Add Payment",
+  "@addPaymentButton": {
+    "description": "Button that opens the add payment sheet."
+  },
+  "paidLabel": "Paid",
+  "@paidLabel": {
+    "description": "Label for the amount already paid."
+  },
+  "remainingLabel": "Remaining",
+  "@remainingLabel": {
+    "description": "Label for the remaining balance."
+  },
+  "paymentAmountLabel": "Amount",
+  "@paymentAmountLabel": {
+    "description": "Label for the payment amount field."
+  },
+  "paymentDateLabel": "Date",
+  "@paymentDateLabel": {
+    "description": "Label for the payment date field."
+  },
+  "paymentNoteLabel": "Note",
+  "@paymentNoteLabel": {
+    "description": "Label for the optional payment note field."
+  },
+  "newOrderTitle": "New Order",
+  "@newOrderTitle": {
+    "description": "Title of the screen used to create an order."
+  },
+  "editOrderTitle": "Edit Order",
+  "@editOrderTitle": {
+    "description": "Title of the screen used to edit an order."
+  },
+  "selectCustomerHint": "Select a customer",
+  "@selectCustomerHint": {
+    "description": "Hint and validation message for the order customer field."
+  },
+  "searchCustomersPickerHint": "Search customers",
+  "@searchCustomersPickerHint": {
+    "description": "Hint of the customer search field in the order picker."
+  },
+  "garmentRequired": "Select a garment type",
+  "@garmentRequired": {
+    "description": "Validation message when no garment type is selected."
+  },
+  "priceRequired": "Enter a valid price",
+  "@priceRequired": {
+    "description": "Validation message for an invalid order price."
+  },
+  "quantityRequired": "Enter a valid quantity",
+  "@quantityRequired": {
+    "description": "Validation message for an invalid order quantity."
+  },
+  "advanceTooHigh": "Advance cannot be more than the price",
+  "@advanceTooHigh": {
+    "description": "Validation message when the advance is larger than the price."
+  },
+  "amountRequired": "Enter a valid amount",
+  "@amountRequired": {
+    "description": "Validation message for an invalid payment amount."
+  },
+  "amountTooHigh": "Amount cannot be more than the remaining balance",
+  "@amountTooHigh": {
+    "description": "Validation message when a payment is larger than the balance."
+  },
+  "deliveryDateRequired": "Select a delivery date",
+  "@deliveryDateRequired": {
+    "description": "Validation message when no delivery date is selected."
+  },
+  "garmentShalwarKameez": "Shalwar Kameez",
+  "@garmentShalwarKameez": {
+    "description": "Garment type: shalwar kameez."
+  },
+  "garmentWaistcoat": "Waistcoat",
+  "@garmentWaistcoat": {
+    "description": "Garment type: waistcoat."
+  },
+  "garmentPantShirt": "Pant Shirt",
+  "@garmentPantShirt": {
+    "description": "Garment type: pant shirt."
+  },
+  "garmentCoat": "Coat",
+  "@garmentCoat": {
+    "description": "Garment type: coat."
+  },
+  "garmentOther": "Other",
+  "@garmentOther": {
+    "description": "Garment type: other."
+  },
+  "saveOrderFailed": "Could not save the order. Please try again.",
+  "@saveOrderFailed": {
+    "description": "Error shown when saving an order fails."
+  },
+  "deleteOrderTitle": "Delete order?",
+  "@deleteOrderTitle": {
+    "description": "Title of the delete order dialog."
+  },
+  "deleteOrderMessage": "This order and all its payments will be permanently deleted.",
+  "@deleteOrderMessage": {
+    "description": "Body of the delete order dialog."
+  },
+  "deleteOrderFailed": "Could not delete the order. Please try again.",
+  "@deleteOrderFailed": {
+    "description": "Error shown when deleting an order fails."
+  },
+  "deletingOrder": "Deleting order…",
+  "@deletingOrder": {
+    "description": "Message of the full screen loader while an order is deleted."
+  },
+  "statusUpdateFailed": "Could not change the status. Please try again.",
+  "@statusUpdateFailed": {
+    "description": "Error shown when changing an order's status fails."
+  },
+  "savePaymentFailed": "Could not save the payment. Please try again.",
+  "@savePaymentFailed": {
+    "description": "Error shown when saving a payment fails."
+  },
+  "deletePaymentTitle": "Delete payment?",
+  "@deletePaymentTitle": {
+    "description": "Title of the delete payment dialog."
+  },
+  "deletePaymentMessage": "This payment will be permanently deleted.",
+  "@deletePaymentMessage": {
+    "description": "Body of the delete payment dialog."
+  },
+  "deletePaymentFailed": "Could not delete the payment. Please try again.",
+  "@deletePaymentFailed": {
+    "description": "Error shown when deleting a payment fails."
+  },
+  "noCustomerOrders": "No orders for this customer yet.",
+  "@noCustomerOrders": {
+    "description": "Shown on a customer's detail screen when they have no orders."
+  },
+  "noCustomersForOrder": "No customers found. Add a customer first.",
+  "@noCustomersForOrder": {
+    "description": "Empty state of the customer picker in the order form."
+  },
+  "dueSoonTooltip": "Due within 2 days",
+  "@dueSoonTooltip": {
+    "description": "Tooltip for a delivery date that is due soon."
+  },
+  "overdueTooltip": "Overdue",
+  "@overdueTooltip": {
+    "description": "Tooltip for an overdue delivery date."
+  },
+  "statusInProgress": "In progress",
+  "stepCustomer": "Customer",
+  "stepMeasurement": "Measurement",
+  "stepOrder": "Order",
+  "nextButton": "Next",
+  "previousButton": "Previous",
+  "saveAllButton": "Save All",
+  "skipOrderButton": "Save customer only",
+  "moreDetailsSection": "More details",
+  "phoneRequired": "Mobile number is required",
+  "noMobileCheckbox": "Customer has no mobile number",
+  "lastModifiedLabel": "Last modified",
+  "receivedLabel": "Received",
+  "totalAmountLabel": "Total amount",
+  "moreInstructionsLabel": "More instructions",
+  "orderNumberLabel": "Order number",
+  "featuresSection": "Features",
+  "addGarmentButton": "Add garment",
+  "measurementDateLabel": "Measurement date",
+  "garmentQameez": "Qameez",
+  "garmentShalwar": "Shalwar",
+  "garmentSuit": "Suit",
+  "measurementLength": "Length",
+  "measurementTeera": "Shoulder (teera)",
+  "measurementSleeve": "Sleeve",
+  "measurementArmpit": "Armhole",
+  "measurementWidth": "Width",
+  "measurementChest": "Chest",
+  "measurementFrontPocket": "Front pocket count",
+  "measurementFrontPocketNote": "Front pocket note",
+  "measurementSidePocket": "Side pocket count",
+  "measurementChaak": "Slit (chaak)",
+  "measurementSherwani": "Remarks",
+  "measurementCollarSize": "Collar size",
+  "measurementCollarType": "Collar type",
+  "measurementCuff": "Cuff size",
+  "measurementCuffType": "Cuff type",
+  "measurementAdditionalInfo": "Remarks",
+  "measurementShalwarStyle": "Shalwar",
+  "measurementPocketType": "Pocket type",
+  "measurementPancha": "Ankle / pancha",
+  "measurementShalwarWidth": "Shalwar width",
+  "measurementButton": "Button",
+  "measurementThread": "Thread",
+  "measurementStitch": "Stitching",
+  "measurementHem": "Daman type",
+  "measurementDoublePatti": "Double placket",
+  "measurementEmbroidery": "Embroidery",
+  "measurementChaakPattiButton": "Chaak placket button",
+  "collarTypeBan": "Ban",
+  "cuffTypeRoundSleeve": "Round sleeve",
+  "shalwarStyleSimple": "Simple",
+  "pocketTypeSide": "Side pocket",
+  "buttonPlain": "Plain",
+  "threadSilk": "Silk",
+  "stitchDouble": "Double stitch",
+  "hemRound": "Round hem",
+  "measurementUnitInches": "in",
+  "increaseTooltip": "Increase",
+  "decreaseTooltip": "Decrease",
+  "clearTooltip": "Clear",
+  "measurementRequired": "Measurement is required",
+  "measurementInvalid": "Enter a valid measurement",
+  "measurementTooSmall": "Measurement is too small",
+  "measurementTooLarge": "Measurement is too large",
+  "measurementFrontPocketSize": "Front pocket size",
+  "sherwaniCollarCuffSection": "Sherwani / collar & cuff",
+  "collarTypeCollar": "Collar",
+  "collarTypeHalfBan": "Half ban",
+  "collarTypeDoubleCollar": "Double collar",
+  "collarTypeFancy": "Fancy",
+  "collarTypeMaghazi": "Maghazi",
+  "cuffTypeRounded": "Rounded",
+  "cuffTypeSquare": "Square",
+  "cuffTypeGolBazo": "Gol bazo",
+  "cuffTypeBanPatti": "Ban patti",
+  "shalwarStyleTrouser": "Trouser",
+  "shalwarStyleKudaywali": "Kudaywali",
+  "shalwarStyleCapriPajama": "Capri pajama",
+  "pocketTypeZip1": "Zip 1",
+  "pocketTypeZip2": "Zip 2",
+  "buttonSimple": "Simple",
+  "buttonPlastic": "Plastic",
+  "buttonRing": "Ring",
+  "buttonLoop": "Loop",
+  "buttonSingleStud": "Single stud",
+  "threadSimple": "Simple",
+  "threadSilky": "Silky",
+  "stitchSingle": "Single stitch",
+  "stitchTriple": "Triple stitch",
+  "hemRoundDaman": "Round daman",
+  "hemSquareDaman": "Square daman",
+  "customerSaved": "Customer saved",
+  "customerUpdated": "Customer updated",
+  "customerDeleted": "Customer deleted",
+  "orderSaved": "Order saved",
+  "orderUpdated": "Order updated",
+  "orderDeleted": "Order deleted",
+  "paymentSaved": "Payment saved",
+  "paymentDeleted": "Payment deleted",
+  "garmentKameez": "Kameez",
+  "saveWithoutOrder": "Save without order",
+  "customerAndOrderSaved": "Customer and order saved",
+  "customerNameHint": "Customer name",
+  "mobileNumberHint": "Mobile number",
+  "mobileNumberFormatHint": "03XX-XXXXXXX",
+  "noPhone": "No phone",
+  "noPhoneNumber": "No phone number",
+  "lastChangedLabel": "Last changed",
+  "measurementTab": "Measurement",
+  "callButton": "Call",
+  "messageButton": "Message",
+  "shareButton": "Share",
+  "noMeasurements": "No measurements recorded yet",
+  "launchFailed": "Could not open the link",
+  "shareFailed": "Could not share the summary",
+  "shopProfileTitle": "Shop profile",
+  "profileInformation": "Profile information",
+  "shopNameHint": "Shop name",
+  "emailHint": "Email",
+  "saved": "Saved",
+  "deleteAccount": "Delete account",
+  "deleteAccountTitle": "Delete account?",
+  "deleteAccountMessage": "This permanently deletes all customers, measurements, orders, payments and the shop profile on this phone. Type DELETE to confirm.",
+  "deleteConfirmHint": "Type DELETE",
+  "logout": "Logout",
+  "logoutTitle": "Logout?",
+  "logoutMessage": "Do you want to sign out?",
+  "english": "English",
+  "urdu": "اردو",
+  "invalidEmail": "Enter a valid email",
+  "englishPreview": "Customers · Orders · Settings",
+  "urduPreview": "گاہک · آرڈرز · ترتیبات"
+}

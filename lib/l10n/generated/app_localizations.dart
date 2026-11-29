@@ -1,0 +1,1538 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_ur.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('ur'),
+  ];
+
+  /// Application name shown in the task switcher.
+  ///
+  /// In en, this message translates to:
+  /// **'Darzi Register'**
+  String get appTitle;
+
+  /// Label for the Customers tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get customersTab;
+
+  /// Label for the center Add button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addTab;
+
+  /// Label for the Orders tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get ordersTab;
+
+  /// Label for the Settings tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTab;
+
+  /// Title of the Customers screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get customersTitle;
+
+  /// Title of the Orders placeholder screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get ordersTitle;
+
+  /// Title of the Settings placeholder screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Title of the screen used to create a customer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Customer'**
+  String get addCustomerTitle;
+
+  /// Title of the screen used to edit a customer.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Customer'**
+  String get editCustomerTitle;
+
+  /// Title of the customer detail screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer Details'**
+  String get customerDetailsTitle;
+
+  /// No description provided for @customerBasicInfoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the customer\'s basic information'**
+  String get customerBasicInfoSubtitle;
+
+  /// Hint text of the customer search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or phone'**
+  String get searchCustomersHint;
+
+  /// Empty state shown when the customer list is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No customers yet. Tap Add to create one.'**
+  String get noCustomers;
+
+  /// Empty state shown when a search returns nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching customers found'**
+  String get noSearchResults;
+
+  /// Label for the customer name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get nameLabel;
+
+  /// Label for the customer phone field.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get phoneLabel;
+
+  /// Label for the customer address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get addressLabel;
+
+  /// Label for the customer notes field.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get notesLabel;
+
+  /// Heading for the measurement fields and section.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get measurementsSection;
+
+  /// Measurement label for length.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get lengthLabel;
+
+  /// Measurement label for chest.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get chestLabel;
+
+  /// Measurement label for waist.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist'**
+  String get waistLabel;
+
+  /// Measurement label for shoulder.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder'**
+  String get shoulderLabel;
+
+  /// Measurement label for sleeve.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleeve'**
+  String get sleeveLabel;
+
+  /// Measurement label for neck.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get neckLabel;
+
+  /// Measurement label for shalwar length.
+  ///
+  /// In en, this message translates to:
+  /// **'Shalwar Length'**
+  String get shalwarLengthLabel;
+
+  /// Measurement label for the bottom opening.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom Opening'**
+  String get bottomOpeningLabel;
+
+  /// Label of the save button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveButton;
+
+  /// Label/tooltip of the edit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editButton;
+
+  /// Label of the delete button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteButton;
+
+  /// Label of the cancel button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelButton;
+
+  /// Title of the delete confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete customer?'**
+  String get deleteCustomerTitle;
+
+  /// Body of the delete confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'This customer, their orders and payments will be permanently deleted.'**
+  String get deleteCustomerMessage;
+
+  /// Validation message when the name field is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Name is required'**
+  String get nameRequired;
+
+  /// Validation message for a non-numeric measurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number'**
+  String get invalidNumber;
+
+  /// Heading of the future orders and khata section.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders / Khata'**
+  String get ordersKhataSection;
+
+  /// Placeholder text for features that are not built yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get comingSoon;
+
+  /// Shown when a customer has no measurements saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get notRecorded;
+
+  /// Label for the date a customer was added.
+  ///
+  /// In en, this message translates to:
+  /// **'Added on'**
+  String get addedOnLabel;
+
+  /// Error shown when saving a customer fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the customer. Please try again.'**
+  String get saveFailed;
+
+  /// Error shown when deleting a customer fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the customer. Please try again.'**
+  String get deleteFailed;
+
+  /// Hint text of the orders search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by customer name'**
+  String get searchOrdersHint;
+
+  /// Order filter chip that shows every order.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// Label for a pending order.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get statusPending;
+
+  /// Label for a ready order.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get statusReady;
+
+  /// Label for a delivered order.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get statusDelivered;
+
+  /// Heading of the order status control.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get statusLabel;
+
+  /// Button that opens the new order form.
+  ///
+  /// In en, this message translates to:
+  /// **'New Order'**
+  String get newOrderButton;
+
+  /// Empty state shown when the order list is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet. Tap New Order to create one.'**
+  String get noOrders;
+
+  /// Empty state shown when an order search returns nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching orders found'**
+  String get noOrderSearchResults;
+
+  /// Garment type and quantity, e.g. Shalwar Kameez × 2.
+  ///
+  /// In en, this message translates to:
+  /// **'{garment} × {quantity}'**
+  String garmentQuantity(String garment, String quantity);
+
+  /// Short label for the delivery date on order cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get deliveryLabel;
+
+  /// Label for the amount still owed (baqaya).
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get balanceLabel;
+
+  /// Label for a customer's total balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Total balance'**
+  String get totalBalanceLabel;
+
+  /// Title of the order detail screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Order Details'**
+  String get orderDetailsTitle;
+
+  /// Heading of the order information card.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get orderInfoSection;
+
+  /// Label for a customer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get customerLabel;
+
+  /// Label for the garment type field.
+  ///
+  /// In en, this message translates to:
+  /// **'Garment type'**
+  String get garmentTypeLabel;
+
+  /// Label for the order quantity field.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get quantityLabel;
+
+  /// Label for the order price field.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get priceLabel;
+
+  /// Label for the advance payment entered with a new order.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance paid'**
+  String get advanceLabel;
+
+  /// Label for the delivery date field.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery date'**
+  String get deliveryDateLabel;
+
+  /// Heading of the payments (khata) section.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get paymentsSection;
+
+  /// Shown when an order has no payments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet'**
+  String get noPayments;
+
+  /// Button that opens the add payment sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Payment'**
+  String get addPaymentButton;
+
+  /// Label for the amount already paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get paidLabel;
+
+  /// Label for the remaining balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get remainingLabel;
+
+  /// Label for the payment amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get paymentAmountLabel;
+
+  /// Label for the payment date field.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get paymentDateLabel;
+
+  /// Label for the optional payment note field.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get paymentNoteLabel;
+
+  /// Title of the screen used to create an order.
+  ///
+  /// In en, this message translates to:
+  /// **'New Order'**
+  String get newOrderTitle;
+
+  /// Title of the screen used to edit an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Order'**
+  String get editOrderTitle;
+
+  /// Hint and validation message for the order customer field.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a customer'**
+  String get selectCustomerHint;
+
+  /// Hint of the customer search field in the order picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Search customers'**
+  String get searchCustomersPickerHint;
+
+  /// Validation message when no garment type is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a garment type'**
+  String get garmentRequired;
+
+  /// Validation message for an invalid order price.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid price'**
+  String get priceRequired;
+
+  /// Validation message for an invalid order quantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid quantity'**
+  String get quantityRequired;
+
+  /// Validation message when the advance is larger than the price.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance cannot be more than the price'**
+  String get advanceTooHigh;
+
+  /// Validation message for an invalid payment amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount'**
+  String get amountRequired;
+
+  /// Validation message when a payment is larger than the balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount cannot be more than the remaining balance'**
+  String get amountTooHigh;
+
+  /// Validation message when no delivery date is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a delivery date'**
+  String get deliveryDateRequired;
+
+  /// Garment type: shalwar kameez.
+  ///
+  /// In en, this message translates to:
+  /// **'Shalwar Kameez'**
+  String get garmentShalwarKameez;
+
+  /// Garment type: waistcoat.
+  ///
+  /// In en, this message translates to:
+  /// **'Waistcoat'**
+  String get garmentWaistcoat;
+
+  /// Garment type: pant shirt.
+  ///
+  /// In en, this message translates to:
+  /// **'Pant Shirt'**
+  String get garmentPantShirt;
+
+  /// Garment type: coat.
+  ///
+  /// In en, this message translates to:
+  /// **'Coat'**
+  String get garmentCoat;
+
+  /// Garment type: other.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get garmentOther;
+
+  /// Error shown when saving an order fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the order. Please try again.'**
+  String get saveOrderFailed;
+
+  /// Title of the delete order dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete order?'**
+  String get deleteOrderTitle;
+
+  /// Body of the delete order dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'This order and all its payments will be permanently deleted.'**
+  String get deleteOrderMessage;
+
+  /// Error shown when deleting an order fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the order. Please try again.'**
+  String get deleteOrderFailed;
+
+  /// Message of the full screen loader while an order is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting order…'**
+  String get deletingOrder;
+
+  /// Error shown when changing an order's status fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the status. Please try again.'**
+  String get statusUpdateFailed;
+
+  /// Error shown when saving a payment fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the payment. Please try again.'**
+  String get savePaymentFailed;
+
+  /// Title of the delete payment dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete payment?'**
+  String get deletePaymentTitle;
+
+  /// Body of the delete payment dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment will be permanently deleted.'**
+  String get deletePaymentMessage;
+
+  /// Error shown when deleting a payment fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the payment. Please try again.'**
+  String get deletePaymentFailed;
+
+  /// Shown on a customer's detail screen when they have no orders.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders for this customer yet.'**
+  String get noCustomerOrders;
+
+  /// Empty state of the customer picker in the order form.
+  ///
+  /// In en, this message translates to:
+  /// **'No customers found. Add a customer first.'**
+  String get noCustomersForOrder;
+
+  /// Tooltip for a delivery date that is due soon.
+  ///
+  /// In en, this message translates to:
+  /// **'Due within 2 days'**
+  String get dueSoonTooltip;
+
+  /// Tooltip for an overdue delivery date.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get overdueTooltip;
+
+  /// No description provided for @statusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get statusInProgress;
+
+  /// No description provided for @stepCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get stepCustomer;
+
+  /// No description provided for @stepMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement'**
+  String get stepMeasurement;
+
+  /// No description provided for @stepOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get stepOrder;
+
+  /// No description provided for @nextButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get nextButton;
+
+  /// No description provided for @previousButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get previousButton;
+
+  /// No description provided for @saveAllButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save All'**
+  String get saveAllButton;
+
+  /// No description provided for @skipOrderButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save customer only'**
+  String get skipOrderButton;
+
+  /// No description provided for @moreDetailsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'More details'**
+  String get moreDetailsSection;
+
+  /// No description provided for @phoneRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number is required'**
+  String get phoneRequired;
+
+  /// No description provided for @noMobileCheckbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer has no mobile number'**
+  String get noMobileCheckbox;
+
+  /// No description provided for @lastModifiedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last modified'**
+  String get lastModifiedLabel;
+
+  /// No description provided for @receivedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get receivedLabel;
+
+  /// No description provided for @totalAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total amount'**
+  String get totalAmountLabel;
+
+  /// No description provided for @moreInstructionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'More instructions'**
+  String get moreInstructionsLabel;
+
+  /// No description provided for @orderNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Order number'**
+  String get orderNumberLabel;
+
+  /// No description provided for @featuresSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Features'**
+  String get featuresSection;
+
+  /// No description provided for @addGarmentButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add garment'**
+  String get addGarmentButton;
+
+  /// No description provided for @measurementDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement date'**
+  String get measurementDateLabel;
+
+  /// No description provided for @garmentQameez.
+  ///
+  /// In en, this message translates to:
+  /// **'Qameez'**
+  String get garmentQameez;
+
+  /// No description provided for @garmentShalwar.
+  ///
+  /// In en, this message translates to:
+  /// **'Shalwar'**
+  String get garmentShalwar;
+
+  /// No description provided for @garmentSuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Suit'**
+  String get garmentSuit;
+
+  /// No description provided for @measurementLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get measurementLength;
+
+  /// No description provided for @measurementTeera.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder (teera)'**
+  String get measurementTeera;
+
+  /// No description provided for @measurementSleeve.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleeve'**
+  String get measurementSleeve;
+
+  /// No description provided for @measurementArmpit.
+  ///
+  /// In en, this message translates to:
+  /// **'Armhole'**
+  String get measurementArmpit;
+
+  /// No description provided for @measurementWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get measurementWidth;
+
+  /// No description provided for @measurementChest.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get measurementChest;
+
+  /// No description provided for @measurementFrontPocket.
+  ///
+  /// In en, this message translates to:
+  /// **'Front pocket count'**
+  String get measurementFrontPocket;
+
+  /// No description provided for @measurementFrontPocketNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Front pocket note'**
+  String get measurementFrontPocketNote;
+
+  /// No description provided for @measurementSidePocket.
+  ///
+  /// In en, this message translates to:
+  /// **'Side pocket count'**
+  String get measurementSidePocket;
+
+  /// No description provided for @measurementChaak.
+  ///
+  /// In en, this message translates to:
+  /// **'Slit (chaak)'**
+  String get measurementChaak;
+
+  /// No description provided for @measurementSherwani.
+  ///
+  /// In en, this message translates to:
+  /// **'Remarks'**
+  String get measurementSherwani;
+
+  /// No description provided for @measurementCollarSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Collar size'**
+  String get measurementCollarSize;
+
+  /// No description provided for @measurementCollarType.
+  ///
+  /// In en, this message translates to:
+  /// **'Collar type'**
+  String get measurementCollarType;
+
+  /// No description provided for @measurementCuff.
+  ///
+  /// In en, this message translates to:
+  /// **'Cuff size'**
+  String get measurementCuff;
+
+  /// No description provided for @measurementCuffType.
+  ///
+  /// In en, this message translates to:
+  /// **'Cuff type'**
+  String get measurementCuffType;
+
+  /// No description provided for @measurementAdditionalInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Remarks'**
+  String get measurementAdditionalInfo;
+
+  /// No description provided for @measurementShalwarStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shalwar'**
+  String get measurementShalwarStyle;
+
+  /// No description provided for @measurementPocketType.
+  ///
+  /// In en, this message translates to:
+  /// **'Pocket type'**
+  String get measurementPocketType;
+
+  /// No description provided for @measurementPancha.
+  ///
+  /// In en, this message translates to:
+  /// **'Ankle / pancha'**
+  String get measurementPancha;
+
+  /// No description provided for @measurementShalwarWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Shalwar width'**
+  String get measurementShalwarWidth;
+
+  /// No description provided for @measurementButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Button'**
+  String get measurementButton;
+
+  /// No description provided for @measurementThread.
+  ///
+  /// In en, this message translates to:
+  /// **'Thread'**
+  String get measurementThread;
+
+  /// No description provided for @measurementStitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Stitching'**
+  String get measurementStitch;
+
+  /// No description provided for @measurementHem.
+  ///
+  /// In en, this message translates to:
+  /// **'Daman type'**
+  String get measurementHem;
+
+  /// No description provided for @measurementDoublePatti.
+  ///
+  /// In en, this message translates to:
+  /// **'Double placket'**
+  String get measurementDoublePatti;
+
+  /// No description provided for @measurementEmbroidery.
+  ///
+  /// In en, this message translates to:
+  /// **'Embroidery'**
+  String get measurementEmbroidery;
+
+  /// No description provided for @measurementChaakPattiButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Chaak placket button'**
+  String get measurementChaakPattiButton;
+
+  /// No description provided for @collarTypeBan.
+  ///
+  /// In en, this message translates to:
+  /// **'Ban'**
+  String get collarTypeBan;
+
+  /// No description provided for @cuffTypeRoundSleeve.
+  ///
+  /// In en, this message translates to:
+  /// **'Round sleeve'**
+  String get cuffTypeRoundSleeve;
+
+  /// No description provided for @shalwarStyleSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple'**
+  String get shalwarStyleSimple;
+
+  /// No description provided for @pocketTypeSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Side pocket'**
+  String get pocketTypeSide;
+
+  /// No description provided for @buttonPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get buttonPlain;
+
+  /// No description provided for @threadSilk.
+  ///
+  /// In en, this message translates to:
+  /// **'Silk'**
+  String get threadSilk;
+
+  /// No description provided for @stitchDouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Double stitch'**
+  String get stitchDouble;
+
+  /// No description provided for @hemRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round hem'**
+  String get hemRound;
+
+  /// No description provided for @measurementUnitInches.
+  ///
+  /// In en, this message translates to:
+  /// **'in'**
+  String get measurementUnitInches;
+
+  /// No description provided for @increaseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase'**
+  String get increaseTooltip;
+
+  /// No description provided for @decreaseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease'**
+  String get decreaseTooltip;
+
+  /// No description provided for @clearTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearTooltip;
+
+  /// No description provided for @measurementRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement is required'**
+  String get measurementRequired;
+
+  /// No description provided for @measurementInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid measurement'**
+  String get measurementInvalid;
+
+  /// No description provided for @measurementTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement is too small'**
+  String get measurementTooSmall;
+
+  /// No description provided for @measurementTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement is too large'**
+  String get measurementTooLarge;
+
+  /// No description provided for @measurementFrontPocketSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Front pocket size'**
+  String get measurementFrontPocketSize;
+
+  /// No description provided for @sherwaniCollarCuffSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sherwani / collar & cuff'**
+  String get sherwaniCollarCuffSection;
+
+  /// No description provided for @collarTypeCollar.
+  ///
+  /// In en, this message translates to:
+  /// **'Collar'**
+  String get collarTypeCollar;
+
+  /// No description provided for @collarTypeHalfBan.
+  ///
+  /// In en, this message translates to:
+  /// **'Half ban'**
+  String get collarTypeHalfBan;
+
+  /// No description provided for @collarTypeDoubleCollar.
+  ///
+  /// In en, this message translates to:
+  /// **'Double collar'**
+  String get collarTypeDoubleCollar;
+
+  /// No description provided for @collarTypeFancy.
+  ///
+  /// In en, this message translates to:
+  /// **'Fancy'**
+  String get collarTypeFancy;
+
+  /// No description provided for @collarTypeMaghazi.
+  ///
+  /// In en, this message translates to:
+  /// **'Maghazi'**
+  String get collarTypeMaghazi;
+
+  /// No description provided for @cuffTypeRounded.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded'**
+  String get cuffTypeRounded;
+
+  /// No description provided for @cuffTypeSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get cuffTypeSquare;
+
+  /// No description provided for @cuffTypeGolBazo.
+  ///
+  /// In en, this message translates to:
+  /// **'Gol bazo'**
+  String get cuffTypeGolBazo;
+
+  /// No description provided for @cuffTypeBanPatti.
+  ///
+  /// In en, this message translates to:
+  /// **'Ban patti'**
+  String get cuffTypeBanPatti;
+
+  /// No description provided for @shalwarStyleTrouser.
+  ///
+  /// In en, this message translates to:
+  /// **'Trouser'**
+  String get shalwarStyleTrouser;
+
+  /// No description provided for @shalwarStyleKudaywali.
+  ///
+  /// In en, this message translates to:
+  /// **'Kudaywali'**
+  String get shalwarStyleKudaywali;
+
+  /// No description provided for @shalwarStyleCapriPajama.
+  ///
+  /// In en, this message translates to:
+  /// **'Capri pajama'**
+  String get shalwarStyleCapriPajama;
+
+  /// No description provided for @pocketTypeZip1.
+  ///
+  /// In en, this message translates to:
+  /// **'Zip 1'**
+  String get pocketTypeZip1;
+
+  /// No description provided for @pocketTypeZip2.
+  ///
+  /// In en, this message translates to:
+  /// **'Zip 2'**
+  String get pocketTypeZip2;
+
+  /// No description provided for @buttonSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple'**
+  String get buttonSimple;
+
+  /// No description provided for @buttonPlastic.
+  ///
+  /// In en, this message translates to:
+  /// **'Plastic'**
+  String get buttonPlastic;
+
+  /// No description provided for @buttonRing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ring'**
+  String get buttonRing;
+
+  /// No description provided for @buttonLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop'**
+  String get buttonLoop;
+
+  /// No description provided for @buttonSingleStud.
+  ///
+  /// In en, this message translates to:
+  /// **'Single stud'**
+  String get buttonSingleStud;
+
+  /// No description provided for @threadSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple'**
+  String get threadSimple;
+
+  /// No description provided for @threadSilky.
+  ///
+  /// In en, this message translates to:
+  /// **'Silky'**
+  String get threadSilky;
+
+  /// No description provided for @stitchSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Single stitch'**
+  String get stitchSingle;
+
+  /// No description provided for @stitchTriple.
+  ///
+  /// In en, this message translates to:
+  /// **'Triple stitch'**
+  String get stitchTriple;
+
+  /// No description provided for @hemRoundDaman.
+  ///
+  /// In en, this message translates to:
+  /// **'Round daman'**
+  String get hemRoundDaman;
+
+  /// No description provided for @hemSquareDaman.
+  ///
+  /// In en, this message translates to:
+  /// **'Square daman'**
+  String get hemSquareDaman;
+
+  /// No description provided for @customerSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer saved'**
+  String get customerSaved;
+
+  /// No description provided for @customerUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer updated'**
+  String get customerUpdated;
+
+  /// No description provided for @customerDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer deleted'**
+  String get customerDeleted;
+
+  /// No description provided for @orderSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Order saved'**
+  String get orderSaved;
+
+  /// No description provided for @orderUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Order updated'**
+  String get orderUpdated;
+
+  /// No description provided for @orderDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Order deleted'**
+  String get orderDeleted;
+
+  /// No description provided for @paymentSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment saved'**
+  String get paymentSaved;
+
+  /// No description provided for @paymentDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment deleted'**
+  String get paymentDeleted;
+
+  /// No description provided for @garmentKameez.
+  ///
+  /// In en, this message translates to:
+  /// **'Kameez'**
+  String get garmentKameez;
+
+  /// No description provided for @saveWithoutOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Save without order'**
+  String get saveWithoutOrder;
+
+  /// No description provided for @customerAndOrderSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer and order saved'**
+  String get customerAndOrderSaved;
+
+  /// No description provided for @customerNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer name'**
+  String get customerNameHint;
+
+  /// No description provided for @mobileNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get mobileNumberHint;
+
+  /// No description provided for @mobileNumberFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'03XX-XXXXXXX'**
+  String get mobileNumberFormatHint;
+
+  /// No description provided for @noPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone'**
+  String get noPhone;
+
+  /// No description provided for @noPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone number'**
+  String get noPhoneNumber;
+
+  /// No description provided for @lastChangedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last changed'**
+  String get lastChangedLabel;
+
+  /// No description provided for @measurementTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement'**
+  String get measurementTab;
+
+  /// No description provided for @callButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get callButton;
+
+  /// No description provided for @messageButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get messageButton;
+
+  /// No description provided for @shareButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareButton;
+
+  /// No description provided for @noMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'No measurements recorded yet'**
+  String get noMeasurements;
+
+  /// No description provided for @launchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link'**
+  String get launchFailed;
+
+  /// No description provided for @shareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not share the summary'**
+  String get shareFailed;
+
+  /// No description provided for @shopProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop profile'**
+  String get shopProfileTitle;
+
+  /// No description provided for @profileInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile information'**
+  String get profileInformation;
+
+  /// No description provided for @shopNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop name'**
+  String get shopNameHint;
+
+  /// No description provided for @emailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get emailHint;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account?'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes all customers, measurements, orders, payments and the shop profile on this phone. Type DELETE to confirm.'**
+  String get deleteAccountMessage;
+
+  /// No description provided for @deleteConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type DELETE'**
+  String get deleteConfirmHint;
+
+  /// No description provided for @logout.
+  ///
+  /// In en, this message translates to:
+  /// **'Logout'**
+  String get logout;
+
+  /// No description provided for @logoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Logout?'**
+  String get logoutTitle;
+
+  /// No description provided for @logoutMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you want to sign out?'**
+  String get logoutMessage;
+
+  /// No description provided for @english.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get english;
+
+  /// No description provided for @urdu.
+  ///
+  /// In en, this message translates to:
+  /// **'اردو'**
+  String get urdu;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get invalidEmail;
+
+  /// No description provided for @englishPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers · Orders · Settings'**
+  String get englishPreview;
+
+  /// No description provided for @urduPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'گاہک · آرڈرز · ترتیبات'**
+  String get urduPreview;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'ur'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'ur':
+      return AppLocalizationsUr();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

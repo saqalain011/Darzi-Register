@@ -1,0 +1,1155 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:skeletonizer/skeletonizer.dart';
+
+import '../db/database_helper.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../models/customer.dart';
+import '../models/measurement_catalog.dart';
+import '../models/measurement_set.dart';
+import '../utils/formatters.dart';
+import '../utils/input_formatters.dart';
+import '../widgets/app_snackbar.dart';
+import '../widgets/count_stepper.dart';
+import '../widgets/form_width.dart';
+import '../widgets/input_checkbox.dart';
+import '../widgets/loading_button.dart';
+import '../widgets/measurement_input.dart';
+import '../widgets/remarks_field.dart';
+import '../widgets/measurement_spacing.dart';
+import '../widgets/order_form.dart';
+
+/// Three-step wizard used both to add a customer and to edit an existing one.
+///
+/// Step 1 collects customer details, step 2 measurements, and the optional
+/// step 3 an order using the shared [OrderForm].
+class AddCustomerScreen extends StatefulWidget {
+  const AddCustomerScreen({super.key, this.customer, this.initialStep = 0});
+
+  final Customer? customer;
+  final int initialStep;
+
+  @override
+  State<AddCustomerScreen> createState() => _AddCustomerScreenState();
+}
+
+class _AddCustomerScreenState extends State<AddCustomerScreen> {
+  final DatabaseHelper _database = DatabaseHelper.instance;
+  final GlobalKey<FormState> _customerFormKey = GlobalKey<FormState>();
+  final GlobalKey<OrderFormState> _orderFormKey = GlobalKey<OrderFormState>();
+  late final FocusNode _phoneFocusNode;
+
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _addressController = TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
+
+  /// Controllers and values for the measurement step. Keys are catalog keys;
+  /// `notes` is keyed per section (`qameez.notes`, `shalwar.notes`, ...).
+  final Map<String, TextEditingController> _textControllers =
+      <String, TextEditingController>{};
+  final Map<String, double?> _measurements = <String, double?>{};
+  final Map<String, int> _counts = <String, int>{};
+  final Map<String, String?> _choices = <String, String?>{};
+  final Map<String, bool> _flags = <String, bool>{};
+  final Map<String, FocusNode> _pickerFocusNodes = <String, FocusNode>{};
+  final Set<String> _registeredKeys = <String>{};
+
+  int _step = 0;
+  bool _noMobile = false;
+  bool _moreDetailsExpanded = false;
+  bool _isSaving = false;
+  bool _isLoadingMeasurements = false;
+  DateTime _measuredOn = dateOnly(DateTime.now());
+
+  bool get _isEditing => widget.customer != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _step = widget.initialStep.clamp(0, 2);
+    final Customer? customer = widget.customer;
+
+    _nameController.text = cleanName(customer?.name ?? '');
+    _phoneController.text = formatPhone(customer?.phone ?? '');
+    _phoneFocusNode = FocusNode()..addListener(() => setState(() {}));
+    _addressController.text = customer?.address ?? '';
+    _notesController.text = customer?.notes ?? '';
+    _noMobile =
+        customer != null && (customer.phone == null || customer.phone!.isEmpty);
+
+    _initializeMeasurementFields();
+    _isLoadingMeasurements = _isEditing;
+    if (_isEditing) _loadExistingMeasurements();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _addressController.dispose();
+    _notesController.dispose();
+    _phoneFocusNode.dispose();
+    for (final TextEditingController controller in _textControllers.values) {
+      controller.dispose();
+    }
+    for (final FocusNode node in _pickerFocusNodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  // --- Wizard state ---------------------------------------------------------
+
+  static const String _qameez = MeasurementGarment.qameez;
+  static const String _shalwar = MeasurementGarment.shalwar;
+  static const String _suit = MeasurementGarment.suit;
+
+  String _stateKey(String section, MeasurementFieldDef field) =>
+      field.key == 'notes' ? '$section.notes' : field.key;
+
+  /// Creates one piece of state for every distinct measurement field.
+  void _initializeMeasurementFields() {
+    for (final MeasurementFieldDef field in MeasurementCatalog.qameezFields) {
+      _registerField(field, _qameez);
+    }
+    for (final MeasurementFieldDef field in MeasurementCatalog.shalwarFields) {
+      _registerField(field, _shalwar);
+    }
+    for (final List<MeasurementFieldDef> block
+        in MeasurementCatalog.featureBlocks) {
+      for (final MeasurementFieldDef field in block) {
+        _registerField(field, _suit);
+      }
+    }
+  }
+
+  void _registerField(MeasurementFieldDef field, String section) {
+    final String key = _stateKey(section, field);
+    if (!_registeredKeys.add(key)) return;
+
+    switch (field.type) {
+      case MeasurementFieldType.inches:
+        _measurements[key] = null;
+      case MeasurementFieldType.count:
+        _counts[key] = 0;
+      case MeasurementFieldType.choice:
+        _choices[key] = null;
+      case MeasurementFieldType.flag:
+        _flags[key] = false;
+      case MeasurementFieldType.text:
+        _textControllers[key] = TextEditingController();
+    }
+  }
+
+  List<MeasurementFieldDef> _fieldsForSection(String section) {
+    switch (section) {
+      case _qameez:
+        return MeasurementCatalog.qameezFields;
+      case _shalwar:
+        return MeasurementCatalog.shalwarFields;
+      case _suit:
+        return MeasurementCatalog.suitFields;
+      default:
+        return const <MeasurementFieldDef>[];
+    }
+  }
+
+  /// Prefills the measurement step from saved sets (or the legacy fallback).
+  Future<void> _loadExistingMeasurements() async {
+    final int? id = widget.customer?.id;
+    if (id == null) {
+      if (mounted) setState(() => _isLoadingMeasurements = false);
+      return;
+    }
+
+    try {
+      final List<MeasurementSet> sets = await _database.getMeasurementSets(id);
+      if (!mounted) return;
+      for (final MeasurementSet set in sets) {
+        _applySet(set.garmentType, set);
+      }
+      final DateTime? measured = sets.isEmpty ? null : sets.first.measuredOn;
+      if (measured != null) _measuredOn = dateOnly(measured);
+    } catch (error) {
+      debugPrint('Failed to load measurements: $error');
+    }
+
+    if (mounted) setState(() => _isLoadingMeasurements = false);
+  }
+
+  void _applySet(String section, MeasurementSet set) {
+    for (final MapEntry<String, double> entry in set.values.entries) {
+      final MeasurementFieldDef? def = MeasurementCatalog.field(
+        section,
+        entry.key,
+      );
+      if (def == null) continue; // e.g. the preserved `legacyWaist` key.
+      _applyValue(section, def, entry.value);
+    }
+
+    for (final MapEntry<String, Object?> entry in set.styles.entries) {
+      final MeasurementFieldDef? def = MeasurementCatalog.field(
+        section,
+        entry.key,
+      );
+      if (def == null) continue;
+      _applyValue(section, def, entry.value);
+    }
+
+    // Older qameez rows stored their free text in `notes`; the current form
+    // shows that text as the remarks field beside collar and cuff.
+    final String notesKey = section == MeasurementGarment.qameez
+        ? 'sherwaniNote'
+        : '$section.notes';
+    final TextEditingController? notes = _textControllers[notesKey];
+    if (notes != null && set.notes != null && set.notes!.isNotEmpty) {
+      notes.text = set.notes!;
+    }
+  }
+
+  void _applyValue(String section, MeasurementFieldDef def, Object? value) {
+    final String key = _stateKey(section, def);
+    switch (def.type) {
+      case MeasurementFieldType.inches:
+        if (value is num) _measurements[key] = value.toDouble();
+      case MeasurementFieldType.count:
+        if (value is num) {
+          _measurements[key] = value.toDouble();
+          _counts[key] = value.round();
+        }
+      case MeasurementFieldType.choice:
+        if (value is String) {
+          final String canonical = MeasurementCatalog.canonicalChoiceCode(
+            def.key,
+            value,
+          );
+          if (def.choices.any(
+            (MeasurementChoice choice) => choice.code == canonical,
+          )) {
+            _choices[key] = canonical;
+          }
+        }
+      case MeasurementFieldType.flag:
+        if (value is bool) _flags[key] = value;
+      case MeasurementFieldType.text:
+        final TextEditingController? controller = _textControllers[key];
+        if (controller != null && value != null) {
+          controller.text = value.toString();
+        }
+    }
+  }
+
+  // --- Navigation and saving ------------------------------------------------
+
+  void _next() {
+    if (_step == 0 && !(_customerFormKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    setState(() => _step = _step + 1);
+  }
+
+  /// The step-1 Form is unmounted while step 2 is visible, so its FormState
+  /// is null there. Validate the controllers directly when saving.
+  bool _customerFieldsAreValid() {
+    if (_nameController.text.trim().isEmpty) return false;
+    if (!_noMobile && _phoneController.text.trim().isEmpty) return false;
+    return true;
+  }
+
+  Future<void> _save({required bool includeOrder}) async {
+    if (!_customerFieldsAreValid()) {
+      setState(() => _step = 0);
+      return;
+    }
+
+    final OrderFormState? orderForm = _orderFormKey.currentState;
+    final bool createOrder =
+        includeOrder && orderForm != null && !orderForm.isUntouched;
+    if (createOrder && !orderForm.validate()) return;
+
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    setState(() => _isSaving = true);
+
+    final Customer? old = widget.customer;
+    final Customer customer = Customer(
+      id: old?.id,
+      name: _nameController.text.trim(),
+      phone: _noMobile ? null : phoneDigits(_phoneController.text),
+      address: _valueOrNull(_addressController.text),
+      notes: _valueOrNull(_notesController.text),
+      createdAt: old?.createdAt ?? DateTime.now(),
+      updatedAt: old?.updatedAt,
+      // Keep the legacy columns untouched for safety.
+      length: old?.length,
+      chest: old?.chest,
+      waist: old?.waist,
+      shoulder: old?.shoulder,
+      sleeve: old?.sleeve,
+      neck: old?.neck,
+      shalwarLength: old?.shalwarLength,
+      bottomOpening: old?.bottomOpening,
+    );
+
+    final List<MeasurementSet> sets = _buildMeasurementSets(
+      customerId: old?.id ?? 0,
+    );
+
+    try {
+      await _database.saveCustomerBundle(
+        customer: customer,
+        measurements: sets,
+        order: createOrder ? orderForm.buildOrder(customerId: 0) : null,
+        advance: createOrder ? orderForm.advance : 0,
+      );
+    } catch (error) {
+      debugPrint('Failed to save customer: $error');
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      AppSnackbar.error(context, l10n.saveFailed);
+      return;
+    }
+
+    if (!mounted) return;
+    AppSnackbar.success(
+      context,
+      createOrder
+          ? l10n.customerAndOrderSaved
+          : _isEditing
+          ? l10n.customerUpdated
+          : l10n.customerSaved,
+    );
+    Navigator.of(context).pop(true);
+  }
+
+  /// Builds only the sets that have at least one filled field.
+  List<MeasurementSet> _buildMeasurementSets({required int customerId}) {
+    final DateTime now = DateTime.now();
+    final List<MeasurementSet> sets = <MeasurementSet>[];
+
+    for (final String section in <String>[_qameez, _shalwar, _suit]) {
+      final Map<String, double> values = <String, double>{};
+      final Map<String, Object?> styles = <String, Object?>{};
+      String? notes;
+
+      final Set<String> seen = <String>{};
+      for (final MeasurementFieldDef field in _fieldsForSection(section)) {
+        if (!seen.add(field.key)) continue;
+        final String key = _stateKey(section, field);
+
+        switch (field.type) {
+          case MeasurementFieldType.inches:
+            final double? value = _measurements[key];
+            if (value != null) values[field.key] = value;
+          case MeasurementFieldType.count:
+            final int count = _counts[key] ?? 0;
+            if (count > 0) values[field.key] = count.toDouble();
+          case MeasurementFieldType.choice:
+            final String? code = _choices[key];
+            if (code != null) styles[field.key] = code;
+          case MeasurementFieldType.flag:
+            if (_flags[key] == true) styles[field.key] = true;
+          case MeasurementFieldType.text:
+            final String text = _textControllers[key]?.text.trim() ?? '';
+            if (text.isEmpty) break;
+            if (field.key == 'notes') {
+              notes = text;
+            } else {
+              styles[field.key] = text;
+            }
+        }
+      }
+
+      if (values.isEmpty &&
+          styles.isEmpty &&
+          (notes == null || notes.isEmpty)) {
+        continue;
+      }
+
+      sets.add(
+        MeasurementSet(
+          customerId: customerId,
+          garmentType: section,
+          measuredOn: dateOnly(_measuredOn),
+          updatedAt: now,
+          values: values,
+          styles: styles,
+          notes: notes,
+        ),
+      );
+    }
+
+    return sets;
+  }
+
+  static String? _valueOrNull(String text) {
+    final String value = text.trim();
+    return value.isEmpty ? null : value;
+  }
+
+  Future<void> _pickMeasurementDate() async {
+    final DateTime now = DateTime.now();
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _measuredOn,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 5),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _measuredOn = dateOnly(picked));
+  }
+
+  // --- Labels ---------------------------------------------------------------
+
+  String _label(MeasurementFieldDef field) {
+    final String language = Localizations.localeOf(context).languageCode;
+    return language == 'ur' ? field.labelUr : field.labelEn;
+  }
+
+  String _choiceLabel(MeasurementChoice choice) {
+    final String language = Localizations.localeOf(context).languageCode;
+    return language == 'ur' ? choice.labelUr : choice.labelEn;
+  }
+
+  // --- Build ----------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          widthFactor: 1,
+          child: Text(
+            _isEditing ? l10n.editCustomerTitle : l10n.addCustomerTitle,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: AbsorbPointer(
+          absorbing: _isSaving,
+          child: _step == 0
+              ? _buildCustomerStep(l10n)
+              : _step == 1
+              ? _buildMeasurementStep(l10n)
+              : _buildOrderStep(l10n),
+        ),
+      ),
+    );
+  }
+
+  /// Centered, compact pill buttons placed inside the scrolling content.
+  Widget _buildFooter(AppLocalizations l10n) {
+    if (_step == 0) {
+      return Center(
+        child: SizedBox(
+          width: 136,
+          height: 48,
+          child: LoadingButton(
+            label: l10n.nextButton,
+            icon: Icons.arrow_forward,
+            isLoading: _isSaving,
+            onPressed: _isSaving ? null : _next,
+          ),
+        ),
+      );
+    }
+
+    if (_step == 1) {
+      return Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            SizedBox(
+              width: 136,
+              height: 48,
+              child: OutlinedButton(
+                onPressed: _isSaving ? null : () => setState(() => _step = 0),
+                child: Text(l10n.previousButton),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 136,
+              height: 48,
+              child: LoadingButton(
+                label: l10n.nextButton,
+                icon: Icons.arrow_forward,
+                isLoading: _isSaving,
+                onPressed: _isSaving ? null : _next,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: <Widget>[
+        Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              SizedBox(
+                width: 136,
+                height: 48,
+                child: OutlinedButton(
+                  onPressed: _isSaving ? null : () => setState(() => _step = 1),
+                  child: Text(l10n.previousButton),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 136,
+                height: 48,
+                child: LoadingButton(
+                  label: l10n.saveButton,
+                  icon: Icons.save_outlined,
+                  isLoading: _isSaving,
+                  onPressed: _isSaving ? null : () => _save(includeOrder: true),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: _isSaving ? null : () => _save(includeOrder: false),
+          child: Text(l10n.saveWithoutOrder),
+        ),
+      ],
+    );
+  }
+
+  /// Shared narrow, centered scroll body for both wizard steps.
+  Widget _stepContent(List<Widget> children, AppLocalizations l10n) {
+    return SingleChildScrollView(
+      child: FormWidth(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              ...children,
+              const SizedBox(height: 24),
+              _buildFooter(l10n),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCustomerStep(AppLocalizations l10n) {
+    return Form(
+      key: _customerFormKey,
+      child: _stepContent(<Widget>[
+        _WizardProgress(
+          step: _step,
+          labels: <String>[
+            l10n.stepCustomer,
+            l10n.stepMeasurement,
+            l10n.stepOrder,
+          ],
+        ),
+        const SizedBox(height: 20),
+        Text(
+          l10n.customerDetailsTitle,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.customerBasicInfoSubtitle,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 20),
+        TextFormField(
+          controller: _nameController,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+          inputFormatters: <TextInputFormatter>[const NameInputFormatter()],
+          decoration: InputDecoration(
+            hintText: l10n.customerNameHint,
+            prefixIcon: const Icon(Icons.person_outline),
+          ),
+          validator: (String? value) {
+            final String cleaned = cleanName(value ?? '');
+            final int letters = cleaned
+                .replaceAll(RegExp(r'[^\p{L}]', unicode: true), '')
+                .length;
+            if (letters < 2) return l10n.nameRequired;
+            return null;
+          },
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _phoneController,
+          focusNode: _phoneFocusNode,
+          keyboardType: TextInputType.number,
+          textDirection: TextDirection.ltr,
+          enabled: !_noMobile,
+          textInputAction: TextInputAction.next,
+          inputFormatters: <TextInputFormatter>[const PhoneInputFormatter()],
+          decoration: InputDecoration(
+            hintText: _phoneFocusNode.hasFocus && _phoneController.text.isEmpty
+                ? l10n.mobileNumberFormatHint
+                : l10n.mobileNumberHint,
+            prefixIcon: const Icon(Icons.phone_outlined),
+          ),
+          validator: (String? value) {
+            if (_noMobile) return null;
+            if (!isValidPhone(value ?? '')) return l10n.phoneRequired;
+            return null;
+          },
+        ),
+        const SizedBox(height: 4),
+        InputCheckbox(
+          label: l10n.noMobileCheckbox,
+          value: _noMobile,
+          onChanged: (bool value) {
+            setState(() {
+              _noMobile = value;
+              if (_noMobile) _phoneController.clear();
+            });
+          },
+        ),
+        const SizedBox(height: 8),
+        ExpansionTile(
+          title: Text(l10n.moreDetailsSection),
+          shape: const Border(),
+          collapsedShape: const Border(),
+          initiallyExpanded: _moreDetailsExpanded,
+          onExpansionChanged: (bool expanded) =>
+              setState(() => _moreDetailsExpanded = expanded),
+          children: <Widget>[
+            TextFormField(
+              controller: _addressController,
+              textCapitalization: TextCapitalization.sentences,
+              minLines: 1,
+              maxLines: 2,
+              decoration: InputDecoration(labelText: l10n.addressLabel),
+            ),
+            const SizedBox(height: 12),
+            RemarksField(label: l10n.notesLabel, controller: _notesController),
+          ],
+        ),
+      ], l10n),
+    );
+  }
+
+  Widget _buildOrderStep(AppLocalizations l10n) {
+    return _stepContent(<Widget>[
+      _WizardProgress(
+        step: _step,
+        labels: <String>[
+          l10n.stepCustomer,
+          l10n.stepMeasurement,
+          l10n.stepOrder,
+        ],
+      ),
+      const SizedBox(height: 16),
+      Text(
+        l10n.orderDetailsTitle,
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
+      const SizedBox(height: 16),
+      OrderForm(key: _orderFormKey),
+    ], l10n);
+  }
+
+  Widget _buildMeasurementStep(AppLocalizations l10n) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    return Skeletonizer(
+      enabled: _isLoadingMeasurements,
+      effect: ShimmerEffect(
+        baseColor: colors.surfaceContainerHighest,
+        highlightColor: colors.surfaceContainerLow,
+      ),
+      child: Form(
+        child: _stepContent(<Widget>[
+          _WizardProgress(
+            step: _step,
+            labels: <String>[
+              l10n.stepCustomer,
+              l10n.stepMeasurement,
+              l10n.stepOrder,
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildMeasurementDateField(l10n),
+          const SizedBox(height: MeasurementSpacing.sectionGap),
+          _buildSectionHeader(l10n.garmentQameez, Icons.straighten_outlined),
+          const SizedBox(height: MeasurementSpacing.titleGap),
+          ..._buildQameezRows(),
+          const SizedBox(height: MeasurementSpacing.sectionGap),
+          _buildSectionHeader(
+            l10n.sherwaniCollarCuffSection,
+            Icons.style_outlined,
+          ),
+          const SizedBox(height: MeasurementSpacing.titleGap),
+          ..._buildCollarCuffRows(),
+          const SizedBox(height: MeasurementSpacing.sectionGap),
+          _buildSectionHeader(l10n.garmentShalwar, Icons.straighten_outlined),
+          const SizedBox(height: MeasurementSpacing.titleGap),
+          ..._buildShalwarRows(),
+          const SizedBox(height: MeasurementSpacing.sectionGap),
+          _buildSectionHeader(l10n.featuresSection, Icons.checklist_outlined),
+          const SizedBox(height: MeasurementSpacing.titleGap),
+          ..._buildFeatureRows(),
+        ], l10n),
+      ),
+    );
+  }
+
+  Widget _buildMeasurementDateField(AppLocalizations l10n) {
+    return InkWell(
+      onTap: _isSaving ? null : _pickMeasurementDate,
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: l10n.measurementDateLabel,
+
+          suffixIcon: const Icon(Icons.calendar_today_outlined),
+        ),
+        child: Text(formatShortDate(context, _measuredOn)),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, IconData icon) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(icon, size: 20, color: colors.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildQameezRows() {
+    return <List<MeasurementFieldDef>>[
+      <MeasurementFieldDef>[
+        MeasurementCatalog.field(_qameez, 'length')!,
+        MeasurementCatalog.field(_qameez, 'teera')!,
+      ],
+      <MeasurementFieldDef>[
+        MeasurementCatalog.field(_qameez, 'sleeve')!,
+        MeasurementCatalog.field(_qameez, 'armpit')!,
+      ],
+      <MeasurementFieldDef>[
+        MeasurementCatalog.field(_qameez, 'width')!,
+        MeasurementCatalog.field(_qameez, 'chest')!,
+      ],
+      <MeasurementFieldDef>[
+        MeasurementCatalog.field(_qameez, 'frontPocketCount')!,
+        MeasurementCatalog.field(_qameez, 'frontPocketSize')!,
+      ],
+      <MeasurementFieldDef>[
+        MeasurementCatalog.field(_qameez, 'sidePocketCount')!,
+        MeasurementCatalog.field(_qameez, 'chaak')!,
+      ],
+    ].map((row) => _buildRow(row, section: _qameez)).toList();
+  }
+
+  List<Widget> _buildCollarCuffRows() {
+    return <List<MeasurementFieldDef>>[
+      <MeasurementFieldDef>[
+        MeasurementCatalog.field(_qameez, 'collarSize')!,
+        MeasurementCatalog.field(_qameez, 'collarType')!,
+      ],
+      <MeasurementFieldDef>[
+        MeasurementCatalog.field(_qameez, 'cuffSize')!,
+        MeasurementCatalog.field(_qameez, 'cuffType')!,
+      ],
+      <MeasurementFieldDef>[MeasurementCatalog.field(_qameez, 'sherwaniNote')!],
+    ].map((row) => _buildRow(row, section: _qameez)).toList();
+  }
+
+  List<Widget> _buildShalwarRows() {
+    return <List<MeasurementFieldDef>>[
+      <MeasurementFieldDef>[MeasurementCatalog.field(_shalwar, 'style')!],
+      <MeasurementFieldDef>[MeasurementCatalog.field(_shalwar, 'pocketType')!],
+      <MeasurementFieldDef>[
+        MeasurementCatalog.field(_shalwar, 'length')!,
+        MeasurementCatalog.field(_shalwar, 'pancha')!,
+      ],
+      <MeasurementFieldDef>[MeasurementCatalog.field(_shalwar, 'width')!],
+      <MeasurementFieldDef>[MeasurementCatalog.field(_shalwar, 'notes')!],
+    ].map((row) => _buildRow(row, section: _shalwar)).toList();
+  }
+
+  List<Widget> _buildFeatureRows() {
+    final List<MeasurementFieldDef> block = MeasurementCatalog.featureFields;
+    return <List<MeasurementFieldDef>>[
+      block.sublist(0, 2),
+      block.sublist(2, 4),
+      block.sublist(4, 6),
+      block.sublist(6),
+    ].map((row) => _buildRow(row, section: _suit)).toList();
+  }
+
+  /// No fixed block height: fields keep their natural height, and only the
+  /// focused measurement field expands its chip row (see [MeasurementSpacing]).
+  Widget _fieldSlot(MeasurementFieldDef field, String section) =>
+      _buildField(field, section);
+
+  Widget _buildRow(
+    List<MeasurementFieldDef> fields, {
+    required String section,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: MeasurementSpacing.rowGap),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          for (int index = 0; index < fields.length; index++) ...<Widget>[
+            if (index > 0) const SizedBox(width: 10),
+            Expanded(child: _fieldSlot(fields[index], section)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Builds one catalog field. [section] is only used to scope `notes`.
+  Widget _buildField(MeasurementFieldDef field, [String? section]) {
+    final String resolvedSection = section ?? _sectionFor(field);
+    final String key = _stateKey(resolvedSection, field);
+    final String label = _label(field);
+
+    switch (field.type) {
+      case MeasurementFieldType.inches:
+        return MeasurementInput(
+          label: label,
+          initialValue: _measurements[key],
+          onChanged: (double? value) =>
+              setState(() => _measurements[key] = value),
+          step: field.fractionStep,
+          min: field.min ?? 0,
+          max: field.max ?? 120,
+          enabled: !_isSaving,
+        );
+
+      case MeasurementFieldType.count:
+        return CountStepper(
+          label: label,
+          value: _counts[key] ?? 0,
+          min: (field.min ?? 0).toInt(),
+          max: (field.max ?? 99).toInt(),
+          enabled: !_isSaving,
+          onChanged: (int value) => setState(() {
+            _counts[key] = value;
+            _measurements[key] = value.toDouble();
+          }),
+        );
+
+      case MeasurementFieldType.choice:
+        if (field.key == 'collarType' ||
+            field.key == 'cuffType' ||
+            field.key == 'button') {
+          return _buildDesignPicker(field, key, label);
+        }
+        return _buildListPicker(field, key, label);
+
+      case MeasurementFieldType.flag:
+        return InputCheckbox(
+          label: label,
+          value: _flags[key] ?? false,
+          enabled: !_isSaving,
+          onChanged: (bool value) => setState(() => _flags[key] = value),
+        );
+
+      case MeasurementFieldType.text:
+        if (field.key == 'notes' || field.key == 'sherwaniNote') {
+          return RemarksField(
+            label: label,
+            controller: _textControllers[key]!,
+            enabled: !_isSaving,
+          );
+        }
+        return TextFormField(
+          controller: _textControllers[key],
+          enabled: !_isSaving,
+          minLines: 1,
+          maxLines: 1,
+          decoration: InputDecoration(labelText: label),
+        );
+    }
+  }
+
+  FocusNode _pickerFocus(String key) => _pickerFocusNodes.putIfAbsent(
+    key,
+    () => FocusNode()..addListener(() => setState(() {})),
+  );
+
+  Widget _buildDesignPicker(
+    MeasurementFieldDef field,
+    String key,
+    String label,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final MeasurementChoice? selected = field.choices
+        .cast<MeasurementChoice?>()
+        .firstWhere(
+          (MeasurementChoice? choice) => choice?.code == _choices[key],
+          orElse: () => null,
+        );
+
+    final FocusNode focusNode = _pickerFocus(key);
+    return Builder(
+      builder: (BuildContext fieldContext) => Focus(
+        focusNode: focusNode,
+        child: InkWell(
+          onTap: _isSaving
+              ? null
+              : () {
+                  focusNode.requestFocus();
+                  _showOptionPopup(fieldContext, field, key);
+                },
+          child: InputDecorator(
+            isFocused: focusNode.hasFocus,
+            decoration: InputDecoration(
+              labelText: label,
+              suffixIcon: const Icon(Icons.arrow_drop_down),
+            ),
+            child: Text(
+              selected == null ? '' : _choiceLabel(selected),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildListPicker(MeasurementFieldDef field, String key, String label) {
+    final ThemeData theme = Theme.of(context);
+    final MeasurementChoice? selected = field.choices
+        .cast<MeasurementChoice?>()
+        .firstWhere(
+          (MeasurementChoice? choice) => choice?.code == _choices[key],
+          orElse: () => null,
+        );
+
+    final FocusNode focusNode = _pickerFocus(key);
+    return Builder(
+      builder: (BuildContext fieldContext) => Focus(
+        focusNode: focusNode,
+        child: InkWell(
+          onTap: _isSaving
+              ? null
+              : () {
+                  focusNode.requestFocus();
+                  _showOptionPopup(fieldContext, field, key);
+                },
+          child: InputDecorator(
+            isFocused: focusNode.hasFocus,
+            decoration: InputDecoration(
+              labelText: label,
+              suffixIcon: const Icon(Icons.arrow_drop_down),
+            ),
+            child: Text(
+              selected == null ? '' : _choiceLabel(selected),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Small popup anchored under (or above) its own field. Never full screen.
+  Future<void> _showOptionPopup(
+    BuildContext fieldContext,
+    MeasurementFieldDef field,
+    String key,
+  ) async {
+    final RenderObject? renderObject = fieldContext.findRenderObject();
+    if (renderObject is! RenderBox) return;
+
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    final Rect rect =
+        renderObject.localToGlobal(Offset.zero) & renderObject.size;
+    final Size screen = MediaQuery.sizeOf(context);
+
+    const double itemHeight = 48;
+    final double maxHeight = (field.choices.length * itemHeight).clamp(
+      0.0,
+      itemHeight * 5,
+    );
+    final bool opensBelow =
+        screen.height - rect.bottom - 8 >= maxHeight || rect.top < maxHeight;
+    final double top = opensBelow ? rect.bottom + 4 : rect.top - maxHeight - 4;
+    final RelativeRect position = RelativeRect.fromLTRB(
+      rect.left,
+      top.clamp(8.0, screen.height - maxHeight - 8),
+      screen.width - rect.right,
+      8,
+    );
+
+    final String? code = await showMenu<String>(
+      context: context,
+      position: position,
+      color: colors.surface,
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      constraints: BoxConstraints(
+        minWidth: rect.width,
+        maxWidth: rect.width,
+        maxHeight: maxHeight,
+      ),
+      items: field.choices
+          .map(
+            (MeasurementChoice choice) => PopupMenuItem<String>(
+              value: choice.code,
+              height: itemHeight,
+              child: _popupOption(choice, _choices[key] == choice.code),
+            ),
+          )
+          .toList(),
+    );
+
+    if (code != null && mounted) setState(() => _choices[key] = code);
+  }
+
+  Widget _popupOption(MeasurementChoice choice, bool selected) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: selected
+          ? BoxDecoration(
+              color: colors.primaryContainer,
+              borderRadius: BorderRadius.circular(12),
+            )
+          : null,
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              _choiceLabel(choice),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: selected ? colors.onPrimaryContainer : colors.onSurface,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ),
+          if (selected) Icon(Icons.check, size: 18, color: colors.primary),
+        ],
+      ),
+    );
+  }
+
+  /// Guesses the section for a field when the caller did not provide one.
+  /// Only `notes` is ambiguous; it defaults to the suit feature set.
+  String _sectionFor(MeasurementFieldDef field) {
+    if (field.key == 'notes') return _suit;
+    if (MeasurementCatalog.qameezFields.contains(field)) return _qameez;
+    if (MeasurementCatalog.shalwarFields.contains(field)) return _shalwar;
+    return _suit;
+  }
+}
+
+/// Small progress bar plus step indicators shown at the top of the wizard.
+class _WizardProgress extends StatelessWidget {
+  const _WizardProgress({required this.step, required this.labels});
+
+  final int step;
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        LinearProgressIndicator(
+          value: (step + 1) / labels.length,
+          minHeight: 4,
+          backgroundColor: colors.surfaceContainerHighest,
+          color: colors.primary,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: <Widget>[
+            for (int index = 0; index < labels.length; index++) ...<Widget>[
+              if (index > 0) const SizedBox(width: 16),
+              Expanded(
+                child: Row(
+                  children: <Widget>[
+                    CircleAvatar(
+                      radius: 10,
+                      backgroundColor: index <= step
+                          ? colors.primary
+                          : colors.surfaceContainerHighest,
+                      foregroundColor: index <= step
+                          ? colors.onPrimary
+                          : colors.onSurfaceVariant,
+                      child: index < step
+                          ? const Icon(Icons.check, size: 12)
+                          : Text(
+                              '${index + 1}',
+                              style: const TextStyle(fontSize: 10),
+                            ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          labels[index],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: index <= step
+                                ? colors.onSurface
+                                : colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}

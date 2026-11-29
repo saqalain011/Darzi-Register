@@ -1,0 +1,725 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Darzi Register';
+
+  @override
+  String get customersTab => 'Customers';
+
+  @override
+  String get addTab => 'Add';
+
+  @override
+  String get ordersTab => 'Orders';
+
+  @override
+  String get settingsTab => 'Settings';
+
+  @override
+  String get customersTitle => 'Customers';
+
+  @override
+  String get ordersTitle => 'Orders';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get addCustomerTitle => 'Add Customer';
+
+  @override
+  String get editCustomerTitle => 'Edit Customer';
+
+  @override
+  String get customerDetailsTitle => 'Customer Details';
+
+  @override
+  String get customerBasicInfoSubtitle =>
+      'Enter the customer\'s basic information';
+
+  @override
+  String get searchCustomersHint => 'Search by name or phone';
+
+  @override
+  String get noCustomers => 'No customers yet. Tap Add to create one.';
+
+  @override
+  String get noSearchResults => 'No matching customers found';
+
+  @override
+  String get nameLabel => 'Name';
+
+  @override
+  String get phoneLabel => 'Phone';
+
+  @override
+  String get addressLabel => 'Address';
+
+  @override
+  String get notesLabel => 'Notes';
+
+  @override
+  String get measurementsSection => 'Measurements';
+
+  @override
+  String get lengthLabel => 'Length';
+
+  @override
+  String get chestLabel => 'Chest';
+
+  @override
+  String get waistLabel => 'Waist';
+
+  @override
+  String get shoulderLabel => 'Shoulder';
+
+  @override
+  String get sleeveLabel => 'Sleeve';
+
+  @override
+  String get neckLabel => 'Neck';
+
+  @override
+  String get shalwarLengthLabel => 'Shalwar Length';
+
+  @override
+  String get bottomOpeningLabel => 'Bottom Opening';
+
+  @override
+  String get saveButton => 'Save';
+
+  @override
+  String get editButton => 'Edit';
+
+  @override
+  String get deleteButton => 'Delete';
+
+  @override
+  String get cancelButton => 'Cancel';
+
+  @override
+  String get deleteCustomerTitle => 'Delete customer?';
+
+  @override
+  String get deleteCustomerMessage =>
+      'This customer, their orders and payments will be permanently deleted.';
+
+  @override
+  String get nameRequired => 'Name is required';
+
+  @override
+  String get invalidNumber => 'Enter a valid number';
+
+  @override
+  String get ordersKhataSection => 'Orders / Khata';
+
+  @override
+  String get comingSoon => 'Coming soon';
+
+  @override
+  String get notRecorded => 'Not recorded';
+
+  @override
+  String get addedOnLabel => 'Added on';
+
+  @override
+  String get saveFailed => 'Could not save the customer. Please try again.';
+
+  @override
+  String get deleteFailed => 'Could not delete the customer. Please try again.';
+
+  @override
+  String get searchOrdersHint => 'Search by customer name';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get statusPending => 'Pending';
+
+  @override
+  String get statusReady => 'Ready';
+
+  @override
+  String get statusDelivered => 'Delivered';
+
+  @override
+  String get statusLabel => 'Status';
+
+  @override
+  String get newOrderButton => 'New Order';
+
+  @override
+  String get noOrders => 'No orders yet. Tap New Order to create one.';
+
+  @override
+  String get noOrderSearchResults => 'No matching orders found';
+
+  @override
+  String garmentQuantity(String garment, String quantity) {
+    return '$garment × $quantity';
+  }
+
+  @override
+  String get deliveryLabel => 'Delivery';
+
+  @override
+  String get balanceLabel => 'Balance';
+
+  @override
+  String get totalBalanceLabel => 'Total balance';
+
+  @override
+  String get orderDetailsTitle => 'Order Details';
+
+  @override
+  String get orderInfoSection => 'Order';
+
+  @override
+  String get customerLabel => 'Customer';
+
+  @override
+  String get garmentTypeLabel => 'Garment type';
+
+  @override
+  String get quantityLabel => 'Quantity';
+
+  @override
+  String get priceLabel => 'Price';
+
+  @override
+  String get advanceLabel => 'Advance paid';
+
+  @override
+  String get deliveryDateLabel => 'Delivery date';
+
+  @override
+  String get paymentsSection => 'Payments';
+
+  @override
+  String get noPayments => 'No payments yet';
+
+  @override
+  String get addPaymentButton => 'Add Payment';
+
+  @override
+  String get paidLabel => 'Paid';
+
+  @override
+  String get remainingLabel => 'Remaining';
+
+  @override
+  String get paymentAmountLabel => 'Amount';
+
+  @override
+  String get paymentDateLabel => 'Date';
+
+  @override
+  String get paymentNoteLabel => 'Note';
+
+  @override
+  String get newOrderTitle => 'New Order';
+
+  @override
+  String get editOrderTitle => 'Edit Order';
+
+  @override
+  String get selectCustomerHint => 'Select a customer';
+
+  @override
+  String get searchCustomersPickerHint => 'Search customers';
+
+  @override
+  String get garmentRequired => 'Select a garment type';
+
+  @override
+  String get priceRequired => 'Enter a valid price';
+
+  @override
+  String get quantityRequired => 'Enter a valid quantity';
+
+  @override
+  String get advanceTooHigh => 'Advance cannot be more than the price';
+
+  @override
+  String get amountRequired => 'Enter a valid amount';
+
+  @override
+  String get amountTooHigh =>
+      'Amount cannot be more than the remaining balance';
+
+  @override
+  String get deliveryDateRequired => 'Select a delivery date';
+
+  @override
+  String get garmentShalwarKameez => 'Shalwar Kameez';
+
+  @override
+  String get garmentWaistcoat => 'Waistcoat';
+
+  @override
+  String get garmentPantShirt => 'Pant Shirt';
+
+  @override
+  String get garmentCoat => 'Coat';
+
+  @override
+  String get garmentOther => 'Other';
+
+  @override
+  String get saveOrderFailed => 'Could not save the order. Please try again.';
+
+  @override
+  String get deleteOrderTitle => 'Delete order?';
+
+  @override
+  String get deleteOrderMessage =>
+      'This order and all its payments will be permanently deleted.';
+
+  @override
+  String get deleteOrderFailed =>
+      'Could not delete the order. Please try again.';
+
+  @override
+  String get deletingOrder => 'Deleting order…';
+
+  @override
+  String get statusUpdateFailed =>
+      'Could not change the status. Please try again.';
+
+  @override
+  String get savePaymentFailed =>
+      'Could not save the payment. Please try again.';
+
+  @override
+  String get deletePaymentTitle => 'Delete payment?';
+
+  @override
+  String get deletePaymentMessage =>
+      'This payment will be permanently deleted.';
+
+  @override
+  String get deletePaymentFailed =>
+      'Could not delete the payment. Please try again.';
+
+  @override
+  String get noCustomerOrders => 'No orders for this customer yet.';
+
+  @override
+  String get noCustomersForOrder => 'No customers found. Add a customer first.';
+
+  @override
+  String get dueSoonTooltip => 'Due within 2 days';
+
+  @override
+  String get overdueTooltip => 'Overdue';
+
+  @override
+  String get statusInProgress => 'In progress';
+
+  @override
+  String get stepCustomer => 'Customer';
+
+  @override
+  String get stepMeasurement => 'Measurement';
+
+  @override
+  String get stepOrder => 'Order';
+
+  @override
+  String get nextButton => 'Next';
+
+  @override
+  String get previousButton => 'Previous';
+
+  @override
+  String get saveAllButton => 'Save All';
+
+  @override
+  String get skipOrderButton => 'Save customer only';
+
+  @override
+  String get moreDetailsSection => 'More details';
+
+  @override
+  String get phoneRequired => 'Mobile number is required';
+
+  @override
+  String get noMobileCheckbox => 'Customer has no mobile number';
+
+  @override
+  String get lastModifiedLabel => 'Last modified';
+
+  @override
+  String get receivedLabel => 'Received';
+
+  @override
+  String get totalAmountLabel => 'Total amount';
+
+  @override
+  String get moreInstructionsLabel => 'More instructions';
+
+  @override
+  String get orderNumberLabel => 'Order number';
+
+  @override
+  String get featuresSection => 'Features';
+
+  @override
+  String get addGarmentButton => 'Add garment';
+
+  @override
+  String get measurementDateLabel => 'Measurement date';
+
+  @override
+  String get garmentQameez => 'Qameez';
+
+  @override
+  String get garmentShalwar => 'Shalwar';
+
+  @override
+  String get garmentSuit => 'Suit';
+
+  @override
+  String get measurementLength => 'Length';
+
+  @override
+  String get measurementTeera => 'Shoulder (teera)';
+
+  @override
+  String get measurementSleeve => 'Sleeve';
+
+  @override
+  String get measurementArmpit => 'Armhole';
+
+  @override
+  String get measurementWidth => 'Width';
+
+  @override
+  String get measurementChest => 'Chest';
+
+  @override
+  String get measurementFrontPocket => 'Front pocket count';
+
+  @override
+  String get measurementFrontPocketNote => 'Front pocket note';
+
+  @override
+  String get measurementSidePocket => 'Side pocket count';
+
+  @override
+  String get measurementChaak => 'Slit (chaak)';
+
+  @override
+  String get measurementSherwani => 'Remarks';
+
+  @override
+  String get measurementCollarSize => 'Collar size';
+
+  @override
+  String get measurementCollarType => 'Collar type';
+
+  @override
+  String get measurementCuff => 'Cuff size';
+
+  @override
+  String get measurementCuffType => 'Cuff type';
+
+  @override
+  String get measurementAdditionalInfo => 'Remarks';
+
+  @override
+  String get measurementShalwarStyle => 'Shalwar';
+
+  @override
+  String get measurementPocketType => 'Pocket type';
+
+  @override
+  String get measurementPancha => 'Ankle / pancha';
+
+  @override
+  String get measurementShalwarWidth => 'Shalwar width';
+
+  @override
+  String get measurementButton => 'Button';
+
+  @override
+  String get measurementThread => 'Thread';
+
+  @override
+  String get measurementStitch => 'Stitching';
+
+  @override
+  String get measurementHem => 'Daman type';
+
+  @override
+  String get measurementDoublePatti => 'Double placket';
+
+  @override
+  String get measurementEmbroidery => 'Embroidery';
+
+  @override
+  String get measurementChaakPattiButton => 'Chaak placket button';
+
+  @override
+  String get collarTypeBan => 'Ban';
+
+  @override
+  String get cuffTypeRoundSleeve => 'Round sleeve';
+
+  @override
+  String get shalwarStyleSimple => 'Simple';
+
+  @override
+  String get pocketTypeSide => 'Side pocket';
+
+  @override
+  String get buttonPlain => 'Plain';
+
+  @override
+  String get threadSilk => 'Silk';
+
+  @override
+  String get stitchDouble => 'Double stitch';
+
+  @override
+  String get hemRound => 'Round hem';
+
+  @override
+  String get measurementUnitInches => 'in';
+
+  @override
+  String get increaseTooltip => 'Increase';
+
+  @override
+  String get decreaseTooltip => 'Decrease';
+
+  @override
+  String get clearTooltip => 'Clear';
+
+  @override
+  String get measurementRequired => 'Measurement is required';
+
+  @override
+  String get measurementInvalid => 'Enter a valid measurement';
+
+  @override
+  String get measurementTooSmall => 'Measurement is too small';
+
+  @override
+  String get measurementTooLarge => 'Measurement is too large';
+
+  @override
+  String get measurementFrontPocketSize => 'Front pocket size';
+
+  @override
+  String get sherwaniCollarCuffSection => 'Sherwani / collar & cuff';
+
+  @override
+  String get collarTypeCollar => 'Collar';
+
+  @override
+  String get collarTypeHalfBan => 'Half ban';
+
+  @override
+  String get collarTypeDoubleCollar => 'Double collar';
+
+  @override
+  String get collarTypeFancy => 'Fancy';
+
+  @override
+  String get collarTypeMaghazi => 'Maghazi';
+
+  @override
+  String get cuffTypeRounded => 'Rounded';
+
+  @override
+  String get cuffTypeSquare => 'Square';
+
+  @override
+  String get cuffTypeGolBazo => 'Gol bazo';
+
+  @override
+  String get cuffTypeBanPatti => 'Ban patti';
+
+  @override
+  String get shalwarStyleTrouser => 'Trouser';
+
+  @override
+  String get shalwarStyleKudaywali => 'Kudaywali';
+
+  @override
+  String get shalwarStyleCapriPajama => 'Capri pajama';
+
+  @override
+  String get pocketTypeZip1 => 'Zip 1';
+
+  @override
+  String get pocketTypeZip2 => 'Zip 2';
+
+  @override
+  String get buttonSimple => 'Simple';
+
+  @override
+  String get buttonPlastic => 'Plastic';
+
+  @override
+  String get buttonRing => 'Ring';
+
+  @override
+  String get buttonLoop => 'Loop';
+
+  @override
+  String get buttonSingleStud => 'Single stud';
+
+  @override
+  String get threadSimple => 'Simple';
+
+  @override
+  String get threadSilky => 'Silky';
+
+  @override
+  String get stitchSingle => 'Single stitch';
+
+  @override
+  String get stitchTriple => 'Triple stitch';
+
+  @override
+  String get hemRoundDaman => 'Round daman';
+
+  @override
+  String get hemSquareDaman => 'Square daman';
+
+  @override
+  String get customerSaved => 'Customer saved';
+
+  @override
+  String get customerUpdated => 'Customer updated';
+
+  @override
+  String get customerDeleted => 'Customer deleted';
+
+  @override
+  String get orderSaved => 'Order saved';
+
+  @override
+  String get orderUpdated => 'Order updated';
+
+  @override
+  String get orderDeleted => 'Order deleted';
+
+  @override
+  String get paymentSaved => 'Payment saved';
+
+  @override
+  String get paymentDeleted => 'Payment deleted';
+
+  @override
+  String get garmentKameez => 'Kameez';
+
+  @override
+  String get saveWithoutOrder => 'Save without order';
+
+  @override
+  String get customerAndOrderSaved => 'Customer and order saved';
+
+  @override
+  String get customerNameHint => 'Customer name';
+
+  @override
+  String get mobileNumberHint => 'Mobile number';
+
+  @override
+  String get mobileNumberFormatHint => '03XX-XXXXXXX';
+
+  @override
+  String get noPhone => 'No phone';
+
+  @override
+  String get noPhoneNumber => 'No phone number';
+
+  @override
+  String get lastChangedLabel => 'Last changed';
+
+  @override
+  String get measurementTab => 'Measurement';
+
+  @override
+  String get callButton => 'Call';
+
+  @override
+  String get messageButton => 'Message';
+
+  @override
+  String get shareButton => 'Share';
+
+  @override
+  String get noMeasurements => 'No measurements recorded yet';
+
+  @override
+  String get launchFailed => 'Could not open the link';
+
+  @override
+  String get shareFailed => 'Could not share the summary';
+
+  @override
+  String get shopProfileTitle => 'Shop profile';
+
+  @override
+  String get profileInformation => 'Profile information';
+
+  @override
+  String get shopNameHint => 'Shop name';
+
+  @override
+  String get emailHint => 'Email';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountTitle => 'Delete account?';
+
+  @override
+  String get deleteAccountMessage =>
+      'This permanently deletes all customers, measurements, orders, payments and the shop profile on this phone. Type DELETE to confirm.';
+
+  @override
+  String get deleteConfirmHint => 'Type DELETE';
+
+  @override
+  String get logout => 'Logout';
+
+  @override
+  String get logoutTitle => 'Logout?';
+
+  @override
+  String get logoutMessage => 'Do you want to sign out?';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get urdu => 'اردو';
+
+  @override
+  String get invalidEmail => 'Enter a valid email';
+
+  @override
+  String get englishPreview => 'Customers · Orders · Settings';
+
+  @override
+  String get urduPreview => 'گاہک · آرڈرز · ترتیبات';
+}
