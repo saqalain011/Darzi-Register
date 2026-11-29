@@ -284,9 +284,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
             rows.add(MapEntry<String, String>(label, _fieldLabel(field)));
           }
         case MeasurementFieldType.flag:
-          if (set.styles[field.key] == true) {
-            rows.add(MapEntry<String, String>('✓', _fieldLabel(field)));
-          }
+          final bool on = set.styles[field.key] == true;
+          rows.add(
+            MapEntry<String, String>(on ? '✓' : '□', _fieldLabel(field)),
+          );
         case MeasurementFieldType.text:
           final Object? value = set.styles[field.key];
           if (value is String && value.isNotEmpty) {
@@ -380,6 +381,42 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   hasPhone ? formatPhone(_customer.phone!) : l10n.noPhoneNumber,
                   style: theme.textTheme.bodyLarge,
                 ),
+                if (_customer.address != null && _customer.address!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            _customer.address!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_customer.notes != null && _customer.notes!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      _customer.notes!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 4),
                 Text(
                   '${l10n.lastChangedLabel}: ${formatMediumDate(context, changed)}',
@@ -416,6 +453,12 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
       children: <Widget>[
         Row(
           children: <Widget>[
+            Expanded(
+              child: Text(
+                l10n.measurementTab,
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
             IconButton(
               tooltip: l10n.shareButton,
               onPressed: _share,
@@ -426,8 +469,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
               onPressed: _edit,
               icon: const Icon(Icons.edit_outlined),
             ),
-            const SizedBox(width: 4),
-            Text(l10n.measurementsSection, style: theme.textTheme.titleMedium),
           ],
         ),
         const SizedBox(height: 12),
@@ -461,12 +502,24 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
 
     final ThemeData theme = Theme.of(context);
     return <Widget>[
-      Text(_sectionTitle(section, l10n), style: theme.textTheme.titleSmall),
-      const SizedBox(height: 8),
-      ...rows.map(
-        (MapEntry<String, String> row) => _measurementRow(row.key, row.value),
+      AppCard(
+        verticalMargin: 0,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              _sectionTitle(section, l10n),
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.rowGap),
+            ...rows.map(
+              (MapEntry<String, String> row) =>
+                  _measurementRow(row.value, row.key),
+            ),
+          ],
+        ),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.rowGap),
     ];
   }
 
@@ -478,27 +531,34 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
 
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: <Widget>[
           Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
             child: value == '✓'
-                ? Icon(Icons.check, color: colors.primary, size: 18)
+                ? Icon(Icons.check_box, color: colors.primary, size: 18)
+                : value == '□'
+                ? const Icon(Icons.check_box_outline_blank, size: 18)
                 : _isNumericValue(value)
                 ? MeasurementValueText(
                     value: parseMeasurement(value),
                     style: theme.textTheme.bodyLarge,
                   )
-                : Text(value, style: theme.textTheme.bodyLarge),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            label,
-            textAlign: TextAlign.end,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+                : Text(
+                    value,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.bodyLarge,
+                  ),
           ),
         ],
       ),
