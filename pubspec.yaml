@@ -47,6 +47,8 @@ dependencies:
   speech_to_text: ^7.5.0
   tabler_icons_plus: ^3.53.0
   package_info_plus: ^10.2.2
+  image_picker: ^1.2.4
+  flutter_image_compress: ^2.5.1
 
 dev_dependencies:
   flutter_test:

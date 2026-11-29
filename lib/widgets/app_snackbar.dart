@@ -28,6 +28,25 @@ class AppSnackbar {
       );
   }
 
+  static void info(BuildContext context, String message) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          backgroundColor: colors.surfaceContainerHighest,
+          content: Text(
+            message,
+            style: TextStyle(color: colors.onSurfaceVariant),
+          ),
+        ),
+      );
+  }
+
   static void error(BuildContext context, String message) {
     final ColorScheme colors = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context)

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'screens/main_shell.dart';
 import 'services/locale_store.dart';
+import 'services/shop_profile.dart';
 import 'services/theme_mode_store.dart';
 import 'theme.dart';
 
@@ -11,6 +12,7 @@ Future<void> main() async {
   // Load both choices before runApp so the first frame uses the saved values.
   await LocaleController.load();
   await ThemeModeController.load();
+  await ShopProfileStore.instance.load();
   runApp(const DarziRegisterApp());
 }
 

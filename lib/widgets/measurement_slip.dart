@@ -28,6 +28,7 @@ class MeasurementSlip extends StatelessWidget {
     required this.shopName,
     required this.shopMobile,
     required this.date,
+    this.shopAddress = '',
     this.sections = allSections,
     this.compactHeader = false,
     this.showFooter = true,
@@ -37,6 +38,7 @@ class MeasurementSlip extends StatelessWidget {
   final List<MeasurementSet> sets;
   final String shopName;
   final String shopMobile;
+  final String shopAddress;
   final DateTime date;
   final List<String> sections;
   final bool compactHeader;
@@ -120,6 +122,16 @@ Widget _fullHeader(
         if (slip.shopMobile.isNotEmpty)
           Text(
             formatPhone(slip.shopMobile),
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 11,
+              color: colors.onPrimary,
+            ),
+          ),
+        if (slip.shopAddress.trim().isNotEmpty)
+          Text(
+            slip.shopAddress.trim().split(RegExp(r'[\r\n]')).first,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(
               fontSize: 11,
               color: colors.onPrimary,
@@ -414,6 +426,7 @@ class MeasurementSlipPack extends StatelessWidget {
     required this.shopName,
     required this.shopMobile,
     required this.date,
+    this.shopAddress = '',
     required this.fullKey,
     required this.firstKey,
     required this.secondKey,
@@ -423,6 +436,7 @@ class MeasurementSlipPack extends StatelessWidget {
   final List<MeasurementSet> sets;
   final String shopName;
   final String shopMobile;
+  final String shopAddress;
   final DateTime date;
   final GlobalKey fullKey;
   final GlobalKey firstKey;
@@ -441,6 +455,7 @@ class MeasurementSlipPack extends StatelessWidget {
             sets: sets,
             shopName: shopName,
             shopMobile: shopMobile,
+            shopAddress: shopAddress,
             date: date,
           ),
         ),
@@ -451,6 +466,7 @@ class MeasurementSlipPack extends StatelessWidget {
             sets: sets,
             shopName: shopName,
             shopMobile: shopMobile,
+            shopAddress: shopAddress,
             date: date,
             sections: const <String>[MeasurementGarment.qameez],
             showFooter: false,
@@ -463,6 +479,7 @@ class MeasurementSlipPack extends StatelessWidget {
             sets: sets,
             shopName: shopName,
             shopMobile: shopMobile,
+            shopAddress: shopAddress,
             date: date,
             sections: const <String>[
               MeasurementGarment.shalwar,

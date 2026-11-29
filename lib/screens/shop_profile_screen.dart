@@ -1,19 +1,33 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../db/database_helper.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
+import '../services/shop_photo.dart';
 import '../services/shop_profile.dart';
+import '../ui/design/app_icons.dart';
+import '../ui/design/design_tokens.dart';
+import '../ui/design/hero_header.dart';
+import '../ui/design/shop_photo_sheet.dart';
 import '../utils/input_formatters.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/form_width.dart';
 import '../widgets/loading_button.dart';
 
 class ShopProfileScreen extends StatefulWidget {
-  const ShopProfileScreen({super.key, this.store = const ShopProfileStore()});
+  const ShopProfileScreen({
+    super.key,
+    this.store = const ShopProfileStore(),
+    this.photoService,
+  });
 
   final ShopProfileStore store;
+  final ShopPhotoService? photoService;
 
   @override
   State<ShopProfileScreen> createState() => _ShopProfileScreenState();
@@ -25,23 +39,65 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
   final TextEditingController _shopNameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _addressController = TextEditingController();
   late final FocusNode _phoneFocusNode;
+
+  ShopProfile _profile = const ShopProfile();
   bool _isSaving = false;
+  bool _photoBusy = false;
+  bool _dirty = false;
+
+  ShopPhotoService get _photoService =>
+      widget.photoService ?? ShopPhotoService.instance;
+
+  void _onPhoneFocusChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
-    _phoneFocusNode = FocusNode()..addListener(() => setState(() {}));
+    _phoneFocusNode = FocusNode()..addListener(_onPhoneFocusChanged);
+    for (final TextEditingController controller in <TextEditingController>[
+      _shopNameController,
+      _phoneController,
+      _emailController,
+      _addressController,
+    ]) {
+      controller.addListener(_updateDirty);
+    }
     _load();
   }
 
   @override
   void dispose() {
+    _phoneFocusNode.removeListener(_onPhoneFocusChanged);
     _phoneFocusNode.dispose();
-    _shopNameController.dispose();
-    _phoneController.dispose();
-    _emailController.dispose();
+    for (final TextEditingController controller in <TextEditingController>[
+      _shopNameController,
+      _phoneController,
+      _emailController,
+      _addressController,
+    ]) {
+      controller.removeListener(_updateDirty);
+      controller.dispose();
+    }
     super.dispose();
+  }
+
+  ShopProfile _snapshot() => ShopProfile(
+    shopName: _shopNameController.text.trim(),
+    mobile: phoneDigits(_phoneController.text),
+    email: _emailController.text.trim(),
+    address: _addressController.text.trim(),
+    ownerName: _profile.ownerName,
+    photoPath: _profile.photoPath,
+  );
+
+  void _updateDirty() {
+    if (!mounted) return;
+    final bool dirty = _snapshot() != _profile;
+    if (dirty != _dirty) setState(() => _dirty = dirty);
   }
 
   Future<void> _load() async {
@@ -49,9 +105,12 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
       final ShopProfile profile = await widget.store.load();
       if (!mounted) return;
       setState(() {
+        _profile = profile;
         _shopNameController.text = profile.shopName;
         _phoneController.text = formatPhone(profile.mobile);
         _emailController.text = profile.email;
+        _addressController.text = profile.address;
+        _dirty = false;
       });
     } catch (error) {
       debugPrint('Failed to load shop profile: $error');
@@ -59,29 +118,81 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
   }
 
   Future<void> _save() async {
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
     setState(() => _isSaving = true);
     try {
-      await widget.store.save(
-        ShopProfile(
-          shopName: _shopNameController.text.trim(),
-          mobile: phoneDigits(_phoneController.text),
-          email: _emailController.text.trim(),
-        ),
-      );
+      final ShopProfile profile = _snapshot();
+      await widget.store.save(profile);
+      if (!mounted) return;
+      setState(() {
+        _profile = profile;
+        _dirty = false;
+        _isSaving = false;
+      });
+      AppSnackbar.success(context, l10n.saved);
+      Navigator.of(context).pop(true);
     } catch (error) {
       debugPrint('Failed to save shop profile: $error');
       if (!mounted) return;
       setState(() => _isSaving = false);
-      AppSnackbar.error(context, l10n.saveFailed);
-      return;
+      AppSnackbar.error(context, l10n.shopSaveFailed);
     }
+  }
+
+  Future<void> _editPhoto() async {
     if (!mounted) return;
-    AppSnackbar.success(context, l10n.saved);
-    Navigator.of(context).pop(true);
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    await showShopPhotoSheet(
+      context: context,
+      hasPhoto: _profile.photoPath.isNotEmpty,
+      onPick: (ImageSource source) => _replacePhoto(source, l10n),
+      onRemove: () => _removePhoto(l10n),
+    );
+  }
+
+  Future<void> _replacePhoto(ImageSource source, AppLocalizations l10n) async {
+    if (!mounted) return;
+    setState(() => _photoBusy = true);
+    try {
+      final String path = await _photoService.replace(
+        source: source,
+        oldPath: _profile.photoPath,
+      );
+      final ShopProfile updated = _profile.copyWith(photoPath: path);
+      await widget.store.save(updated);
+      if (!mounted) return;
+      setState(() {
+        _profile = updated;
+        _dirty = _snapshot() != updated;
+      });
+    } on ShopPhotoCancelled {
+      if (mounted) AppSnackbar.info(context, l10n.photoCancelled);
+    } on ShopPhotoDenied {
+      if (mounted) AppSnackbar.error(context, l10n.photoPermissionDenied);
+    } catch (error) {
+      debugPrint('Failed to save shop photo: $error');
+      if (mounted) AppSnackbar.error(context, l10n.photoSaveFailed);
+    } finally {
+      if (mounted) setState(() => _photoBusy = false);
+    }
+  }
+
+  Future<void> _removePhoto(AppLocalizations l10n) async {
+    await ShopProfileStore.deletePhotoFile(_profile.photoPath);
+    final ShopProfile updated = _profile.copyWith(photoPath: '');
+    await widget.store.save(updated);
+    if (!mounted) return;
+    setState(() => _profile = updated);
+    AppSnackbar.success(context, l10n.photoRemoved);
+  }
+
+  Future<void> _clearPreferencesExceptLocaleAndTheme() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    const Set<String> keep = <String>{'app_locale', 'app_theme_mode'};
+    for (final String key in prefs.getKeys().toList()) {
+      if (!keep.contains(key)) await prefs.remove(key);
+    }
   }
 
   Future<void> _deleteAccount() async {
@@ -90,13 +201,14 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
         await showDialog<bool>(
           context: context,
           barrierDismissible: false,
-          builder: (_) => _DeleteAccountDialog(),
+          builder: (_) => const _DeleteAccountDialog(),
         ) ??
         false;
     if (!confirmed || !mounted) return;
 
     try {
       await _database.deleteAllData();
+      await _clearPreferencesExceptLocaleAndTheme();
       await widget.store.clear();
       await AuthService.deleteAccount();
     } catch (error) {
@@ -108,100 +220,156 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
     Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
   }
 
+  Future<bool> _confirmDiscard() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool? discard = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(l10n.discardChangesTitle),
+        content: Text(l10n.discardChangesMessage),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.keepEditing),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.discardChanges),
+          ),
+        ],
+      ),
+    );
+    return discard ?? false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.shopProfileTitle)),
-      body: SafeArea(
-        child: FormWidth(
-          child: Form(
-            key: _formKey,
-            child: AbsorbPointer(
-              absorbing: _isSaving,
-              child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                children: <Widget>[
-                  Text(
-                    l10n.profileInformation,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _shopNameController,
-                    decoration: InputDecoration(hintText: l10n.shopNameHint),
-                    validator: (String? value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return l10n.nameRequired;
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _phoneController,
-                    focusNode: _phoneFocusNode,
-                    keyboardType: TextInputType.number,
-                    textDirection: TextDirection.ltr,
-                    inputFormatters: <TextInputFormatter>[
-                      const PhoneInputFormatter(),
-                    ],
-                    decoration: InputDecoration(
-                      hintText:
-                          _phoneFocusNode.hasFocus &&
-                              _phoneController.text.isEmpty
-                          ? l10n.mobileNumberFormatHint
-                          : l10n.mobileNumberHint,
+    return PopScope<Object?>(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (bool didPop, Object? result) async {
+        if (didPop) return;
+        final NavigatorState navigator = Navigator.of(context);
+        if (await _confirmDiscard() && mounted) navigator.pop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(l10n.shopProfileTitle)),
+        body: SafeArea(
+          child: FormWidth(
+            child: Form(
+              key: _formKey,
+              child: AbsorbPointer(
+                absorbing: _isSaving,
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  children: <Widget>[
+                    HeroHeader(
+                      photo: _profile.photoPath.isEmpty
+                          ? null
+                          : FileImage(File(_profile.photoPath)),
+                      title: _profile.shopName.trim().isEmpty
+                          ? l10n.yourShop
+                          : _profile.shopName.trim(),
+                      subtitle: _profile.address
+                          .trim()
+                          .split(RegExp(r'[\r\n]'))
+                          .first,
+                      onEditPhoto: _editPhoto,
+                      busy: _photoBusy,
                     ),
-                    validator: (String? value) {
-                      if (value == null || value.trim().isEmpty) return null;
-                      if (!isValidPhone(value)) return l10n.phoneRequired;
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(hintText: l10n.emailHint),
-                    validator: (String? value) {
-                      if (value == null || value.trim().isEmpty) return null;
-                      final bool valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                          .hasMatch(value.trim());
-                      return valid ? null : l10n.invalidEmail;
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  Center(
-                    child: SizedBox(
-                      width: 140,
-                      height: 48,
-                      child: LoadingButton(
-                        label: l10n.saveButton,
-                        icon: Icons.save_outlined,
-                        isLoading: _isSaving,
-                        onPressed: _save,
+                    const SizedBox(height: DesignTokens.space3),
+                    Text(
+                      l10n.profileInformation,
+                      style: DesignTokens.sectionLabel(colors.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: DesignTokens.space2),
+                    TextFormField(
+                      controller: _shopNameController,
+                      decoration: InputDecoration(labelText: l10n.shopNameHint),
+                      validator: (String? value) {
+                        final String trimmed = value?.trim() ?? '';
+                        if (trimmed.length < 2) return l10n.nameRequired;
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: DesignTokens.space2),
+                    TextFormField(
+                      controller: _phoneController,
+                      focusNode: _phoneFocusNode,
+                      keyboardType: TextInputType.number,
+                      textDirection: TextDirection.ltr,
+                      inputFormatters: <TextInputFormatter>[
+                        const PhoneInputFormatter(),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: l10n.mobileNumberHint,
+                        hintText:
+                            _phoneFocusNode.hasFocus &&
+                                _phoneController.text.isEmpty
+                            ? l10n.mobileNumberFormatHint
+                            : null,
                       ),
+                      validator: (String? value) {
+                        if (value == null || value.trim().isEmpty) return null;
+                        if (!isValidPhone(value)) return l10n.phoneRequired;
+                        return null;
+                      },
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  Center(
-                    child: SizedBox(
-                      width: 180,
-                      height: 48,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: theme.colorScheme.error,
-                          side: BorderSide(color: theme.colorScheme.error),
+                    const SizedBox(height: DesignTokens.space2),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(labelText: l10n.emailHint),
+                      validator: (String? value) {
+                        if (value == null || value.trim().isEmpty) return null;
+                        final bool valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                            .hasMatch(value.trim());
+                        return valid ? null : l10n.invalidEmail;
+                      },
+                    ),
+                    const SizedBox(height: DesignTokens.space2),
+                    TextFormField(
+                      controller: _addressController,
+                      minLines: 2,
+                      maxLines: 3,
+                      decoration: InputDecoration(labelText: l10n.addressLabel),
+                    ),
+                    const SizedBox(height: DesignTokens.space3),
+                    Center(
+                      child: SizedBox(
+                        width: 140,
+                        height: 48,
+                        child: LoadingButton(
+                          label: l10n.saveButton,
+                          isLoading: _isSaving,
+                          onPressed: _save,
                         ),
-                        onPressed: _isSaving ? null : _deleteAccount,
-                        child: Text(l10n.deleteAccount),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: DesignTokens.space3),
+                    Center(
+                      child: SizedBox(
+                        width: 190,
+                        height: 48,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: colors.error,
+                            side: BorderSide(color: colors.error),
+                          ),
+                          onPressed: _isSaving ? null : _deleteAccount,
+                          icon: Icon(
+                            AppIcons.delete,
+                            size: DesignTokens.iconSize,
+                          ),
+                          label: Text(l10n.deleteAccount),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -231,6 +399,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ColorScheme colors = Theme.of(context).colorScheme;
+    final bool canConfirm = _controller.text.trim().toUpperCase() == 'DELETE';
 
     return AlertDialog(
       title: Text(l10n.deleteAccountTitle),
@@ -239,7 +408,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(l10n.deleteAccountMessage),
-          const SizedBox(height: 12),
+          const SizedBox(height: DesignTokens.space2),
           TextField(
             controller: _controller,
             onChanged: (_) => setState(() {}),
@@ -254,11 +423,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         ),
         TextButton(
           style: TextButton.styleFrom(foregroundColor: colors.error),
-          onPressed: _controller.text.trim().toUpperCase() == 'DELETE'
-              ? () {
-                  Navigator.of(context).pop(true);
-                }
-              : null,
+          onPressed: canConfirm ? () => Navigator.of(context).pop(true) : null,
           child: Text(l10n.deleteButton),
         ),
       ],

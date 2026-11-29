@@ -34,7 +34,6 @@ class CustomerDetailScreen extends StatefulWidget {
 class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     with SingleTickerProviderStateMixin {
   final DatabaseHelper _database = DatabaseHelper.instance;
-  final ShopProfileStore _shopProfileStore = const ShopProfileStore();
 
   late Customer _customer;
   late TabController _tabController;
@@ -46,7 +45,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   final GlobalKey _slipFullKey = GlobalKey();
   final GlobalKey _slipFirstKey = GlobalKey();
   final GlobalKey _slipSecondKey = GlobalKey();
-  ShopProfile _shopProfile = const ShopProfile();
 
   @override
   void initState() {
@@ -65,7 +63,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   Future<void> _loadData() async {
     final int? id = _customer.id;
     if (id == null) {
-      _loadShopProfile();
       if (mounted) setState(() => _isLoading = false);
       return;
     }
@@ -76,7 +73,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
         _database.getOrdersByCustomer(id),
         _database.getCustomerBalance(id),
         _database.getMeasurementSets(id),
-        _shopProfileStore.load(),
       ];
       final List<dynamic> values = await Future.wait<dynamic>(futures);
 
@@ -86,22 +82,11 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
         _orders = values[1] as List<Order>;
         _balance = values[2] as double;
         _sets = values[3] as List<MeasurementSet>;
-        _shopProfile = values[4] as ShopProfile;
         _isLoading = false;
       });
     } catch (error) {
       debugPrint('Failed to load customer: $error');
-      _loadShopProfile();
       if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _loadShopProfile() async {
-    try {
-      final ShopProfile profile = await _shopProfileStore.load();
-      if (mounted) setState(() => _shopProfile = profile);
-    } catch (error) {
-      debugPrint('Failed to load shop profile: $error');
     }
   }
 
@@ -183,6 +168,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     setState(() => _isSharing = true);
 
     final DateTime date = DateTime.now();
+    final ShopProfile shop = ShopProfileStore.notifier.value;
     final OverlayState overlay = Overlay.of(context);
     final OverlayEntry entry = OverlayEntry(
       builder: (_) => Positioned(
@@ -191,8 +177,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
         child: MeasurementSlipPack(
           customer: _customer,
           sets: _sets,
-          shopName: _shopProfile.shopName,
-          shopMobile: _shopProfile.mobile,
+          shopName: shop.shopName,
+          shopMobile: shop.mobile,
+          shopAddress: shop.address,
           date: date,
           fullKey: _slipFullKey,
           firstKey: _slipFirstKey,

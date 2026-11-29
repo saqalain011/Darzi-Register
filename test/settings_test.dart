@@ -23,6 +23,11 @@ Future<void> _pump(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
+Future<void> _scrollDown(WidgetTester tester) async {
+  await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -47,13 +52,18 @@ void main() {
     final List<TextFormField> fields = tester
         .widgetList<TextFormField>(find.byType(TextFormField))
         .toList();
-    expect(fields, hasLength(3));
+    expect(fields, hasLength(4));
     await tester.enterText(find.byType(TextFormField).at(0), 'My Shop');
     await tester.enterText(find.byType(TextFormField).at(1), '03001234567');
     await tester.enterText(
       find.byType(TextFormField).at(2),
       'shop@example.com',
     );
+    await tester.enterText(
+      find.byType(TextFormField).at(3),
+      'Main Street 1\nLahore',
+    );
+    await _scrollDown(tester);
     await tester.tap(find.text('Save'));
     await _pump(tester);
 
@@ -61,6 +71,7 @@ void main() {
     expect(saved.shopName, 'My Shop');
     expect(saved.mobile, '03001234567');
     expect(saved.email, 'shop@example.com');
+    expect(saved.address, 'Main Street 1\nLahore');
   });
 
   testWidgets('delete dialog requires DELETE before confirming', (
@@ -69,7 +80,11 @@ void main() {
     const ShopProfileStore store = ShopProfileStore();
     await tester.pumpWidget(_screen(const ShopProfileScreen(store: store)));
     await _pump(tester);
-    await tester.tap(find.text('Delete account'));
+    await _scrollDown(tester);
+    final Finder delete = find.text('Delete account');
+    await tester.ensureVisible(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(delete);
     await _pump(tester);
 
     Finder confirm = find.widgetWithText(TextButton, 'Delete');

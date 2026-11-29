@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../services/locale_store.dart';
+import '../services/shop_photo.dart';
 import '../services/shop_profile.dart';
 import '../services/theme_mode_store.dart';
 import '../ui/design/app_icons.dart';
@@ -16,7 +18,9 @@ import '../ui/design/grouped_card.dart';
 import '../ui/design/hero_header.dart';
 import '../ui/design/section_label.dart';
 import '../ui/design/settings_row.dart';
+import '../ui/design/shop_photo_sheet.dart';
 import '../widgets/app_bottom_bar.dart';
+import '../widgets/app_snackbar.dart';
 import 'shop_profile_screen.dart';
 
 /// Premium Settings tab: shop, preferences, data, about and account.
@@ -30,19 +34,14 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   static const ShopProfileStore _store = ShopProfileStore();
 
-  ShopProfile _profile = const ShopProfile();
   PackageInfo? _packageInfo;
+  bool _photoBusy = false;
 
   @override
   void initState() {
     super.initState();
-    _loadProfile();
+    _store.load();
     _loadPackageInfo();
-  }
-
-  Future<void> _loadProfile() async {
-    final ShopProfile profile = await _store.load();
-    if (mounted) setState(() => _profile = profile);
   }
 
   Future<void> _loadPackageInfo() async {
@@ -54,16 +53,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  ImageProvider? get _heroPhoto {
-    final String path = _profile.photoPath;
+  ImageProvider? _heroPhoto(ShopProfile profile) {
+    final String path = profile.photoPath;
     if (path.isEmpty) return null;
     final File file = File(path);
     if (!file.existsSync()) return null;
     return FileImage(file);
   }
 
-  String get _heroSubtitle {
-    final String address = _profile.address.trim();
+  String _heroSubtitle(ShopProfile profile) {
+    final String address = profile.address.trim();
     if (address.isEmpty) return '';
     return address.split(RegExp(r'[\r\n]')).first;
   }
@@ -72,13 +71,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final bool? changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(builder: (_) => ShopProfileScreen(store: _store)),
     );
-    if (changed == true) await _loadProfile();
+    if (changed == true) await _store.load();
   }
 
-  Future<void> _editPhoto() async {
-    // The shop-photo picker is implemented in the shop profile task; opening
-    // the profile keeps this button useful until the shared sheet is wired.
-    await _openShopProfile();
+  Future<void> _editPhoto(ShopProfile profile) async {
+    if (!mounted) return;
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    await showShopPhotoSheet(
+      context: context,
+      hasPhoto: profile.photoPath.isNotEmpty,
+      onPick: (ImageSource source) => _replacePhoto(profile, source, l10n),
+      onRemove: () => _removePhoto(profile, l10n),
+    );
+  }
+
+  Future<void> _replacePhoto(
+    ShopProfile profile,
+    ImageSource source,
+    AppLocalizations l10n,
+  ) async {
+    if (!mounted) return;
+    setState(() => _photoBusy = true);
+    try {
+      final String path = await ShopPhotoService.instance.replace(
+        source: source,
+        oldPath: profile.photoPath,
+      );
+      await _store.save(profile.copyWith(photoPath: path));
+    } on ShopPhotoCancelled {
+      if (mounted) AppSnackbar.info(context, l10n.photoCancelled);
+    } on ShopPhotoDenied {
+      if (mounted) AppSnackbar.error(context, l10n.photoPermissionDenied);
+    } catch (error) {
+      debugPrint('Failed to save shop photo: $error');
+      if (mounted) AppSnackbar.error(context, l10n.photoSaveFailed);
+    } finally {
+      if (mounted) setState(() => _photoBusy = false);
+    }
+  }
+
+  Future<void> _removePhoto(ShopProfile profile, AppLocalizations l10n) async {
+    await ShopProfileStore.deletePhotoFile(profile.photoPath);
+    await _store.save(profile.copyWith(photoPath: ''));
+    if (mounted) AppSnackbar.success(context, l10n.photoRemoved);
   }
 
   Future<void> _showAboutSheet() async {
@@ -171,14 +206,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               GroupEntrance(
-                child: HeroHeader(
-                  photo: _heroPhoto,
-                  title: _profile.shopName.trim().isEmpty
-                      ? l10n.yourShop
-                      : _profile.shopName.trim(),
-                  subtitle: _heroSubtitle,
-                  onEditPhoto: _editPhoto,
-                  onTap: _openShopProfile,
+                child: ValueListenableBuilder<ShopProfile>(
+                  valueListenable: ShopProfileStore.notifier,
+                  builder:
+                      (
+                        BuildContext context,
+                        ShopProfile profile,
+                        Widget? child,
+                      ) {
+                        return HeroHeader(
+                          photo: _heroPhoto(profile),
+                          title: profile.shopName.trim().isEmpty
+                              ? l10n.yourShop
+                              : profile.shopName.trim(),
+                          subtitle: _heroSubtitle(profile),
+                          onEditPhoto: () => _editPhoto(profile),
+                          onTap: _openShopProfile,
+                          busy: _photoBusy,
+                        );
+                      },
                 ),
               ),
               GroupEntrance(

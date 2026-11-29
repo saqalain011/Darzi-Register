@@ -22,13 +22,11 @@ class CustomersScreen extends StatefulWidget {
 
 class CustomersScreenState extends State<CustomersScreen> {
   final DatabaseHelper _database = DatabaseHelper.instance;
-  final ShopProfileStore _shopProfileStore = const ShopProfileStore();
   final TextEditingController _searchController = TextEditingController();
 
   List<Customer> _customers = <Customer>[];
   final Map<int, bool> _hasOrders = <int, bool>{};
   String _query = '';
-  String _shopName = '';
   bool _isLoading = true;
 
   /// Used to ignore results of an older search that finishes late.
@@ -37,8 +35,6 @@ class CustomersScreenState extends State<CustomersScreen> {
   @override
   void initState() {
     super.initState();
-    // TODO: the shop name will come from the Google account once login exists.
-    _loadShopName();
     _loadCustomers();
   }
 
@@ -48,19 +44,9 @@ class CustomersScreenState extends State<CustomersScreen> {
     super.dispose();
   }
 
-  /// Reloads the list and the shop title. Called by MainShell after saves.
+  /// Reloads the list. The shop title listens to ShopProfileStore.notifier.
   Future<void> reload() async {
-    await _loadShopName();
     await _loadCustomers();
-  }
-
-  Future<void> _loadShopName() async {
-    try {
-      final ShopProfile profile = await _shopProfileStore.load();
-      if (mounted) setState(() => _shopName = profile.shopName);
-    } catch (error) {
-      debugPrint('Failed to load shop profile: $error');
-    }
   }
 
   /// Loads all customers, or only the ones matching the current search.
@@ -180,7 +166,16 @@ class CustomersScreenState extends State<CustomersScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_shopName.isEmpty ? l10n.appTitle : _shopName),
+        title: ValueListenableBuilder<ShopProfile>(
+          valueListenable: ShopProfileStore.notifier,
+          builder: (BuildContext context, ShopProfile profile, Widget? child) {
+            return Text(
+              profile.shopName.trim().isEmpty
+                  ? l10n.appTitle
+                  : profile.shopName.trim(),
+            );
+          },
+        ),
       ),
       body: ListWidth(
         child: Column(
