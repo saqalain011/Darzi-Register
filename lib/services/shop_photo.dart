@@ -122,7 +122,7 @@ class ShopPhotoService {
       );
       if (compressed == null) throw StateError('Photo compression failed');
       path = compressed.path;
-      final int bytes = await File(path).length();
+      final int bytes = File(path).statSync().size;
       if (bytes <= targetBytes) break;
     }
 

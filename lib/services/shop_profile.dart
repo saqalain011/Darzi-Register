@@ -122,7 +122,7 @@ class ShopProfileStore {
     if (path.isEmpty) return;
     try {
       final File file = File(path);
-      if (file.existsSync()) await file.delete();
+      if (file.existsSync()) file.deleteSync();
     } catch (error) {
       debugPrint('Failed to delete shop photo: $error');
     }
