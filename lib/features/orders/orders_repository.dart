@@ -13,4 +13,17 @@ class OrdersRepository {
   final DatabaseHelper _database;
 
   Future<List<Order>> fetchAll() => _database.getOrders();
+
+  Future<void> setStatus(Order order, String status) async {
+    final int? id = order.id;
+    if (id == null) return;
+    await _database.setOrderStatus(id, status);
+  }
+
+  Future<void> receivePaymentAndDeliver(
+    Order order,
+    double amount,
+    DateTime paidOn,
+    String note,
+  ) => _database.receivePaymentAndDeliver(order, amount, paidOn, note);
 }

@@ -9,6 +9,7 @@ class LoadingButton extends StatelessWidget {
     required this.onPressed,
     this.isLoading = false,
     this.icon,
+    this.outlined = false,
   });
 
   /// Localized button text.
@@ -23,30 +24,38 @@ class LoadingButton extends StatelessWidget {
   /// Optional icon shown before the label.
   final IconData? icon;
 
+  /// Uses the outlined button style for secondary actions.
+  final bool outlined;
+
   @override
   Widget build(BuildContext context) {
     // A disabled button both ignores taps and looks busy.
-    return FilledButton(
-      onPressed: isLoading ? null : onPressed,
-      child: isLoading
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (icon != null) ...<Widget>[
-                    Icon(icon, size: 18),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(label),
+    final Widget child = isLoading
+        ? const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (icon != null) ...<Widget>[
+                  Icon(icon, size: 18),
+                  const SizedBox(width: 8),
                 ],
-              ),
+                Text(label),
+              ],
             ),
-    );
+          );
+
+    if (outlined) {
+      return OutlinedButton(
+        onPressed: isLoading ? null : onPressed,
+        child: child,
+      );
+    }
+    return FilledButton(onPressed: isLoading ? null : onPressed, child: child);
   }
 }

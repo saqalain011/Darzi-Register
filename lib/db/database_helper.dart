@@ -475,6 +475,47 @@ class DatabaseHelper {
     });
   }
 
+  /// Updates only the status of an order.
+  Future<int> setOrderStatus(int id, String status) async {
+    final Database db = await database;
+    return db.update(
+      _ordersTable,
+      <String, Object?>{'status': status},
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
+  /// Records a payment and marks the order delivered in one transaction.
+  Future<void> receivePaymentAndDeliver(
+    Order order,
+    double amount,
+    DateTime paidOn,
+    String note,
+  ) async {
+    final int? id = order.id;
+    if (id == null) throw StateError('Order must be saved before delivery');
+    final Database db = await database;
+    await db.transaction<void>((Transaction txn) async {
+      await txn.insert(
+        _paymentsTable,
+        Payment(
+          orderId: id,
+          customerId: order.customerId,
+          amount: amount,
+          paidOn: paidOn,
+          note: note,
+        ).toMap(),
+      );
+      await txn.update(
+        _ordersTable,
+        <String, Object?>{'status': OrderStatus.delivered},
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+      );
+    });
+  }
+
   /// Deletes the order with [id]. Its payments are removed by the cascade.
   Future<int> deleteOrder(int id) async {
     final Database db = await database;

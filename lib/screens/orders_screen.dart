@@ -12,10 +12,12 @@ import '../ui/design/design_tokens.dart';
 import '../ui/design/order_status_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_card.dart';
+import '../widgets/app_snackbar.dart';
 import '../widgets/app_spacing.dart';
 import '../widgets/loading_button.dart';
 import '../widgets/order_card.dart';
 import '../widgets/order_status_chip.dart';
+import '../widgets/order_status_sheet.dart';
 import 'add_order_screen.dart';
 import 'order_detail_screen.dart';
 
@@ -116,6 +118,96 @@ class OrdersScreenState extends State<OrdersScreen> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => OrderDetailScreen(order: order)),
     );
+    await reload();
+  }
+
+  Future<bool> _writeStatus(
+    Order order,
+    String status,
+    AppLocalizations l10n,
+  ) async {
+    try {
+      await _repository.setStatus(order, status);
+      return true;
+    } catch (error) {
+      debugPrint('Failed to update order status: $error');
+      if (mounted) AppSnackbar.error(context, l10n.saveFailed);
+      return false;
+    }
+  }
+
+  Future<void> _changeStatus(Order order) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final String? selected = await showOrderStatusSheet(
+      context,
+      current: order.status,
+    );
+    if (selected == null || selected == order.status || !mounted) return;
+
+    if (selected == OrderStatus.delivered && order.balance > 0) {
+      final DeliveryAction? action = await showDeliverySheet(
+        context: context,
+        order: order,
+        onConfirm: (DeliveryAction action) async {
+          try {
+            if (action == DeliveryAction.receiveAndDeliver) {
+              await _repository.receivePaymentAndDeliver(
+                order,
+                order.balance,
+                DateTime.now(),
+                l10n.paidAtDelivery,
+              );
+            } else {
+              await _repository.setStatus(order, OrderStatus.delivered);
+            }
+            return true;
+          } catch (error) {
+            debugPrint('Failed to deliver order: $error');
+            if (mounted) AppSnackbar.error(context, l10n.saveFailed);
+            return false;
+          }
+        },
+      );
+      if (action == null || !mounted) return;
+      AppSnackbar.success(
+        context,
+        action == DeliveryAction.receiveAndDeliver
+            ? l10n.paymentAndDeliverySuccess
+            : l10n.deliveryOnlySuccess,
+      );
+      await reload();
+      return;
+    }
+
+    if (selected == OrderStatus.delivered && order.balance <= 0) {
+      final bool confirmed =
+          await showDialog<bool>(
+            context: context,
+            builder: (_) => AlertDialog(
+              title: Text(l10n.deliveryTitle),
+              content: Text(l10n.deliveryConfirm),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: Text(l10n.cancelButton),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: Text(l10n.confirm),
+                ),
+              ],
+            ),
+          ) ??
+          false;
+      if (!confirmed || !mounted) return;
+      if (!await _writeStatus(order, selected, l10n) || !mounted) return;
+      AppSnackbar.success(context, l10n.deliveryOnlySuccess);
+      await reload();
+      return;
+    }
+
+    if (!await _writeStatus(order, selected, l10n) || !mounted) return;
+    AppSnackbar.success(context, l10n.statusUpdated);
     await reload();
   }
 
@@ -318,6 +410,7 @@ class OrdersScreenState extends State<OrdersScreen> {
                           child: OrderCard(
                             order: order,
                             onTap: () => _openDetail(order),
+                            onStatusTap: () => _changeStatus(order),
                           ),
                         );
                       },

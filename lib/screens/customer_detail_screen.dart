@@ -3,6 +3,7 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../db/database_helper.dart';
+import '../features/orders/orders_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/customer.dart';
 import '../models/measurement_catalog.dart';
@@ -16,6 +17,7 @@ import '../widgets/app_snackbar.dart';
 import '../widgets/app_spacing.dart';
 import '../widgets/measurement_input.dart';
 import '../widgets/order_card.dart';
+import '../widgets/order_status_sheet.dart';
 import '../widgets/measurement_slip.dart';
 import 'add_customer_screen.dart';
 import 'add_order_screen.dart';
@@ -34,6 +36,7 @@ class CustomerDetailScreen extends StatefulWidget {
 class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     with SingleTickerProviderStateMixin {
   final DatabaseHelper _database = DatabaseHelper.instance;
+  final OrdersRepository _ordersRepository = OrdersRepository();
 
   late Customer _customer;
   late TabController _tabController;
@@ -129,6 +132,24 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
       MaterialPageRoute<void>(builder: (_) => OrderDetailScreen(order: order)),
     );
     await _reloadOrders();
+  }
+
+  Future<void> _changeOrderStatus(Order order) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final String? selected = await showOrderStatusSheet(
+      context,
+      current: order.status,
+    );
+    if (selected == null || selected == order.status || !mounted) return;
+    try {
+      await _ordersRepository.setStatus(order, selected);
+      if (!mounted) return;
+      AppSnackbar.success(context, l10n.statusUpdated);
+      await _reloadOrders();
+    } catch (error) {
+      debugPrint('Failed to update order status: $error');
+      if (mounted) AppSnackbar.error(context, l10n.saveFailed);
+    }
   }
 
   Future<void> _launch(Uri uri) async {
@@ -601,6 +622,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
               order: order,
               showCustomer: false,
               onTap: () => _openOrder(order),
+              onStatusTap: () => _changeOrderStatus(order),
             ),
           ),
       ],
