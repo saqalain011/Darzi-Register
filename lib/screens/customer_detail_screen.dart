@@ -15,8 +15,8 @@ import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/app_spacing.dart';
 import '../widgets/measurement_input.dart';
+import '../widgets/order_card.dart';
 import '../widgets/measurement_slip.dart';
-import '../widgets/order_status_chip.dart';
 import 'add_customer_screen.dart';
 import 'add_order_screen.dart';
 import 'order_detail_screen.dart';
@@ -596,74 +596,14 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
             ),
           )
         else
-          ..._orders.map((Order order) => _orderCard(order, l10n)),
-      ],
-    );
-  }
-
-  Widget _orderCard(Order order, AppLocalizations l10n) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
-
-    return AppCard(
-      onTap: () => _openOrder(order),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.receipt_long_outlined,
-                  color: colors.onPrimaryContainer,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  l10n.garmentQuantity(
-                    garmentTypeLabel(l10n, order.garmentType),
-                    formatNumber(context, order.quantity),
-                  ),
-                  style: theme.textTheme.bodyLarge,
-                ),
-              ),
-              OrderStatusChip(status: order.status),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  '${l10n.paidLabel}: ${formatNumber(context, order.paidAmount)}',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
-              Text(
-                '${l10n.remainingLabel}: ${formatNumber(context, order.balance)}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.primary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '${l10n.deliveryLabel}: ${formatShortDate(context, order.deliveryDate)}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
+          ..._orders.map(
+            (Order order) => OrderCard(
+              order: order,
+              showCustomer: false,
+              onTap: () => _openOrder(order),
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 }

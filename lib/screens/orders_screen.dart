@@ -4,9 +4,9 @@ import 'package:skeletonizer/skeletonizer.dart';
 import '../db/database_helper.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/order.dart';
-import '../utils/formatters.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_spacing.dart';
+import '../widgets/order_card.dart';
 import '../widgets/order_status_chip.dart';
 import '../widgets/skeleton_list.dart';
 import 'add_order_screen.dart';
@@ -226,126 +226,8 @@ class OrdersScreenState extends State<OrdersScreen> {
       itemCount: _orders.length,
       itemBuilder: (BuildContext context, int index) {
         final Order order = _orders[index];
-        return _OrderCard(order: order, onTap: () => _openDetail(order));
+        return OrderCard(order: order, onTap: () => _openDetail(order));
       },
-    );
-  }
-}
-
-/// One order card in the list.
-class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order, required this.onTap});
-
-  final Order order;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
-
-    // Highlight the delivery date when it is overdue or due very soon.
-    final DateTime today = dateOnly(DateTime.now());
-    final int daysLeft = dateOnly(order.deliveryDate).difference(today).inDays;
-    final bool isOverdue =
-        order.status != OrderStatus.delivered && daysLeft < 0;
-    final bool isDueSoon =
-        order.status != OrderStatus.delivered && daysLeft >= 0 && daysLeft <= 2;
-
-    final Color deliveryColor = isOverdue
-        ? colors.error
-        : isDueSoon
-        ? colors.tertiary
-        : colors.onSurfaceVariant;
-    final String? warning = isOverdue
-        ? l10n.overdueTooltip
-        : isDueSoon
-        ? l10n.dueSoonTooltip
-        : null;
-
-    final Widget deliveryIcon = Icon(
-      isOverdue ? Icons.warning_amber_rounded : Icons.event_outlined,
-      size: 16,
-      color: deliveryColor,
-    );
-
-    return AppCard(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.receipt_long_outlined,
-                  color: colors.onPrimaryContainer,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  order.customerName ?? '',
-                  style: theme.textTheme.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              OrderStatusChip(status: order.status),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l10n.garmentQuantity(
-              garmentTypeLabel(l10n, order.garmentType),
-              formatNumber(context, order.quantity),
-            ),
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: <Widget>[
-              if (warning != null)
-                Tooltip(message: warning, child: deliveryIcon)
-              else
-                deliveryIcon,
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  '${l10n.deliveryLabel}: '
-                  '${formatShortDate(context, order.deliveryDate)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: deliveryColor,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  '${l10n.balanceLabel}: '
-                  '${formatNumber(context, order.balance)}',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

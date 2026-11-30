@@ -836,4 +836,100 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get keepEditing => 'ترمیم جاری رکھیں';
+
+  @override
+  String get dateToday => 'آج';
+
+  @override
+  String get dateTomorrow => 'کل';
+
+  @override
+  String dateDaysLate(int count) {
+    return '$count دن تاخیر';
+  }
+
+  @override
+  String dateInDays(int count) {
+    return '$count دن میں';
+  }
+
+  @override
+  String get noDate => 'تاریخ نہیں';
+
+  @override
+  String rsDue(String amount) {
+    return 'Rs $amount بقایا';
+  }
+
+  @override
+  String get paid => 'ادا شدہ';
+
+  @override
+  String get groupOverdue => 'تاخیر شدہ';
+
+  @override
+  String get groupToday => 'آج';
+
+  @override
+  String get groupTomorrow => 'کل';
+
+  @override
+  String get groupThisWeek => 'اس ہفتے';
+
+  @override
+  String get groupLater => 'بعد میں';
+
+  @override
+  String get groupDelivered => 'ڈیلیور شدہ';
+
+  @override
+  String get searchOrdersNewHint => 'گاہک یا آرڈر نمبر سے تلاش کریں';
+
+  @override
+  String ordersSummary(int count, String amount) {
+    return '$countفعال · Rs $amount بقایا';
+  }
+
+  @override
+  String get noMatchingOrders => 'کوئی مماثل آرڈر نہیں';
+
+  @override
+  String get clearFilters => 'فلٹر صاف کریں';
+
+  @override
+  String get noOrdersLine => 'پہلا آرڈر بنانے کے لیے نیا آرڈر دبائیں۔';
+
+  @override
+  String get statusChangeTitle => 'حالت تبدیل کریں';
+
+  @override
+  String get statusUpdated => 'حالت اپ ڈیٹ ہو گئی';
+
+  @override
+  String get receivePaymentAndDeliver => 'ادائیگی وصول کریں اور ڈیلیور کریں';
+
+  @override
+  String get deliverOnly => 'صرف ڈیلیور کریں';
+
+  @override
+  String get paidAtDelivery => 'ڈیلیوری پر ادا شدہ';
+
+  @override
+  String get deliveryTitle => 'ڈیلیوری';
+
+  @override
+  String get paymentAndDeliverySuccess =>
+      'ادائیگی وصول ہو گئی اور آرڈر ڈیلیور ہو گیا';
+
+  @override
+  String get deliveryOnlySuccess => 'آرڈر ڈیلیور ہو گیا';
+
+  @override
+  String get deliveryConfirm => 'کیا اس آرڈر کو ڈیلیور نشان زد کریں؟';
+
+  @override
+  String get confirm => 'تصدیق';
+
+  @override
+  String get deliveryDueAmount => 'بقایا رقم';
 }

@@ -277,5 +277,59 @@
   "discardChangesTitle": "تبدیلیاں ضائع کریں؟",
   "discardChangesMessage": "آپ کے پاس محفوظ نہ کی گئی تبدیلیاں ہیں۔ کیا انہیں ضائع کریں؟",
   "discardChanges": "ضائع کریں",
-  "keepEditing": "ترمیم جاری رکھیں"
+  "keepEditing": "ترمیم جاری رکھیں",
+  "dateToday": "آج",
+  "dateTomorrow": "کل",
+  "dateDaysLate": "{count} دن تاخیر",
+  "@dateDaysLate": {
+    "description": "Late order date label.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "dateInDays": "{count} دن میں",
+  "@dateInDays": {
+    "description": "Upcoming order date label within a week.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "noDate": "تاریخ نہیں",
+  "rsDue": "Rs {amount} بقایا",
+  "@rsDue": {
+    "description": "Remaining amount shown on an order card.",
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "paid": "ادا شدہ",
+  "groupOverdue": "تاخیر شدہ",
+  "groupToday": "آج",
+  "groupTomorrow": "کل",
+  "groupThisWeek": "اس ہفتے",
+  "groupLater": "بعد میں",
+  "groupDelivered": "ڈیلیور شدہ",
+  "searchOrdersNewHint": "گاہک یا آرڈر نمبر سے تلاش کریں",
+  "ordersSummary": "{count}فعال · Rs {amount} بقایا",
+  "@ordersSummary": {
+    "description": "Orders header summary.",
+    "placeholders": {
+      "count": {"type": "int"},
+      "amount": {"type": "String"}
+    }
+  },
+  "noMatchingOrders": "کوئی مماثل آرڈر نہیں",
+  "clearFilters": "فلٹر صاف کریں",
+  "noOrdersLine": "پہلا آرڈر بنانے کے لیے نیا آرڈر دبائیں۔",
+  "statusChangeTitle": "حالت تبدیل کریں",
+  "statusUpdated": "حالت اپ ڈیٹ ہو گئی",
+  "receivePaymentAndDeliver": "ادائیگی وصول کریں اور ڈیلیور کریں",
+  "deliverOnly": "صرف ڈیلیور کریں",
+  "paidAtDelivery": "ڈیلیوری پر ادا شدہ",
+  "deliveryTitle": "ڈیلیوری",
+  "paymentAndDeliverySuccess": "ادائیگی وصول ہو گئی اور آرڈر ڈیلیور ہو گیا",
+  "deliveryOnlySuccess": "آرڈر ڈیلیور ہو گیا",
+  "deliveryConfirm": "کیا اس آرڈر کو ڈیلیور نشان زد کریں؟",
+  "confirm": "تصدیق",
+  "deliveryDueAmount": "بقایا رقم"
 }

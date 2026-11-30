@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'ui/design/order_status_colors.dart';
 import 'widgets/app_spacing.dart';
 
 /// Central place for the app's light and dark themes.
@@ -293,6 +294,9 @@ class AppTheme {
         cursorColor: colors.primary,
         selectionColor: colors.primary.withValues(alpha: 0.25),
       ),
+      extensions: <ThemeExtension<dynamic>>[
+        isDark ? OrderStatusColors.dark : OrderStatusColors.light,
+      ],
     );
   }
 }

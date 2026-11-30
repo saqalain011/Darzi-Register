@@ -1723,6 +1723,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep editing'**
   String get keepEditing;
+
+  /// No description provided for @dateToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dateToday;
+
+  /// No description provided for @dateTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get dateTomorrow;
+
+  /// Late order date label.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days late'**
+  String dateDaysLate(int count);
+
+  /// Upcoming order date label within a week.
+  ///
+  /// In en, this message translates to:
+  /// **'In {count} days'**
+  String dateInDays(int count);
+
+  /// No description provided for @noDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get noDate;
+
+  /// Remaining amount shown on an order card.
+  ///
+  /// In en, this message translates to:
+  /// **'Rs {amount} due'**
+  String rsDue(String amount);
+
+  /// No description provided for @paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get paid;
+
+  /// No description provided for @groupOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get groupOverdue;
+
+  /// No description provided for @groupToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get groupToday;
+
+  /// No description provided for @groupTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get groupTomorrow;
+
+  /// No description provided for @groupThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get groupThisWeek;
+
+  /// No description provided for @groupLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get groupLater;
+
+  /// No description provided for @groupDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get groupDelivered;
+
+  /// No description provided for @searchOrdersNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by customer or order no.'**
+  String get searchOrdersNewHint;
+
+  /// Orders header summary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active · Rs {amount} due'**
+  String ordersSummary(int count, String amount);
+
+  /// No description provided for @noMatchingOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching orders'**
+  String get noMatchingOrders;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilters;
+
+  /// No description provided for @noOrdersLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first order to get started.'**
+  String get noOrdersLine;
+
+  /// No description provided for @statusChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change status'**
+  String get statusChangeTitle;
+
+  /// No description provided for @statusUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Status updated'**
+  String get statusUpdated;
+
+  /// No description provided for @receivePaymentAndDeliver.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive payment and deliver'**
+  String get receivePaymentAndDeliver;
+
+  /// No description provided for @deliverOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver only'**
+  String get deliverOnly;
+
+  /// No description provided for @paidAtDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid at delivery'**
+  String get paidAtDelivery;
+
+  /// No description provided for @deliveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get deliveryTitle;
+
+  /// No description provided for @paymentAndDeliverySuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received and order delivered'**
+  String get paymentAndDeliverySuccess;
+
+  /// No description provided for @deliveryOnlySuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Order delivered'**
+  String get deliveryOnlySuccess;
+
+  /// No description provided for @deliveryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark this order as delivered?'**
+  String get deliveryConfirm;
+
+  /// No description provided for @confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
+
+  /// No description provided for @deliveryDueAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount due'**
+  String get deliveryDueAmount;
 }
 
 class _AppLocalizationsDelegate

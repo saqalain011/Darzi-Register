@@ -839,4 +839,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keepEditing => 'Keep editing';
+
+  @override
+  String get dateToday => 'Today';
+
+  @override
+  String get dateTomorrow => 'Tomorrow';
+
+  @override
+  String dateDaysLate(int count) {
+    return '$count days late';
+  }
+
+  @override
+  String dateInDays(int count) {
+    return 'In $count days';
+  }
+
+  @override
+  String get noDate => 'No date';
+
+  @override
+  String rsDue(String amount) {
+    return 'Rs $amount due';
+  }
+
+  @override
+  String get paid => 'Paid';
+
+  @override
+  String get groupOverdue => 'Overdue';
+
+  @override
+  String get groupToday => 'Today';
+
+  @override
+  String get groupTomorrow => 'Tomorrow';
+
+  @override
+  String get groupThisWeek => 'This week';
+
+  @override
+  String get groupLater => 'Later';
+
+  @override
+  String get groupDelivered => 'Delivered';
+
+  @override
+  String get searchOrdersNewHint => 'Search by customer or order no.';
+
+  @override
+  String ordersSummary(int count, String amount) {
+    return '$count active · Rs $amount due';
+  }
+
+  @override
+  String get noMatchingOrders => 'No matching orders';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String get noOrdersLine => 'Add your first order to get started.';
+
+  @override
+  String get statusChangeTitle => 'Change status';
+
+  @override
+  String get statusUpdated => 'Status updated';
+
+  @override
+  String get receivePaymentAndDeliver => 'Receive payment and deliver';
+
+  @override
+  String get deliverOnly => 'Deliver only';
+
+  @override
+  String get paidAtDelivery => 'Paid at delivery';
+
+  @override
+  String get deliveryTitle => 'Delivery';
+
+  @override
+  String get paymentAndDeliverySuccess =>
+      'Payment received and order delivered';
+
+  @override
+  String get deliveryOnlySuccess => 'Order delivered';
+
+  @override
+  String get deliveryConfirm => 'Mark this order as delivered?';
+
+  @override
+  String get confirm => 'Confirm';
+
+  @override
+  String get deliveryDueAmount => 'Amount due';
 }

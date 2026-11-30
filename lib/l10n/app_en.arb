@@ -591,5 +591,59 @@
   "discardChangesTitle": "Discard changes?",
   "discardChangesMessage": "You have unsaved changes. Discard them?",
   "discardChanges": "Discard",
-  "keepEditing": "Keep editing"
+  "keepEditing": "Keep editing",
+  "dateToday": "Today",
+  "dateTomorrow": "Tomorrow",
+  "dateDaysLate": "{count} days late",
+  "@dateDaysLate": {
+    "description": "Late order date label.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "dateInDays": "In {count} days",
+  "@dateInDays": {
+    "description": "Upcoming order date label within a week.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "noDate": "No date",
+  "rsDue": "Rs {amount} due",
+  "@rsDue": {
+    "description": "Remaining amount shown on an order card.",
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "paid": "Paid",
+  "groupOverdue": "Overdue",
+  "groupToday": "Today",
+  "groupTomorrow": "Tomorrow",
+  "groupThisWeek": "This week",
+  "groupLater": "Later",
+  "groupDelivered": "Delivered",
+  "searchOrdersNewHint": "Search by customer or order no.",
+  "ordersSummary": "{count} active · Rs {amount} due",
+  "@ordersSummary": {
+    "description": "Orders header summary.",
+    "placeholders": {
+      "count": {"type": "int"},
+      "amount": {"type": "String"}
+    }
+  },
+  "noMatchingOrders": "No matching orders",
+  "clearFilters": "Clear filters",
+  "noOrdersLine": "Add your first order to get started.",
+  "statusChangeTitle": "Change status",
+  "statusUpdated": "Status updated",
+  "receivePaymentAndDeliver": "Receive payment and deliver",
+  "deliverOnly": "Deliver only",
+  "paidAtDelivery": "Paid at delivery",
+  "deliveryTitle": "Delivery",
+  "paymentAndDeliverySuccess": "Payment received and order delivered",
+  "deliveryOnlySuccess": "Order delivered",
+  "deliveryConfirm": "Mark this order as delivered?",
+  "confirm": "Confirm",
+  "deliveryDueAmount": "Amount due"
 }

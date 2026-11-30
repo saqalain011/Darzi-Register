@@ -22,6 +22,8 @@ class DateLabelStrings {
     this.daysLate = 'days late',
     this.inDays = 'In N days',
     this.noDate = 'No date',
+    this.daysLateFormat,
+    this.inDaysFormat,
   });
 
   final String today;
@@ -29,6 +31,8 @@ class DateLabelStrings {
   final String daysLate;
   final String inDays;
   final String noDate;
+  final String Function(int count)? daysLateFormat;
+  final String Function(int count)? inDaysFormat;
 }
 
 /// Formats the short date part of a date label, e.g. `5 Dec`.
@@ -183,10 +187,13 @@ String dateLabel(
   if (order.status == OrderStatus.delivered) return format(order.deliveryDate);
   if (days < 0) {
     final int late = -days;
-    return '$late ${strings.daysLate}';
+    return strings.daysLateFormat?.call(late) ?? '$late ${strings.daysLate}';
   }
   if (days == 0) return strings.today;
   if (days == 1) return strings.tomorrow;
-  if (days <= 7) return strings.inDays.replaceFirst('N', days.toString());
+  if (days <= 7) {
+    return strings.inDaysFormat?.call(days) ??
+        strings.inDays.replaceFirst('N', days.toString());
+  }
   return format(order.deliveryDate);
 }
