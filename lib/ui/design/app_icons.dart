@@ -21,6 +21,7 @@ class AppIcons {
   static const IconData calendar = TablerIcons.calendar;
   static const IconData check = TablerIcons.check;
   static const IconData plus = TablerIcons.plus;
+  static const IconData close = TablerIcons.x;
 
   /// Icon fonts do not mirror themselves, so the chevron is chosen by direction.
   static IconData chevron(BuildContext context) =>

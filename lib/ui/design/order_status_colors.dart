@@ -19,6 +19,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
     required this.paidText,
     required this.progressTrack,
     required this.iconTile,
+    required this.selectedChipBg,
+    required this.selectedChipText,
   });
 
   final Color pendingBg;
@@ -34,6 +36,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
   final Color paidText;
   final Color progressTrack;
   final Color iconTile;
+  final Color selectedChipBg;
+  final Color selectedChipText;
 
   static const OrderStatusColors light = OrderStatusColors(
     pendingBg: Color(0xFFE6EAF1),
@@ -49,6 +53,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
     paidText: Color(0xFF1E6B3A),
     progressTrack: Color(0xFFDCE3EF),
     iconTile: Color(0xFFE3EBFA),
+    selectedChipBg: Color(0xFFE3EBFA),
+    selectedChipText: Color(0xFF1B438F),
   );
 
   static const OrderStatusColors dark = OrderStatusColors(
@@ -65,6 +71,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
     paidText: Color(0xFF86EFAC),
     progressTrack: Color(0xFF374151),
     iconTile: Color(0xFF24395F),
+    selectedChipBg: Color(0xFF1D355F),
+    selectedChipText: Color(0xFFBFDBFE),
   );
 
   static OrderStatusColors of(BuildContext context) =>
@@ -94,6 +102,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
     Color? paidText,
     Color? progressTrack,
     Color? iconTile,
+    Color? selectedChipBg,
+    Color? selectedChipText,
   }) {
     return OrderStatusColors(
       pendingBg: pendingBg ?? this.pendingBg,
@@ -109,6 +119,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
       paidText: paidText ?? this.paidText,
       progressTrack: progressTrack ?? this.progressTrack,
       iconTile: iconTile ?? this.iconTile,
+      selectedChipBg: selectedChipBg ?? this.selectedChipBg,
+      selectedChipText: selectedChipText ?? this.selectedChipText,
     );
   }
 
@@ -129,6 +141,12 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
       paidText: Color.lerp(paidText, other.paidText, t)!,
       progressTrack: Color.lerp(progressTrack, other.progressTrack, t)!,
       iconTile: Color.lerp(iconTile, other.iconTile, t)!,
+      selectedChipBg: Color.lerp(selectedChipBg, other.selectedChipBg, t)!,
+      selectedChipText: Color.lerp(
+        selectedChipText,
+        other.selectedChipText,
+        t,
+      )!,
     );
   }
 }
