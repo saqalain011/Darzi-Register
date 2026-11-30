@@ -60,7 +60,9 @@ class Order {
     this.notes,
     required this.createdAt,
     this.customerName,
+    this.customerPhone,
     this.paidAmount = 0,
+    this.hasDeliveryDate = true,
   });
 
   /// Database id. Null until the order has been inserted.
@@ -79,6 +81,12 @@ class Order {
   /// Joined from the `customers` table when the order is read with a join.
   final String? customerName;
 
+  /// Joined phone number, used by order search.
+  final String? customerPhone;
+
+  /// False when the stored delivery date is empty or invalid.
+  final bool hasDeliveryDate;
+
   /// Sum of all payments for this order (0 when not loaded).
   final double paidAmount;
 
@@ -95,7 +103,7 @@ class Order {
       'garment_type': garmentType,
       'quantity': quantity,
       'price': price,
-      'delivery_date': deliveryDate.toIso8601String(),
+      'delivery_date': hasDeliveryDate ? deliveryDate.toIso8601String() : '',
       'status': status,
       'notes': notes,
       'created_at': createdAt.toIso8601String(),
@@ -105,21 +113,24 @@ class Order {
   /// Builds an order from an `orders` table row, including the optional
   /// `customer_name` and `paid_amount` columns added by joined queries.
   factory Order.fromMap(Map<String, Object?> map) {
+    final DateTime? parsedDeliveryDate = DateTime.tryParse(
+      (map['delivery_date'] as String?) ?? '',
+    );
     return Order(
       id: map['id'] as int?,
       customerId: (map['customer_id'] as num?)?.toInt() ?? 0,
       garmentType: (map['garment_type'] as String?) ?? GarmentType.other,
       quantity: (map['quantity'] as num?)?.toInt() ?? 1,
       price: _asDouble(map['price']) ?? 0,
-      deliveryDate:
-          DateTime.tryParse((map['delivery_date'] as String?) ?? '') ??
-          DateTime.now(),
+      deliveryDate: parsedDeliveryDate ?? DateTime.now(),
+      hasDeliveryDate: parsedDeliveryDate != null,
       status: (map['status'] as String?) ?? OrderStatus.pending,
       notes: map['notes'] as String?,
       createdAt:
           DateTime.tryParse((map['created_at'] as String?) ?? '') ??
           DateTime.now(),
       customerName: map['customer_name'] as String?,
+      customerPhone: map['customer_phone'] as String?,
       paidAmount: _asDouble(map['paid_amount']) ?? 0,
     );
   }
@@ -136,7 +147,9 @@ class Order {
     String? notes,
     DateTime? createdAt,
     String? customerName,
+    String? customerPhone,
     double? paidAmount,
+    bool? hasDeliveryDate,
   }) {
     return Order(
       id: id ?? this.id,
@@ -149,7 +162,9 @@ class Order {
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       customerName: customerName ?? this.customerName,
+      customerPhone: customerPhone ?? this.customerPhone,
       paidAmount: paidAmount ?? this.paidAmount,
+      hasDeliveryDate: hasDeliveryDate ?? this.hasDeliveryDate,
     );
   }
 

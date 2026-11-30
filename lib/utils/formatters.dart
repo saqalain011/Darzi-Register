@@ -7,6 +7,10 @@ String formatNumber(BuildContext context, num value) {
   return NumberFormat.decimalPattern(locale).format(value);
 }
 
+/// Western digits with thousands separators, regardless of the app locale.
+String formatWesternNumber(num value) =>
+    NumberFormat.decimalPattern('en').format(value);
+
 /// Localized short date, for example 3/12/2026.
 String formatShortDate(BuildContext context, DateTime date) {
   return MaterialLocalizations.of(context).formatShortDate(date);

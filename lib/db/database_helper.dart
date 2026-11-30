@@ -506,7 +506,7 @@ class DatabaseHelper {
         : 'WHERE ${conditions.join(' AND ')}';
 
     final List<Map<String, Object?>> rows = await db.rawQuery('''
-      SELECT o.*, c.name AS customer_name,
+      SELECT o.*, c.name AS customer_name, c.phone AS customer_phone,
              COALESCE(SUM(p.amount), 0) AS paid_amount
       FROM $_ordersTable o
       JOIN $_customersTable c ON c.id = o.customer_id
@@ -524,7 +524,7 @@ class DatabaseHelper {
     final Database db = await database;
     final List<Map<String, Object?>> rows = await db.rawQuery(
       '''
-      SELECT o.*, c.name AS customer_name,
+      SELECT o.*, c.name AS customer_name, c.phone AS customer_phone,
              COALESCE(SUM(p.amount), 0) AS paid_amount
       FROM $_ordersTable o
       JOIN $_customersTable c ON c.id = o.customer_id
@@ -543,7 +543,7 @@ class DatabaseHelper {
     final Database db = await database;
     final List<Map<String, Object?>> rows = await db.rawQuery(
       '''
-      SELECT o.*, c.name AS customer_name,
+      SELECT o.*, c.name AS customer_name, c.phone AS customer_phone,
              COALESCE(SUM(p.amount), 0) AS paid_amount
       FROM $_ordersTable o
       JOIN $_customersTable c ON c.id = o.customer_id
