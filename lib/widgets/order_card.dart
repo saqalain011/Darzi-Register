@@ -173,7 +173,13 @@ class OrderCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: DesignTokens.space1),
-              Flexible(child: money),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: money,
+                ),
+              ),
             ],
           ),
           if (order.price > 0) ...<Widget>[

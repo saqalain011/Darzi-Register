@@ -49,7 +49,7 @@
   "statusDelivered": "ڈیلیور شدہ",
   "statusLabel": "حالت",
   "newOrderButton": "نیا آرڈر",
-  "noOrders": "ابھی کوئی آرڈر نہیں۔ نیا آرڈر بنانے کے لیے نیا آرڈر دبائیں۔",
+  "noOrders": "ابھی کوئی آرڈر نہیں",
   "noOrderSearchResults": "کوئی مماثل آرڈر نہیں ملا",
   "garmentQuantity": "{garment} × {quantity}",
   "deliveryLabel": "ڈیلیوری",

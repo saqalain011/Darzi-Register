@@ -159,8 +159,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get newOrderButton => 'نیا آرڈر';
 
   @override
-  String get noOrders =>
-      'ابھی کوئی آرڈر نہیں۔ نیا آرڈر بنانے کے لیے نیا آرڈر دبائیں۔';
+  String get noOrders => 'ابھی کوئی آرڈر نہیں';
 
   @override
   String get noOrderSearchResults => 'کوئی مماثل آرڈر نہیں ملا';

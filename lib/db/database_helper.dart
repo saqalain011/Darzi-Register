@@ -17,6 +17,9 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _databaseName = 'darzi_register.db';
+
+  /// Test-only override so parallel widget tests can use isolated DB files.
+  static String databaseNameOverride = _databaseName;
   static const String _customersTable = 'customers';
   static const String _ordersTable = 'orders';
   static const String _paymentsTable = 'payments';
@@ -34,7 +37,7 @@ class DatabaseHelper {
 
   /// Opens (and, on first run, creates) the database file.
   Future<Database> _openDatabase() async {
-    final String path = p.join(await getDatabasesPath(), _databaseName);
+    final String path = p.join(await getDatabasesPath(), databaseNameOverride);
 
     return openDatabase(
       path,

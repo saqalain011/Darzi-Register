@@ -395,7 +395,7 @@ abstract class AppLocalizations {
   /// Empty state shown when the order list is empty.
   ///
   /// In en, this message translates to:
-  /// **'No orders yet. Tap New Order to create one.'**
+  /// **'No orders yet'**
   String get noOrders;
 
   /// Empty state shown when an order search returns nothing.

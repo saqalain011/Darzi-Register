@@ -7,12 +7,14 @@ import '../../models/order.dart';
 /// one database call; all filtering, grouping and maths are pure functions in
 /// `orders_logic.dart`.
 class OrdersRepository {
-  OrdersRepository({DatabaseHelper? database})
+  OrdersRepository({DatabaseHelper? database, this.fetchOrders})
     : _database = database ?? DatabaseHelper.instance;
 
   final DatabaseHelper _database;
+  final Future<List<Order>> Function()? fetchOrders;
 
-  Future<List<Order>> fetchAll() => _database.getOrders();
+  Future<List<Order>> fetchAll() =>
+      fetchOrders?.call() ?? _database.getOrders();
 
   Future<void> setStatus(Order order, String status) async {
     final int? id = order.id;

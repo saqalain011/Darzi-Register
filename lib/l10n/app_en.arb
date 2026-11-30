@@ -193,7 +193,7 @@
   "@newOrderButton": {
     "description": "Button that opens the new order form."
   },
-  "noOrders": "No orders yet. Tap New Order to create one.",
+  "noOrders": "No orders yet",
   "@noOrders": {
     "description": "Empty state shown when the order list is empty."
   },

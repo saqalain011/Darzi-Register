@@ -159,7 +159,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newOrderButton => 'New Order';
 
   @override
-  String get noOrders => 'No orders yet. Tap New Order to create one.';
+  String get noOrders => 'No orders yet';
 
   @override
   String get noOrderSearchResults => 'No matching orders found';
