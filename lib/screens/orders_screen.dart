@@ -305,34 +305,39 @@ class OrdersScreenState extends State<OrdersScreen> {
                 ),
               ),
               SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 44,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsetsDirectional.only(
-                      start: AppSpacing.listHorizontalPadding,
-                      end: AppSpacing.listHorizontalPadding,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(top: 12, bottom: 4),
+                  child: SizedBox(
+                    height: 40,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsetsDirectional.only(
+                        start: AppSpacing.listHorizontalPadding,
+                        end: AppSpacing.listHorizontalPadding,
+                      ),
+                      itemCount: 5,
+                      itemBuilder: (BuildContext context, int index) {
+                        final String? status = index == 0
+                            ? null
+                            : OrderStatus.values[index - 1];
+                        final String label = index == 0
+                            ? l10n.filterAll
+                            : orderStatusLabel(l10n, status!);
+                        final int? count = index == 4
+                            ? null
+                            : (index == 0 ? _allOrders.length : counts[status]);
+                        return Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: Center(
+                            child: _FilterChip(
+                              label: count == null ? label : '$label ($count)',
+                              selected: _statusFilter == status,
+                              onTap: () => _setStatusFilter(status),
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                    itemCount: 5,
-                    itemBuilder: (BuildContext context, int index) {
-                      final String? status = index == 0
-                          ? null
-                          : OrderStatus.values[index - 1];
-                      final String label = index == 0
-                          ? l10n.filterAll
-                          : orderStatusLabel(l10n, status!);
-                      final int? count = index == 4
-                          ? null
-                          : (index == 0 ? _allOrders.length : counts[status]);
-                      return Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 8),
-                        child: _FilterChip(
-                          label: count == null ? label : '$label ($count)',
-                          selected: _statusFilter == status,
-                          onTap: () => _setStatusFilter(status),
-                        ),
-                      );
-                    },
                   ),
                 ),
               ),
@@ -448,7 +453,9 @@ class _FilterChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppSpacing.fieldRadius),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? statusColors.selectedChipBg : colors.surface,
             borderRadius: BorderRadius.circular(AppSpacing.fieldRadius),
@@ -466,7 +473,7 @@ class _FilterChip extends StatelessWidget {
                       ? statusColors.selectedChipText
                       : colors.onSurfaceVariant,
                 ).copyWith(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
                 ),
           ),

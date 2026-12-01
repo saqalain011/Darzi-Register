@@ -19,7 +19,6 @@ import '../ui/design/hero_header.dart';
 import '../ui/design/section_label.dart';
 import '../ui/design/settings_row.dart';
 import '../ui/design/shop_photo_sheet.dart';
-import '../widgets/app_bottom_bar.dart';
 import '../widgets/app_snackbar.dart';
 import 'shop_profile_screen.dart';
 
@@ -199,9 +198,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.only(
-            bottom: AppBottomBar.addRaise + DesignTokens.space3,
-          ),
+          padding: EdgeInsets.only(bottom: DesignTokens.space3),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[

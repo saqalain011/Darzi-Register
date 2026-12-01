@@ -1,135 +1,91 @@
 import 'package:flutter/material.dart';
 
-/// Custom four-slot bottom bar with a raised Add action.
-///
-/// Slot order is Customers, Add, Orders, Settings. `selectedIndex` follows the
-/// shell's existing convention (0 = Customers, 1 = Add, 2 = Orders,
-/// 3 = Settings); index 1 is an action and is never selected.
+import '../ui/design/order_status_colors.dart';
+
+/// One slot in [AppBottomBar]. Set [isAdd] for the action slot.
+class AppBottomBarDestination {
+  const AppBottomBarDestination({
+    required this.index,
+    required this.icon,
+    required this.label,
+    this.isAdd = false,
+    this.badge = 0,
+  });
+
+  final int index;
+  final IconData icon;
+  final String label;
+  final bool isAdd;
+  final int badge;
+}
+
+/// Flat, WhatsApp-style bottom bar driven by a destinations list.
 class AppBottomBar extends StatefulWidget {
   const AppBottomBar({
     super.key,
+    required this.destinations,
     required this.selectedIndex,
     required this.onDestinationSelected,
     required this.onAdd,
-    required this.customersLabel,
-    required this.addLabel,
-    required this.ordersLabel,
-    required this.settingsLabel,
   });
 
+  final List<AppBottomBarDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final VoidCallback onAdd;
-  final String customersLabel;
-  final String addLabel;
-  final String ordersLabel;
-  final String settingsLabel;
 
   static const double barHeight = 64;
-  static const double addButtonSize = 56;
-  static const double addRaise = 16;
 
   @override
   State<AppBottomBar> createState() => _AppBottomBarState();
 }
 
 class _AppBottomBarState extends State<AppBottomBar> {
-  static const Duration _animationDuration = Duration(milliseconds: 200);
-  static const Curve _animationCurve = Curves.easeOutCubic;
+  static const Duration _duration = Duration(milliseconds: 200);
+  static const Curve _curve = Curves.easeOutCubic;
 
   double _addScale = 1;
 
   Future<void> _pressAdd() async {
-    if (mounted) setState(() => _addScale = 0.88);
+    if (mounted) setState(() => _addScale = 0.94);
     widget.onAdd();
-    await Future<void>.delayed(const Duration(milliseconds: 120));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
     if (mounted) setState(() => _addScale = 1);
-  }
-
-  /// Converts the shell index to the index of the tab slot (skipping Add).
-  int get _selectedSlot {
-    switch (widget.selectedIndex) {
-      case 2:
-        return 1;
-      case 3:
-        return 2;
-      default:
-        return 0;
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    final OrderStatusColors ui = OrderStatusColors.of(context);
 
     return SafeArea(
       top: false,
-      child: SizedBox(
+      child: Container(
         height: AppBottomBar.barHeight,
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border(
+            top: BorderSide(color: colors.outlineVariant, width: 1),
+          ),
+        ),
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
-            final double slotWidth = constraints.maxWidth / 4;
-            return Stack(
-              clipBehavior: Clip.none,
-              fit: StackFit.expand,
+            final double slotWidth =
+                constraints.maxWidth / widget.destinations.length;
+            final double pillWidth = (slotWidth - 12)
+                .clamp(0.0, 56.0)
+                .toDouble();
+
+            return Row(
               children: <Widget>[
-                Container(
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    boxShadow: <BoxShadow>[
-                      BoxShadow(
-                        color: colors.shadow.withValues(alpha: 0.10),
-                        offset: const Offset(0, -2),
-                        blurRadius: 12,
-                        spreadRadius: 0,
-                      ),
-                    ],
+                for (final AppBottomBarDestination destination
+                    in widget.destinations)
+                  SizedBox(
+                    width: slotWidth,
+                    child: destination.isAdd
+                        ? _addSlot(destination, colors, pillWidth)
+                        : _tab(destination, colors, ui, pillWidth),
                   ),
-                  child: Row(
-                    children: <Widget>[
-                      _tab(
-                        context,
-                        slot: 0,
-                        index: 0,
-                        icon: Icons.people_outline,
-                        selectedIcon: Icons.people,
-                        label: widget.customersLabel,
-                      ),
-                      _addSlot(context),
-                      _tab(
-                        context,
-                        slot: 2,
-                        index: 2,
-                        icon: Icons.receipt_long_outlined,
-                        selectedIcon: Icons.receipt_long,
-                        label: widget.ordersLabel,
-                      ),
-                      _tab(
-                        context,
-                        slot: 3,
-                        index: 3,
-                        icon: Icons.settings_outlined,
-                        selectedIcon: Icons.settings,
-                        label: widget.settingsLabel,
-                      ),
-                    ],
-                  ),
-                ),
-                AnimatedPositioned(
-                  duration: _animationDuration,
-                  curve: _animationCurve,
-                  left: _selectedSlot * slotWidth + (slotWidth - 24) / 2,
-                  bottom: 6,
-                  width: 24,
-                  height: 3,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: colors.primary,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
               ],
             );
           },
@@ -139,122 +95,170 @@ class _AppBottomBarState extends State<AppBottomBar> {
   }
 
   Widget _tab(
-    BuildContext context, {
-    required int slot,
-    required int index,
-    required IconData icon,
-    required IconData selectedIcon,
-    required String label,
-  }) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    final bool selected = widget.selectedIndex == index;
+    AppBottomBarDestination destination,
+    ColorScheme colors,
+    OrderStatusColors ui,
+    double pillWidth,
+  ) {
+    final bool selected = widget.selectedIndex == destination.index;
+    final Color iconColor = selected ? colors.primary : colors.onSurfaceVariant;
 
-    return Expanded(
-      child: Semantics(
-        selected: selected,
-        button: true,
-        child: InkResponse(
-          onTap: () {
-            widget.onDestinationSelected(index);
-          },
-          containedInkWell: false,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              TweenAnimationBuilder<Color?>(
-                tween: ColorTween(
-                  end: selected ? colors.primary : colors.onSurfaceVariant,
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkResponse(
+        onTap: () => widget.onDestinationSelected(destination.index),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: <Widget>[
+                AnimatedScale(
+                  scale: selected ? 1 : 0.7,
+                  duration: _duration,
+                  curve: _curve,
+                  child: AnimatedOpacity(
+                    opacity: selected ? 1 : 0,
+                    duration: _duration,
+                    curve: _curve,
+                    child: Container(
+                      width: pillWidth,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? colors.primary.withValues(alpha: 0.22)
+                            : ui.selectedChipBg,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+                  ),
                 ),
-                duration: _animationDuration,
-                curve: _animationCurve,
-                builder: (BuildContext context, Color? color, Widget? child) {
-                  return Icon(
-                    selected ? selectedIcon : icon,
-                    color: color,
-                    size: 22,
-                  );
-                },
+                TweenAnimationBuilder<Color?>(
+                  duration: _duration,
+                  curve: _curve,
+                  tween: ColorTween(end: iconColor),
+                  builder: (BuildContext context, Color? color, Widget? child) {
+                    return Icon(destination.icon, size: 22, color: color);
+                  },
+                ),
+                if (destination.badge > 0)
+                  Positioned.directional(
+                    textDirection: Directionality.of(context),
+                    top: -4,
+                    end: -6,
+                    child: _Badge(
+                      count: destination.badge,
+                      background: ui.badgeBg,
+                      foreground: ui.badgeText,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            AnimatedDefaultTextStyle(
+              duration: _duration,
+              curve: _curve,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? colors.onSurface : colors.onSurfaceVariant,
               ),
-              const SizedBox(height: 2),
-              AnimatedDefaultTextStyle(
-                duration: _animationDuration,
-                curve: _animationCurve,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? colors.primary : colors.onSurfaceVariant,
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+              child: Text(
+                destination.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _addSlot(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-
-    return Expanded(
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.topCenter,
-        children: <Widget>[
-          Positioned(
-            top: -AppBottomBar.addRaise,
-            child: AnimatedScale(
+  Widget _addSlot(
+    AppBottomBarDestination destination,
+    ColorScheme colors,
+    double pillWidth,
+  ) {
+    return Semantics(
+      button: true,
+      child: InkResponse(
+        onTap: _pressAdd,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            AnimatedScale(
               scale: _addScale,
-              duration: const Duration(milliseconds: 120),
-              curve: _animationCurve,
-              child: GestureDetector(
-                onTap: _pressAdd,
-                child: Container(
-                  width: AppBottomBar.addButtonSize,
-                  height: AppBottomBar.addButtonSize,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: colors.primary,
-                    border: Border.all(color: colors.surface, width: 3),
-                    boxShadow: <BoxShadow>[
-                      BoxShadow(
-                        color: colors.shadow.withValues(alpha: 0.25),
-                        offset: const Offset(0, 3),
-                        blurRadius: 8,
-                      ),
-                    ],
-                  ),
+              duration: const Duration(milliseconds: 100),
+              curve: _curve,
+              child: Container(
+                width: pillWidth,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: colors.primary,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Center(
                   child: Icon(
-                    Icons.person_add_alt_1,
+                    destination.icon,
+                    size: 22,
                     color: colors.onPrimary,
-                    size: 26,
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: AppBottomBar.barHeight),
-          Positioned(
-            bottom: 6,
-            left: 0,
-            right: 0,
-            child: Text(
-              widget.addLabel,
-              textAlign: TextAlign.center,
+            const SizedBox(height: 3),
+            Text(
+              destination.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: colors.onSurfaceVariant,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: colors.primary,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({
+    required this.count,
+    required this.background,
+    required this.foreground,
+  });
+
+  final int count;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final String text = count > 99 ? '99+' : '$count';
+    return Container(
+      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Center(
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: foreground,
           ),
-        ],
+        ),
       ),
     );
   }

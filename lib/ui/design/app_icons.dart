@@ -22,6 +22,10 @@ class AppIcons {
   static const IconData check = TablerIcons.check;
   static const IconData plus = TablerIcons.plus;
   static const IconData close = TablerIcons.x;
+  static const IconData userPlus = TablerIcons.userPlus;
+  static const IconData users = TablerIcons.users;
+  static const IconData home = TablerIcons.layoutDashboard;
+  static const IconData settings = TablerIcons.settings;
 
   /// Icon fonts do not mirror themselves, so the chevron is chosen by direction.
   static IconData chevron(BuildContext context) =>

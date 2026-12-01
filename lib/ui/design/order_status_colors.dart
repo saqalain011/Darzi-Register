@@ -21,6 +21,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
     required this.iconTile,
     required this.selectedChipBg,
     required this.selectedChipText,
+    required this.badgeBg,
+    required this.badgeText,
   });
 
   final Color pendingBg;
@@ -38,6 +40,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
   final Color iconTile;
   final Color selectedChipBg;
   final Color selectedChipText;
+  final Color badgeBg;
+  final Color badgeText;
 
   static const OrderStatusColors light = OrderStatusColors(
     pendingBg: Color(0xFFE6EAF1),
@@ -55,6 +59,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
     iconTile: Color(0xFFE3EBFA),
     selectedChipBg: Color(0xFFE3EBFA),
     selectedChipText: Color(0xFF1B438F),
+    badgeBg: Color(0xFFB42318),
+    badgeText: Color(0xFFFFFFFF),
   );
 
   static const OrderStatusColors dark = OrderStatusColors(
@@ -73,6 +79,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
     iconTile: Color(0xFF24395F),
     selectedChipBg: Color(0xFF1D355F),
     selectedChipText: Color(0xFFBFDBFE),
+    badgeBg: Color(0xFFB42318),
+    badgeText: Color(0xFFFFFFFF),
   );
 
   static OrderStatusColors of(BuildContext context) =>
@@ -104,6 +112,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
     Color? iconTile,
     Color? selectedChipBg,
     Color? selectedChipText,
+    Color? badgeBg,
+    Color? badgeText,
   }) {
     return OrderStatusColors(
       pendingBg: pendingBg ?? this.pendingBg,
@@ -121,6 +131,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
       iconTile: iconTile ?? this.iconTile,
       selectedChipBg: selectedChipBg ?? this.selectedChipBg,
       selectedChipText: selectedChipText ?? this.selectedChipText,
+      badgeBg: badgeBg ?? this.badgeBg,
+      badgeText: badgeText ?? this.badgeText,
     );
   }
 
@@ -147,6 +159,8 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
         other.selectedChipText,
         t,
       )!,
+      badgeBg: Color.lerp(badgeBg, other.badgeBg, t)!,
+      badgeText: Color.lerp(badgeText, other.badgeText, t)!,
     );
   }
 }

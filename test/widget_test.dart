@@ -1,4 +1,5 @@
 import 'package:darzi_register/main.dart';
+import 'package:darzi_register/ui/design/app_icons.dart';
 import 'package:darzi_register/widgets/app_bottom_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,12 +47,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Switch to Orders first, so we can prove the bar keeps this tab.
-    await tester.tap(find.byIcon(Icons.receipt_long_outlined));
+    await tester.tap(find.byIcon(AppIcons.order));
     await tester.pumpAndSettle();
     // App bar title plus the bottom-bar label.
     expect(find.text('Orders'), findsNWidgets(2));
 
-    await tester.tap(find.byIcon(Icons.person_add_alt_1));
+    await tester.tap(find.byIcon(AppIcons.userPlus));
     await tester.pumpAndSettle();
     expect(find.text('Add Customer'), findsOneWidget);
 
@@ -61,20 +62,20 @@ void main() {
     expect(find.text('Orders'), findsNWidgets(2));
   });
 
-  testWidgets('the raised Add button is tappable above the bar', (
+  testWidgets('the flat Add pill stays inside the bar and is tappable', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const DarziRegisterApp());
     await tester.pumpAndSettle();
 
-    final Finder addButton = find.byIcon(Icons.person_add_alt_1);
+    final Finder addButton = find.byIcon(AppIcons.userPlus);
     final Rect buttonRect = tester.getRect(addButton);
     final Rect barRect = tester.getRect(find.byType(AppBottomBar));
 
-    expect(buttonRect.top, lessThan(barRect.top));
-    expect(barRect.top - buttonRect.top, closeTo(16, 4));
+    expect(buttonRect.top, greaterThanOrEqualTo(barRect.top));
+    expect(buttonRect.bottom, lessThanOrEqualTo(barRect.bottom));
 
-    await tester.tap(addButton, warnIfMissed: false);
+    await tester.tap(addButton);
     await tester.pumpAndSettle();
     expect(find.text('Add Customer'), findsOneWidget);
   });

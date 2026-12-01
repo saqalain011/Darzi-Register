@@ -53,6 +53,11 @@ void main() {
   testWidgets('groups, filters and searches with a fake repository', (
     WidgetTester tester,
   ) async {
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+    await tester.binding.setSurfaceSize(const Size(800, 900));
+
     List<Order> orders = <Order>[
       sample(1, date: today.subtract(const Duration(days: 1))),
       sample(2, date: today, name: 'Ali'),

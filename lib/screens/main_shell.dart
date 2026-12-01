@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../features/orders/overdue_count.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../ui/design/app_icons.dart';
 import '../widgets/app_bottom_bar.dart';
 import 'add_customer_screen.dart';
 import 'customers_screen.dart';
 import 'orders_screen.dart';
 import 'settings_screen.dart';
 
-/// Holds the Material 3 bottom navigation bar and the tab pages.
+/// Holds the flat bottom bar and the tab pages.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -17,9 +19,10 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   /// Bar positions: 0 = Customers, 1 = Add, 2 = Orders, 3 = Settings.
+  /// Adding a Home tab later means inserting its destination at the start of
+  /// [_destinations] and shifting these indices by one.
   static const int _addBarIndex = 1;
 
-  /// Starts on Customers. Add is an action, never a selected destination.
   int _selectedIndex = 0;
 
   final GlobalKey<CustomersScreenState> _customersKey =
@@ -44,9 +47,42 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  @override
+  void initState() {
+    super.initState();
+    OverdueCountNotifier.refresh();
+  }
+
+  List<AppBottomBarDestination> _destinations(
+    AppLocalizations l10n,
+    int overdue,
+  ) => <AppBottomBarDestination>[
+    AppBottomBarDestination(
+      index: 0,
+      icon: AppIcons.users,
+      label: l10n.customersTab,
+    ),
+    AppBottomBarDestination(
+      index: _addBarIndex,
+      icon: AppIcons.userPlus,
+      label: l10n.addTab,
+      isAdd: true,
+    ),
+    AppBottomBarDestination(
+      index: 2,
+      icon: AppIcons.order,
+      label: l10n.ordersTab,
+      badge: overdue,
+    ),
+    AppBottomBarDestination(
+      index: 3,
+      icon: AppIcons.settings,
+      label: l10n.settingsTab,
+    ),
+  ];
+
   void _onDestinationChanged(int index) {
     if (index == _addBarIndex) {
-      // Open the wizard without changing the selected tab.
       _openAddCustomerScreen();
       return;
     }
@@ -59,7 +95,10 @@ class _MainShellState extends State<MainShell> {
     final bool? saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(builder: (_) => const AddCustomerScreen()),
     );
-    if (saved == true) await _customersKey.currentState?.reload();
+    if (saved == true) {
+      await _customersKey.currentState?.reload();
+      await OverdueCountNotifier.refresh();
+    }
   }
 
   @override
@@ -67,20 +106,17 @@ class _MainShellState extends State<MainShell> {
     final AppLocalizations l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      // The raised Add circle extends 16dp above the bar; keep page content
-      // clear of it as well as of the bar itself.
-      body: Padding(
-        padding: const EdgeInsets.only(bottom: AppBottomBar.addRaise),
-        child: IndexedStack(index: _pageIndex, children: _pages),
-      ),
-      bottomNavigationBar: AppBottomBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: _onDestinationChanged,
-        onAdd: _openAddCustomerScreen,
-        customersLabel: l10n.customersTab,
-        addLabel: l10n.addTab,
-        ordersLabel: l10n.ordersTab,
-        settingsLabel: l10n.settingsTab,
+      body: IndexedStack(index: _pageIndex, children: _pages),
+      bottomNavigationBar: ValueListenableBuilder<int>(
+        valueListenable: OverdueCountNotifier.notifier,
+        builder: (BuildContext context, int overdue, Widget? child) {
+          return AppBottomBar(
+            destinations: _destinations(l10n, overdue),
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _onDestinationChanged,
+            onAdd: _openAddCustomerScreen,
+          );
+        },
       ),
     );
   }
