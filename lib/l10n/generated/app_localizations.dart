@@ -179,13 +179,13 @@ abstract class AppLocalizations {
   /// Empty state shown when the customer list is empty.
   ///
   /// In en, this message translates to:
-  /// **'No customers yet. Tap Add to create one.'**
+  /// **'No customers yet'**
   String get noCustomers;
 
   /// Empty state shown when a search returns nothing.
   ///
   /// In en, this message translates to:
-  /// **'No matching customers found'**
+  /// **'No matching customers'**
   String get noSearchResults;
 
   /// Label for the customer name field.

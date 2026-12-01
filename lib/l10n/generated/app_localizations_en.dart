@@ -50,10 +50,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchCustomersHint => 'Search by name or phone';
 
   @override
-  String get noCustomers => 'No customers yet. Tap Add to create one.';
+  String get noCustomers => 'No customers yet';
 
   @override
-  String get noSearchResults => 'No matching customers found';
+  String get noSearchResults => 'No matching customers';
 
   @override
   String get nameLabel => 'Name';

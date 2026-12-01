@@ -13,7 +13,7 @@ Widget _wizard() {
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('en'),
-    home: const AddCustomerScreen(),
+    home: AddCustomerScreen(nextNumber: 1, usedNumbers: <int, String>{}),
   );
 }
 

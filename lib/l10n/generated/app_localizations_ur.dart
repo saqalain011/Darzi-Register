@@ -49,11 +49,10 @@ class AppLocalizationsUr extends AppLocalizations {
   String get searchCustomersHint => 'نام یا فون سے تلاش کریں';
 
   @override
-  String get noCustomers =>
-      'ابھی کوئی گاہک نہیں۔ نیا گاہک شامل کرنے کے لیے شامل کریں دبائیں۔';
+  String get noCustomers => 'ابھی کوئی گاہک نہیں';
 
   @override
-  String get noSearchResults => 'کوئی مماثل گاہک نہیں ملا';
+  String get noSearchResults => 'کوئی مماثل گاہک نہیں';
 
   @override
   String get nameLabel => 'نام';

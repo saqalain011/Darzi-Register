@@ -78,18 +78,30 @@ class CustomerTile extends StatelessWidget {
                 Row(
                   children: <Widget>[
                     Expanded(
-                      child: Text(
-                        customer.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DesignTokens.rowTitle(colors.onSurface),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          customer.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: DesignTokens.rowTitle(colors.onSurface),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '#${customer.customerNo}',
-                      maxLines: 1,
-                      style: DesignTokens.rowSubtitle(colors.onSurfaceVariant),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text(
+                          '#${customer.customerNo}',
+                          maxLines: 1,
+                          style: DesignTokens.rowSubtitle(
+                            colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),

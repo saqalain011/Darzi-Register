@@ -49,11 +49,11 @@
   "@searchCustomersHint": {
     "description": "Hint text of the customer search field."
   },
-  "noCustomers": "No customers yet. Tap Add to create one.",
+  "noCustomers": "No customers yet",
   "@noCustomers": {
     "description": "Empty state shown when the customer list is empty."
   },
-  "noSearchResults": "No matching customers found",
+  "noSearchResults": "No matching customers",
   "@noSearchResults": {
     "description": "Empty state shown when a search returns nothing."
   },

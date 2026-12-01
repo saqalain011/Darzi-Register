@@ -18,7 +18,11 @@ Widget _wizard({
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: locale,
-    home: AddCustomerScreen(customer: customer),
+    home: AddCustomerScreen(
+      customer: customer,
+      nextNumber: 1,
+      usedNumbers: <int, String>{},
+    ),
   );
 }
 
