@@ -935,4 +935,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deliveryDueAmount => 'Amount due';
+
+  @override
+  String get customerNumberLabel => 'Customer number';
+
+  @override
+  String get customerNumberHint => 'Customer number';
+
+  @override
+  String get customerNumberInvalid => 'Enter a number between 1 and 999999';
+
+  @override
+  String numberAlreadyUsed(String name) {
+    return 'Number already used by $name';
+  }
+
+  @override
+  String customersCount(int count) {
+    return '$count customers';
+  }
+
+  @override
+  String get oneCustomer => '1 customer';
+
+  @override
+  String get searchCustomersNewHint => 'Search by name, number or phone';
+
+  @override
+  String get noCustomersLine => 'Add your first customer to get started.';
+
+  @override
+  String get addCustomerButton => 'Add customer';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String customerNoPrefix(String number) {
+    return 'Customer no. $number';
+  }
 }

@@ -931,4 +931,43 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get deliveryDueAmount => 'بقایا رقم';
+
+  @override
+  String get customerNumberLabel => 'گاہک نمبر';
+
+  @override
+  String get customerNumberHint => 'گاہک نمبر';
+
+  @override
+  String get customerNumberInvalid => '1 سے 999999 کے درمیان نمبر درج کریں';
+
+  @override
+  String numberAlreadyUsed(String name) {
+    return 'یہ نمبر $name کے پاس پہلے سے ہے';
+  }
+
+  @override
+  String customersCount(int count) {
+    return '$count گاہک';
+  }
+
+  @override
+  String get oneCustomer => '1 گاہک';
+
+  @override
+  String get searchCustomersNewHint => 'نام، نمبر یا فون سے تلاش کریں';
+
+  @override
+  String get noCustomersLine => 'پہلا گاہک شامل کرنے کے لیے شامل کریں دبائیں۔';
+
+  @override
+  String get addCustomerButton => 'گاہک شامل کریں';
+
+  @override
+  String get clearSearch => 'تلاش صاف کریں';
+
+  @override
+  String customerNoPrefix(String number) {
+    return 'گاہک نمبر $number';
+  }
 }

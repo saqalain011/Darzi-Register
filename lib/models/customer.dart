@@ -4,6 +4,7 @@
 class Customer {
   const Customer({
     this.id,
+    this.customerNo = 0,
     required this.name,
     this.phone,
     this.address,
@@ -18,10 +19,20 @@ class Customer {
     this.neck,
     this.shalwarLength,
     this.bottomOpening,
+    this.hasOrders = false,
+    this.due = 0,
   });
 
   /// Database id. Null until the customer has been inserted.
   final int? id;
+
+  /// Paper-register style serial number, unique across customers.
+  final int customerNo;
+
+  /// Joined values used by the Customers list query.
+  final bool hasOrders;
+  final double due;
+
   final String name;
   final String? phone;
   final String? address;
@@ -47,6 +58,7 @@ class Customer {
   Map<String, Object?> toMap() {
     return <String, Object?>{
       if (id != null) 'id': id,
+      'customer_no': customerNo,
       'name': name,
       'phone': phone,
       'address': address,
@@ -68,6 +80,9 @@ class Customer {
   factory Customer.fromMap(Map<String, Object?> map) {
     return Customer(
       id: map['id'] as int?,
+      customerNo: (map['customer_no'] as num?)?.toInt() ?? 0,
+      hasOrders: (map['has_orders'] as num?)?.toInt() == 1,
+      due: _asDouble(map['due']) ?? 0,
       name: (map['name'] as String?) ?? '',
       phone: map['phone'] as String?,
       address: map['address'] as String?,
@@ -84,6 +99,41 @@ class Customer {
       neck: _asDouble(map['neck']),
       shalwarLength: _asDouble(map['shalwar_length']),
       bottomOpening: _asDouble(map['bottom_opening']),
+    );
+  }
+
+  /// Returns a copy with the given fields replaced.
+  Customer copyWith({
+    int? id,
+    int? customerNo,
+    String? name,
+    String? phone,
+    String? address,
+    String? notes,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    bool? hasOrders,
+    double? due,
+  }) {
+    return Customer(
+      id: id ?? this.id,
+      customerNo: customerNo ?? this.customerNo,
+      name: name ?? this.name,
+      phone: phone ?? this.phone,
+      address: address ?? this.address,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      length: length,
+      chest: chest,
+      waist: waist,
+      shoulder: shoulder,
+      sleeve: sleeve,
+      neck: neck,
+      shalwarLength: shalwarLength,
+      bottomOpening: bottomOpening,
+      hasOrders: hasOrders ?? this.hasOrders,
+      due: due ?? this.due,
     );
   }
 

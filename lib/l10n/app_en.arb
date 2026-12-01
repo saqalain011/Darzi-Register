@@ -645,5 +645,34 @@
   "deliveryOnlySuccess": "Order delivered",
   "deliveryConfirm": "Mark this order as delivered?",
   "confirm": "Confirm",
-  "deliveryDueAmount": "Amount due"
+  "deliveryDueAmount": "Amount due",
+  "customerNumberLabel": "Customer number",
+  "customerNumberHint": "Customer number",
+  "customerNumberInvalid": "Enter a number between 1 and 999999",
+  "numberAlreadyUsed": "Number already used by {name}",
+  "@numberAlreadyUsed": {
+    "description": "Inline duplicate customer number error.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "customersCount": "{count} customers",
+  "@customersCount": {
+    "description": "Number of customers in the header.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "oneCustomer": "1 customer",
+  "searchCustomersNewHint": "Search by name, number or phone",
+  "noCustomersLine": "Add your first customer to get started.",
+  "addCustomerButton": "Add customer",
+  "clearSearch": "Clear search",
+  "customerNoPrefix": "Customer no. {number}",
+  "@customerNoPrefix": {
+    "description": "Customer number line in detail and slip.",
+    "placeholders": {
+      "number": {"type": "String"}
+    }
+  }
 }

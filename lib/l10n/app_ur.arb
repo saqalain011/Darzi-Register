@@ -331,5 +331,34 @@
   "deliveryOnlySuccess": "آرڈر ڈیلیور ہو گیا",
   "deliveryConfirm": "کیا اس آرڈر کو ڈیلیور نشان زد کریں؟",
   "confirm": "تصدیق",
-  "deliveryDueAmount": "بقایا رقم"
+  "deliveryDueAmount": "بقایا رقم",
+  "customerNumberLabel": "گاہک نمبر",
+  "customerNumberHint": "گاہک نمبر",
+  "customerNumberInvalid": "1 سے 999999 کے درمیان نمبر درج کریں",
+  "numberAlreadyUsed": "یہ نمبر {name} کے پاس پہلے سے ہے",
+  "@numberAlreadyUsed": {
+    "description": "Inline duplicate customer number error.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "customersCount": "{count} گاہک",
+  "@customersCount": {
+    "description": "Number of customers in the header.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "oneCustomer": "1 گاہک",
+  "searchCustomersNewHint": "نام، نمبر یا فون سے تلاش کریں",
+  "noCustomersLine": "پہلا گاہک شامل کرنے کے لیے شامل کریں دبائیں۔",
+  "addCustomerButton": "گاہک شامل کریں",
+  "clearSearch": "تلاش صاف کریں",
+  "customerNoPrefix": "گاہک نمبر {number}",
+  "@customerNoPrefix": {
+    "description": "Customer number line in detail and slip.",
+    "placeholders": {
+      "number": {"type": "String"}
+    }
+  }
 }

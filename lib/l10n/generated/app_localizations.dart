@@ -1897,6 +1897,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Amount due'**
   String get deliveryDueAmount;
+
+  /// No description provided for @customerNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer number'**
+  String get customerNumberLabel;
+
+  /// No description provided for @customerNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer number'**
+  String get customerNumberHint;
+
+  /// No description provided for @customerNumberInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number between 1 and 999999'**
+  String get customerNumberInvalid;
+
+  /// Inline duplicate customer number error.
+  ///
+  /// In en, this message translates to:
+  /// **'Number already used by {name}'**
+  String numberAlreadyUsed(String name);
+
+  /// Number of customers in the header.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} customers'**
+  String customersCount(int count);
+
+  /// No description provided for @oneCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'1 customer'**
+  String get oneCustomer;
+
+  /// No description provided for @searchCustomersNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name, number or phone'**
+  String get searchCustomersNewHint;
+
+  /// No description provided for @noCustomersLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first customer to get started.'**
+  String get noCustomersLine;
+
+  /// No description provided for @addCustomerButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add customer'**
+  String get addCustomerButton;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// Customer number line in detail and slip.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer no. {number}'**
+  String customerNoPrefix(String number);
 }
 
 class _AppLocalizationsDelegate

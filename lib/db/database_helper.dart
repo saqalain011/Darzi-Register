@@ -20,13 +20,17 @@ class DatabaseHelper {
 
   /// Test-only override so parallel widget tests can use isolated DB files.
   static String databaseNameOverride = _databaseName;
+  static int? databaseVersionOverride;
   static const String _customersTable = 'customers';
   static const String _ordersTable = 'orders';
   static const String _paymentsTable = 'payments';
   static const String _measurementSetsTable = 'measurement_sets';
+  static const String _metaTable = 'app_meta';
+  static const String _nextCustomerNoKey = 'next_customer_no';
 
-  /// Version 2 added `orders` and `payments`; version 3 added measurement sets.
-  static const int _databaseVersion = 3;
+  /// Version 2 added orders/payments, 3 added measurement sets, 4 added
+  /// unique customer numbers and the persistent next-number counter.
+  static const int _databaseVersion = 4;
 
   /// Opened lazily on first use and reused afterwards.
   Database? _database;
@@ -35,19 +39,31 @@ class DatabaseHelper {
     return _database ??= await _openDatabase();
   }
 
+  /// Test-only: closes and forgets the cached database handle.
+  Future<void> resetForTests() async {
+    await _database?.close();
+    _database = null;
+    databaseVersionOverride = null;
+  }
+
   /// Opens (and, on first run, creates) the database file.
   Future<Database> _openDatabase() async {
     final String path = p.join(await getDatabasesPath(), databaseNameOverride);
 
     return openDatabase(
       path,
-      version: _databaseVersion,
+      version: databaseVersionOverride ?? _databaseVersion,
       onConfigure: (Database db) async {
         // Needed for the ON DELETE CASCADE rules below.
         await db.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: (Database db, int version) async {
-        await _createCustomersTable(db);
+        await _createCustomersTable(db, withCustomerNo: version >= 4);
+        if (version >= 4) {
+          await _createCustomerNumberIndex(db);
+          await _createMetaTable(db);
+          await _setNextCustomerNumber(db, 1);
+        }
         await _createOrderTables(db);
         await _createMeasurementSetsTable(db);
       },
@@ -63,15 +79,22 @@ class DatabaseHelper {
           await _backfillUpdatedAt(db);
           await _backfillLegacyMeasurements(db);
         }
+        if (oldVersion < 4) {
+          await _migrateCustomerNumbers(db);
+        }
       },
     );
   }
 
   /// Creates the customers table.
-  Future<void> _createCustomersTable(Database db) async {
+  Future<void> _createCustomersTable(
+    Database db, {
+    bool withCustomerNo = true,
+  }) async {
     await db.execute('''
       CREATE TABLE $_customersTable (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ${withCustomerNo ? 'customer_no INTEGER NOT NULL DEFAULT 0,' : ''}
         name TEXT NOT NULL,
         phone TEXT,
         address TEXT,
@@ -88,6 +111,87 @@ class DatabaseHelper {
         bottom_opening REAL
       )
     ''');
+  }
+
+  Future<void> _createCustomerNumberIndex(Database db) async {
+    await db.execute(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_customer_no '
+      'ON $_customersTable (customer_no)',
+    );
+  }
+
+  Future<void> _createMetaTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $_metaTable (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> _setNextCustomerNumber(DatabaseExecutor db, int value) async {
+    await db.insert(_metaTable, <String, Object?>{
+      'key': _nextCustomerNoKey,
+      'value': '$value',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// Adds customer_no, backfills 1..n by creation order and sets the counter.
+  Future<void> _migrateCustomerNumbers(Database db) async {
+    await _createMetaTable(db);
+    await db.execute(
+      'ALTER TABLE $_customersTable ADD COLUMN customer_no INTEGER',
+    );
+    final List<Map<String, Object?>> rows = await db.query(
+      _customersTable,
+      columns: <String>['id'],
+      orderBy: 'created_at ASC, id ASC',
+    );
+    for (int index = 0; index < rows.length; index++) {
+      await db.update(
+        _customersTable,
+        <String, Object?>{'customer_no': index + 1},
+        where: 'id = ?',
+        whereArgs: <Object?>[rows[index]['id']],
+      );
+    }
+    await _createCustomerNumberIndex(db);
+    final List<Map<String, Object?>> maxRows = await db.rawQuery(
+      'SELECT MAX(customer_no) AS max_no FROM $_customersTable',
+    );
+    final int maxNo = (maxRows.first['max_no'] as num?)?.toInt() ?? 0;
+    await _setNextCustomerNumber(db, maxNo + 1);
+  }
+
+  /// Reads the persistent next customer number (1 when unset).
+  Future<int> nextCustomerNumber() async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.query(
+      _metaTable,
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>[_nextCustomerNoKey],
+      limit: 1,
+    );
+    if (rows.isEmpty) return 1;
+    return int.tryParse((rows.first['value'] as String?) ?? '') ?? 1;
+  }
+
+  /// True when [number] belongs to another customer.
+  Future<bool> isCustomerNumberUsed(int number, {int? excludeId}) async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.query(
+      _customersTable,
+      columns: <String>['id'],
+      where: excludeId == null
+          ? 'customer_no = ?'
+          : 'customer_no = ? AND id != ?',
+      whereArgs: excludeId == null
+          ? <Object?>[number]
+          : <Object?>[number, excludeId],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
   }
 
   /// Creates the orders and payments tables and their indexes.
@@ -212,20 +316,48 @@ class DatabaseHelper {
   }
 
   /// Inserts a new customer and returns the generated id.
+  ///
+  /// The number assignment and counter increment happen in one transaction.
   Future<int> insertCustomer(Customer customer) async {
     final Database db = await database;
-    return db.insert(_customersTable, _customerRow(customer));
+    return db.transaction<int>((Transaction txn) async {
+      final List<Map<String, Object?>> rows = await txn.query(
+        _metaTable,
+        columns: <String>['value'],
+        where: 'key = ?',
+        whereArgs: <Object?>[_nextCustomerNoKey],
+        limit: 1,
+      );
+      final String? saved = rows.isEmpty
+          ? null
+          : rows.first['value'] as String?;
+      final int next = int.tryParse(saved ?? '') ?? 1;
+      final int number = customer.customerNo > 0 ? customer.customerNo : next;
+      final Map<String, Object?> row = _customerRow(
+        customer.copyWith(customerNo: number),
+      );
+      final int id = await txn.insert(_customersTable, row);
+      if (number >= next) await _setNextCustomerNumber(txn, number + 1);
+      return id;
+    });
   }
 
   /// Updates an existing customer (matched by id).
   Future<int> updateCustomer(Customer customer) async {
     final Database db = await database;
-    return db.update(
-      _customersTable,
-      _customerRow(customer),
-      where: 'id = ?',
-      whereArgs: <Object?>[customer.id],
-    );
+    return db.transaction<int>((Transaction txn) async {
+      final int updated = await txn.update(
+        _customersTable,
+        _customerRow(customer),
+        where: 'id = ?',
+        whereArgs: <Object?>[customer.id],
+      );
+      final int next = await nextCustomerNumber();
+      if (customer.customerNo >= next) {
+        await _setNextCustomerNumber(txn, customer.customerNo + 1);
+      }
+      return updated;
+    });
   }
 
   /// Deletes the customer with [id]. Their orders and payments are removed
@@ -246,6 +378,31 @@ class DatabaseHelper {
       _customersTable,
       orderBy: 'name COLLATE NOCASE ASC',
     );
+    return rows.map(Customer.fromMap).toList();
+  }
+
+  /// Every customer with joined `has_orders` and clamped `due` values.
+  Future<List<Customer>> getCustomersWithSummary() async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.rawQuery('''
+      SELECT c.*,
+             EXISTS(SELECT 1 FROM $_ordersTable o WHERE o.customer_id = c.id)
+               AS has_orders,
+             COALESCE((
+               SELECT SUM(
+                 CASE WHEN o.price - COALESCE(p.paid, 0) > 0
+                      THEN o.price - COALESCE(p.paid, 0) ELSE 0 END
+               )
+               FROM $_ordersTable o
+               LEFT JOIN (
+                 SELECT order_id, SUM(amount) AS paid
+                 FROM $_paymentsTable GROUP BY order_id
+               ) p ON p.order_id = o.id
+               WHERE o.customer_id = c.id
+             ), 0) AS due
+      FROM $_customersTable c
+      ORDER BY c.name COLLATE NOCASE ASC
+    ''');
     return rows.map(Customer.fromMap).toList();
   }
 
