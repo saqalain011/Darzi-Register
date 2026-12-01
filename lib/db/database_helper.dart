@@ -530,13 +530,27 @@ class DatabaseHelper {
     final Database db = await database;
     return db.transaction<int>((Transaction txn) async {
       late final int customerId;
+      final List<Map<String, Object?>> metaRows = await txn.query(
+        _metaTable,
+        columns: <String>['value'],
+        where: 'key = ?',
+        whereArgs: <Object?>[_nextCustomerNoKey],
+        limit: 1,
+      );
+      final String? saved = metaRows.isEmpty
+          ? null
+          : metaRows.first['value'] as String?;
+      final int next = int.tryParse(saved ?? '') ?? 1;
+      final int number = customer.customerNo > 0 ? customer.customerNo : next;
+      final Customer numbered = customer.copyWith(customerNo: number);
+
       if (customer.id == null) {
-        customerId = await txn.insert(_customersTable, _customerRow(customer));
+        customerId = await txn.insert(_customersTable, _customerRow(numbered));
       } else {
         customerId = customer.id!;
         final int updated = await txn.update(
           _customersTable,
-          _customerRow(customer),
+          _customerRow(numbered),
           where: 'id = ?',
           whereArgs: <Object?>[customerId],
         );
@@ -544,6 +558,8 @@ class DatabaseHelper {
           throw StateError('Customer $customerId no longer exists');
         }
       }
+
+      if (number >= next) await _setNextCustomerNumber(txn, number + 1);
 
       for (final MeasurementSet set in measurements) {
         await _upsertMeasurementSet(txn, set.copyWith(customerId: customerId));

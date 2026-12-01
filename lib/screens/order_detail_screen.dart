@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../db/database_helper.dart';
+import '../features/customers/customers_refresh.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/customer.dart';
 import '../models/order.dart';
@@ -219,6 +220,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Future<bool> _savePayment(Payment payment) async {
     try {
       await _database.addPayment(payment);
+      CustomersRefreshNotifier.notify();
       return true;
     } catch (error) {
       debugPrint('Failed to save payment: $error');

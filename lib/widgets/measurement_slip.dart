@@ -167,6 +167,14 @@ Widget _fullHeader(
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
+        if (slip.customer.customerNo > 0)
+          Text(
+            l10n.customerNoPrefix('${slip.customer.customerNo}'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 11,
+              color: colors.onPrimary,
+            ),
+          ),
         if (slip.customer.phone != null && slip.customer.phone!.isNotEmpty)
           Text(
             formatPhone(slip.customer.phone!),
@@ -216,6 +224,16 @@ Widget _compactHeader(
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+              if (slip.customer.customerNo > 0)
+                Text(
+                  l10n.customerNoPrefix('${slip.customer.customerNo}'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 10,
+                    color: colors.onPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
             ],
           ),
         ),

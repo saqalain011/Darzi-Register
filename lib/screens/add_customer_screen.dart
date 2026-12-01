@@ -6,6 +6,8 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../db/database_helper.dart';
+import '../features/customers/customers_refresh.dart';
+import '../features/orders/overdue_count.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/customer.dart';
 import '../models/measurement_catalog.dart';
@@ -29,10 +31,21 @@ import '../widgets/order_form.dart';
 /// Step 1 collects customer details, step 2 measurements, and the optional
 /// step 3 an order using the shared [OrderForm].
 class AddCustomerScreen extends StatefulWidget {
-  const AddCustomerScreen({super.key, this.customer, this.initialStep = 0});
+  const AddCustomerScreen({
+    super.key,
+    this.customer,
+    this.initialStep = 0,
+    this.nextNumber,
+    this.usedNumbers,
+  });
 
   final Customer? customer;
   final int initialStep;
+
+  /// Optional synchronous values used by widget tests; production loads them
+  /// from the database in [State.initState].
+  final int? nextNumber;
+  final Map<int, String>? usedNumbers;
 
   @override
   State<AddCustomerScreen> createState() => _AddCustomerScreenState();
@@ -50,6 +63,9 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
+  final TextEditingController _customerNumberController =
+      TextEditingController();
+  Map<int, String> _usedNumbers = <int, String>{};
 
   /// Controllers and values for the measurement step. Keys are catalog keys;
   /// `notes` is keyed per section (`qameez.notes`, `shalwar.notes`, ...).
@@ -82,6 +98,16 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     _phoneFocusNode = FocusNode()..addListener(() => setState(() {}));
     _addressController.text = customer?.address ?? '';
     _notesController.text = customer?.notes ?? '';
+    _customerNumberController.text = customer?.customerNo.toString() ?? '';
+    if (widget.usedNumbers != null) {
+      _usedNumbers = Map<int, String>.from(widget.usedNumbers!);
+    }
+    if (widget.nextNumber != null && !_isEditing) {
+      _customerNumberController.text = '${widget.nextNumber}';
+    }
+    if (widget.nextNumber == null || widget.usedNumbers == null) {
+      _prepareCustomerNumber();
+    }
     _noMobile =
         customer != null && (customer.phone == null || customer.phone!.isEmpty);
 
@@ -90,12 +116,47 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     if (_isEditing) _loadExistingMeasurements();
   }
 
+  Future<void> _prepareCustomerNumber() async {
+    try {
+      final List<Customer> customers = await _database.getAllCustomers();
+      final int? editingId = widget.customer?.id;
+      final Map<int, String> used = <int, String>{
+        for (final Customer item in customers)
+          if (item.id != editingId) item.customerNo: item.name,
+      };
+      final String next = '${await _database.nextCustomerNumber()}';
+      if (!mounted) return;
+      setState(() {
+        _usedNumbers = used;
+        if (!_isEditing && _customerNumberController.text.isEmpty) {
+          _customerNumberController.text = next;
+        }
+      });
+    } catch (error) {
+      debugPrint('Failed to prepare customer number: $error');
+    }
+  }
+
+  String? _validateCustomerNumber() {
+    final String text = _customerNumberController.text.trim();
+    final int? number = int.tryParse(text);
+    if (text.isEmpty || number == null || number < 1 || number > 999999) {
+      return AppLocalizations.of(context).customerNumberInvalid;
+    }
+    final String? owner = _usedNumbers[number];
+    if (owner != null) {
+      return AppLocalizations.of(context).numberAlreadyUsed(owner);
+    }
+    return null;
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
     _notesController.dispose();
+    _customerNumberController.dispose();
     _phoneFocusNode.dispose();
     _speech.cancel();
     for (final TextEditingController controller in _textControllers.values) {
@@ -308,6 +369,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   bool _customerFieldsAreValid() {
     if (_nameController.text.trim().isEmpty) return false;
     if (!_noMobile && _phoneController.text.trim().isEmpty) return false;
+    if (_validateCustomerNumber() != null) return false;
     return true;
   }
 
@@ -330,6 +392,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     final Customer? old = widget.customer;
     final Customer customer = Customer(
       id: old?.id,
+      customerNo: int.tryParse(_customerNumberController.text.trim()) ?? 0,
       name: _nameController.text.trim(),
       phone: _noMobile ? null : phoneDigits(_phoneController.text),
       address: _valueOrNull(_addressController.text),
@@ -366,6 +429,8 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       return;
     }
 
+    CustomersRefreshNotifier.notify();
+    if (createOrder) await OverdueCountNotifier.refresh();
     if (!mounted) return;
     AppSnackbar.success(context, l10n.customerSaved);
     Navigator.of(context).pop(true);
@@ -731,6 +796,19 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
             onExpansionChanged: (bool expanded) =>
                 setState(() => _moreDetailsExpanded = expanded),
             children: <Widget>[
+              TextFormField(
+                controller: _customerNumberController,
+                keyboardType: TextInputType.number,
+                inputFormatters: <TextInputFormatter>[
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(6),
+                ],
+                decoration: InputDecoration(
+                  labelText: l10n.customerNumberLabel,
+                ),
+                validator: (_) => _validateCustomerNumber(),
+              ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _addressController,
                 textCapitalization: TextCapitalization.sentences,

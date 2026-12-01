@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../db/database_helper.dart';
+import '../features/customers/customers_refresh.dart';
+import '../features/orders/overdue_count.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/customer.dart';
 import '../models/order.dart';
@@ -77,6 +79,8 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
       return;
     }
 
+    CustomersRefreshNotifier.notify();
+    await OverdueCountNotifier.refresh();
     if (!mounted) return;
     AppSnackbar.success(
       context,

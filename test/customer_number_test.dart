@@ -1,5 +1,8 @@
 import 'package:darzi_register/db/database_helper.dart';
+import 'package:darzi_register/l10n/generated/app_localizations.dart';
 import 'package:darzi_register/models/customer.dart';
+import 'package:darzi_register/screens/add_customer_screen.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -134,5 +137,64 @@ void main() {
         throwsA(isA<Exception>()),
       );
     });
+  });
+
+  testWidgets('wizard prefills next number and rejects duplicates', (
+    WidgetTester tester,
+  ) async {
+    await tester.runAsync(() async {
+      await openAtVersion(4);
+      final Database db = await DatabaseHelper.instance.database;
+      await db.delete('payments');
+      await db.delete('orders');
+      await db.delete('customers');
+      await db.update(
+        'app_meta',
+        <String, Object?>{'value': '1'},
+        where: 'key = ?',
+        whereArgs: <Object?>['next_customer_no'],
+      );
+      await DatabaseHelper.instance.insertCustomer(
+        Customer(name: 'Existing', customerNo: 12, createdAt: DateTime(2025)),
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: AddCustomerScreen(
+          nextNumber: 13,
+          usedNumbers: <int, String>{12: 'Existing'},
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('More details'));
+    await tester.pumpAndSettle();
+
+    final Finder numberField = find.ancestor(
+      of: find.text('Customer number'),
+      matching: find.byType(TextFormField),
+    );
+    expect(numberField, findsOneWidget);
+    expect(tester.widget<TextFormField>(numberField).controller!.text, '13');
+
+    await tester.enterText(numberField, '12');
+    await tester.enterText(find.byType(TextFormField).first, 'New Name');
+    await tester.enterText(find.byType(TextFormField).at(1), '03001234567');
+    final Finder nextButton = find.text('Next');
+    await tester.ensureVisible(nextButton);
+    await tester.pumpAndSettle();
+    await tester.tap(nextButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Number already used by Existing'), findsOneWidget);
   });
 }

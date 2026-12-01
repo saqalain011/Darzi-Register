@@ -393,6 +393,21 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
+                  _customer.name,
+                  style: theme.textTheme.titleMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                if (_customer.customerNo > 0)
+                  Text(
+                    l10n.customerNoPrefix('${_customer.customerNo}'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Text(
                   hasPhone ? formatPhone(_customer.phone!) : l10n.noPhoneNumber,
                   style: theme.textTheme.bodyLarge,
                 ),

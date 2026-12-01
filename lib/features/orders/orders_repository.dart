@@ -1,5 +1,7 @@
 import '../../db/database_helper.dart';
+import '../../features/customers/customers_refresh.dart';
 import '../../models/order.dart';
+import 'overdue_count.dart';
 
 /// Single read entry point for the Orders tab.
 ///
@@ -20,6 +22,8 @@ class OrdersRepository {
     final int? id = order.id;
     if (id == null) return;
     await _database.setOrderStatus(id, status);
+    CustomersRefreshNotifier.notify();
+    await OverdueCountNotifier.refresh();
   }
 
   Future<void> receivePaymentAndDeliver(
@@ -27,5 +31,9 @@ class OrdersRepository {
     double amount,
     DateTime paidOn,
     String note,
-  ) => _database.receivePaymentAndDeliver(order, amount, paidOn, note);
+  ) async {
+    await _database.receivePaymentAndDeliver(order, amount, paidOn, note);
+    CustomersRefreshNotifier.notify();
+    await OverdueCountNotifier.refresh();
+  }
 }
