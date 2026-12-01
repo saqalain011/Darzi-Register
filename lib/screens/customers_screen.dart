@@ -1,86 +1,82 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-import '../db/database_helper.dart';
+import '../features/customers/customers_logic.dart';
+import '../features/customers/customers_refresh.dart';
+import '../features/customers/customers_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/customer.dart';
 import '../services/shop_profile.dart';
-import '../utils/input_formatters.dart';
-import '../widgets/app_card.dart';
+import '../ui/design/app_icons.dart';
+import '../ui/design/design_tokens.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/app_spacing.dart';
-import '../widgets/skeleton_list.dart';
+import '../widgets/customer_tile.dart';
+import '../widgets/loading_button.dart';
+import 'add_customer_screen.dart';
 import 'customer_detail_screen.dart';
 
-/// Shows the customer list with live search, detail navigation and deletion.
+/// Customers tab with grouped list, number-aware search and no floating Add.
 class CustomersScreen extends StatefulWidget {
-  const CustomersScreen({super.key});
+  const CustomersScreen({super.key, this.repository});
+
+  final CustomersRepository? repository;
 
   @override
   State<CustomersScreen> createState() => CustomersScreenState();
 }
 
 class CustomersScreenState extends State<CustomersScreen> {
-  final DatabaseHelper _database = DatabaseHelper.instance;
+  late final CustomersRepository _repository;
   final TextEditingController _searchController = TextEditingController();
+  Timer? _debounce;
 
   List<Customer> _customers = <Customer>[];
-  final Map<int, bool> _hasOrders = <int, bool>{};
   String _query = '';
   bool _isLoading = true;
-
-  /// Used to ignore results of an older search that finishes late.
   int _requestId = 0;
 
   @override
   void initState() {
     super.initState();
+    _repository = widget.repository ?? CustomersRepository();
+    CustomersRefreshNotifier.notifier.addListener(_onDataChanged);
     _loadCustomers();
   }
 
   @override
   void dispose() {
+    CustomersRefreshNotifier.notifier.removeListener(_onDataChanged);
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
-  /// Reloads the list. The shop title listens to ShopProfileStore.notifier.
-  Future<void> reload() async {
-    await _loadCustomers();
+  void _onDataChanged() {
+    if (mounted) _loadCustomers();
   }
 
-  /// Loads all customers, or only the ones matching the current search.
+  /// Reloads the list; the shop title listens to ShopProfileStore.notifier.
+  Future<void> reload() => _loadCustomers();
+
   Future<void> _loadCustomers() async {
     final int requestId = ++_requestId;
+    final DateTime started = DateTime.now();
+    if (mounted) setState(() => _isLoading = true);
     try {
-      final List<Customer> customers = _query.isEmpty
-          ? await _database.getAllCustomers()
-          : await _database.searchCustomers(_query);
-
-      final Map<int, bool> flags = <int, bool>{};
-      for (final Customer customer in customers) {
-        final int? id = customer.id;
-        if (id == null) continue;
-        try {
-          final List<dynamic> orders = await _database.getOrdersByCustomer(id);
-          flags[id] = orders.isNotEmpty;
-        } catch (error) {
-          debugPrint('Failed to check orders for customer $id: $error');
-          flags[id] = false;
-        }
+      final List<Customer> customers = await _repository.fetchAll();
+      final Duration elapsed = DateTime.now().difference(started);
+      if (elapsed < const Duration(milliseconds: 400)) {
+        await Future<void>.delayed(const Duration(milliseconds: 400) - elapsed);
       }
-
-      // A newer search may have started while this one was running.
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _customers = customers;
-        _hasOrders
-          ..clear()
-          ..addAll(flags);
         _isLoading = false;
       });
     } catch (error) {
-      // Keep the screen usable if the database cannot be opened.
       debugPrint('Failed to load customers: $error');
       if (!mounted || requestId != _requestId) return;
       setState(() {
@@ -91,11 +87,18 @@ class CustomersScreenState extends State<CustomersScreen> {
   }
 
   void _onSearchChanged(String value) {
-    _query = value.trim();
-    _loadCustomers();
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) setState(() => _query = value.trim());
+    });
   }
 
-  /// Opens the detail screen, then refreshes in case the customer was edited.
+  void _clearSearch() {
+    _debounce?.cancel();
+    _searchController.clear();
+    setState(() => _query = '');
+  }
+
   Future<void> _openDetail(Customer customer) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -105,26 +108,29 @@ class CustomersScreenState extends State<CustomersScreen> {
     await _loadCustomers();
   }
 
-  /// Shows the delete dialog and returns true when the customer was deleted.
+  Future<void> _openAddCustomer() async {
+    final bool? saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => const AddCustomerScreen()),
+    );
+    if (saved == true) await _loadCustomers();
+  }
+
   Future<bool> _showDeleteDialog(Customer customer) async {
     final bool? deleted = await showDialog<bool>(
       context: context,
-      // The dialog itself handles cancelling; tapping outside does nothing.
       barrierDismissible: false,
-      builder: (BuildContext dialogContext) {
-        return _DeleteCustomerDialog(onDelete: () => _deleteCustomer(customer));
-      },
+      builder: (BuildContext dialogContext) =>
+          _DeleteCustomerDialog(onDelete: () => _deleteCustomer(customer)),
     );
     return deleted ?? false;
   }
 
-  /// Deletes the customer from SQLite. Returns true on success.
   Future<bool> _deleteCustomer(Customer customer) async {
     final int? id = customer.id;
     if (id == null) return false;
-
     try {
-      await _database.deleteCustomer(id);
+      await _repository.delete(id);
+      CustomersRefreshNotifier.notify();
       if (mounted) {
         AppSnackbar.success(
           context,
@@ -138,205 +144,198 @@ class CustomersScreenState extends State<CustomersScreen> {
     }
   }
 
-  /// Removes the customer from the visible list after a successful delete.
-  void _removeCustomer(Customer customer) {
-    setState(() {
-      _customers = _customers
-          .where((Customer item) => item.id != customer.id)
-          .toList();
-    });
-  }
-
-  /// Long-press flow: confirm, delete, then update the list.
   Future<void> _deleteWithConfirmation(Customer customer) async {
-    if (await _showDeleteDialog(customer)) {
-      _removeCustomer(customer);
-    }
-  }
-
-  /// First letter of the customer's name, used in the avatar circle.
-  static String _initial(String name) {
-    final String trimmed = name.trim();
-    return trimmed.isEmpty ? '?' : trimmed.substring(0, 1).toUpperCase();
+    if (await _showDeleteDialog(customer)) await _loadCustomers();
   }
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    final CustomerFilterResult result = filterCustomers(_customers, _query);
+    final List<CustomerGroup> groups = result.isNumberSearch
+        ? <CustomerGroup>[]
+        : groupCustomers(result.customers);
 
     return Scaffold(
-      appBar: AppBar(
-        title: ValueListenableBuilder<ShopProfile>(
-          valueListenable: ShopProfileStore.notifier,
-          builder: (BuildContext context, ShopProfile profile, Widget? child) {
-            return Text(
-              profile.shopName.trim().isEmpty
-                  ? l10n.appTitle
-                  : profile.shopName.trim(),
-            );
-          },
-        ),
-      ),
-      body: ListWidth(
-        child: Column(
-          children: <Widget>[
-            // Live search field.
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.listHorizontalPadding,
-                vertical: 8,
-              ),
-              child: TextField(
-                controller: _searchController,
-                onChanged: _onSearchChanged,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: l10n.searchCustomersHint,
-                  prefixIcon: const Icon(Icons.search),
-
-                  isDense: true,
+      body: RefreshIndicator(
+        onRefresh: reload,
+        child: CustomScrollView(
+          slivers: <Widget>[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.stepHeaderHorizontalPadding,
+                  vertical: DesignTokens.space2,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    ValueListenableBuilder<ShopProfile>(
+                      valueListenable: ShopProfileStore.notifier,
+                      builder:
+                          (
+                            BuildContext context,
+                            ShopProfile profile,
+                            Widget? child,
+                          ) {
+                            return Text(
+                              profile.shopName.trim().isEmpty
+                                  ? l10n.appTitle
+                                  : profile.shopName.trim(),
+                              style: DesignTokens.screenTitle(colors.onSurface),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            );
+                          },
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _customers.length == 1
+                          ? l10n.oneCustomer
+                          : l10n.customersCount(_customers.length),
+                      style: DesignTokens.rowSubtitle(colors.onSurfaceVariant),
+                    ),
+                  ],
                 ),
               ),
             ),
-            Expanded(child: _buildList(l10n)),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.listHorizontalPadding,
+                  vertical: DesignTokens.space1,
+                ),
+                child: SizedBox(
+                  height: 44,
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: _onSearchChanged,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: l10n.searchCustomersNewHint,
+                      prefixIcon: Icon(
+                        AppIcons.search,
+                        size: 18,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      suffixIcon: _query.isNotEmpty
+                          ? IconButton(
+                              tooltip: l10n.clearSearch,
+                              icon: Icon(AppIcons.close),
+                              onPressed: _clearSearch,
+                            )
+                          : null,
+                      isDense: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (_isLoading) ...<Widget>[
+              for (int index = 0; index < 6; index++)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: AppSpacing.listHorizontalPadding,
+                      end: AppSpacing.listHorizontalPadding,
+                      bottom: 8,
+                    ),
+                    child: Skeletonizer(
+                      enabled: true,
+                      child: const _CustomerSkeletonTile(),
+                    ),
+                  ),
+                ),
+            ] else if (_customers.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _EmptyState(
+                  icon: AppIcons.users,
+                  title: l10n.noCustomers,
+                  message: l10n.noCustomersLine,
+                  action: LoadingButton(
+                    label: l10n.addCustomerButton,
+                    icon: AppIcons.userPlus,
+                    onPressed: _openAddCustomer,
+                  ),
+                ),
+              )
+            else if (result.customers.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _EmptyState(
+                  icon: AppIcons.search,
+                  title: l10n.noSearchResults,
+                  message: l10n.searchCustomersNewHint,
+                  action: TextButton(
+                    onPressed: _clearSearch,
+                    child: Text(l10n.clearSearch),
+                  ),
+                ),
+              )
+            else if (result.isNumberSearch)
+              _customerSliver(result.customers)
+            else
+              ...groups.expand<Widget>(
+                (CustomerGroup group) => <Widget>[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: AppSpacing.listHorizontalPadding,
+                        end: AppSpacing.listHorizontalPadding,
+                        top: 14,
+                        bottom: 6,
+                      ),
+                      child: Text(
+                        group.letter,
+                        style: DesignTokens.sectionLabel(
+                          colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                  _customerSliver(group.customers),
+                ],
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: 16)),
           ],
         ),
       ),
     );
   }
 
-  /// Skeleton while loading, then the real content.
-  Widget _buildList(AppLocalizations l10n) {
-    return SkeletonList(
-      isLoading: _isLoading,
-      itemCount: 6,
-      itemBuilder: _buildSkeletonTile,
-      child: _buildContent(l10n),
-    );
-  }
-
-  /// One dummy list tile used to shape the skeleton.
-  Widget _buildSkeletonTile(BuildContext context, int index) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    return AppCard(
-      child: Row(
-        children: <Widget>[
-          CircleAvatar(
-            backgroundColor: colors.primaryContainer,
-            child: Text(BoneMock.chars(1)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(BoneMock.name),
-                const SizedBox(height: 4),
-                Text(BoneMock.phone),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// The real list, or the empty state.
-  Widget _buildContent(AppLocalizations l10n) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
-
-    if (_customers.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                Icons.people_outline,
-                size: 64,
-                color: colors.onSurfaceVariant,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _query.isEmpty ? l10n.noCustomers : l10n.noSearchResults,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: colors.onSurfaceVariant),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 16),
-      itemCount: _customers.length,
+  Widget _customerSliver(List<Customer> customers) {
+    return SliverList.builder(
+      itemCount: customers.length,
       itemBuilder: (BuildContext context, int index) {
-        final Customer customer = _customers[index];
-        final bool showOrderIcon =
-            customer.id != null && (_hasOrders[customer.id] ?? false);
-
-        return Dismissible(
-          key: ValueKey<int?>(customer.id),
-          direction: DismissDirection.endToStart,
-          background: Container(
-            color: colors.errorContainer,
-            alignment: AlignmentDirectional.centerEnd,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.formHorizontalPadding,
-            ),
-            child: Icon(Icons.delete_outline, color: colors.onErrorContainer),
+        final Customer customer = customers[index];
+        return Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: AppSpacing.listHorizontalPadding,
+            end: AppSpacing.listHorizontalPadding,
+            bottom: 8,
           ),
-          // The dialog deletes the row, so no delete happens in onDismissed.
-          confirmDismiss: (_) => _showDeleteDialog(customer),
-          onDismissed: (_) => _removeCustomer(customer),
-          child: AppCard(
-            onTap: () => _openDetail(customer),
-            onLongPress: () => _deleteWithConfirmation(customer),
-            child: Row(
-              children: <Widget>[
-                if (showOrderIcon)
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: colors.primaryContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.receipt_long_outlined,
-                      color: colors.onPrimaryContainer,
-                      size: 22,
-                    ),
-                  )
-                else
-                  CircleAvatar(
-                    backgroundColor: colors.primaryContainer,
-                    foregroundColor: colors.onPrimaryContainer,
-                    child: Text(_initial(customer.name)),
-                  ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(customer.name, style: theme.textTheme.bodyLarge),
-                      const SizedBox(height: 4),
-                      Text(
-                        (customer.phone == null || customer.phone!.isEmpty)
-                            ? l10n.noPhone
-                            : formatPhone(customer.phone!),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+          child: Dismissible(
+            key: ValueKey<int?>(customer.id),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              color: Theme.of(context).colorScheme.errorContainer,
+              alignment: AlignmentDirectional.centerEnd,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.formHorizontalPadding,
+              ),
+              child: Icon(
+                AppIcons.delete,
+                color: Theme.of(context).colorScheme.onErrorContainer,
+              ),
+            ),
+            confirmDismiss: (_) => _showDeleteDialog(customer),
+            onDismissed: (_) => _loadCustomers(),
+            child: CustomerTile(
+              customer: customer,
+              onTap: () => _openDetail(customer),
+              onLongPress: () => _deleteWithConfirmation(customer),
             ),
           ),
         );
@@ -345,12 +344,93 @@ class CustomersScreenState extends State<CustomersScreen> {
   }
 }
 
-/// Confirmation dialog that shows a spinner on the Delete button while the
-/// row is being removed from the database.
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(DesignTokens.space3),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 56, color: colors.onSurfaceVariant),
+            const SizedBox(height: DesignTokens.space2),
+            Text(title, style: DesignTokens.rowTitle(colors.onSurface)),
+            const SizedBox(height: DesignTokens.space1),
+            Text(
+              message,
+              style: DesignTokens.rowSubtitle(colors.onSurfaceVariant),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: DesignTokens.space3),
+            action,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CustomerSkeletonTile extends StatelessWidget {
+  const _CustomerSkeletonTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    return AppCardSkeleton(color: colors.surfaceContainerHighest);
+  }
+}
+
+class AppCardSkeleton extends StatelessWidget {
+  const AppCardSkeleton({super.key, required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+      ),
+      child: Row(
+        children: <Widget>[
+          Container(width: 40, height: 40, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Container(height: 12, width: 120, color: color),
+                const SizedBox(height: 6),
+                Container(height: 10, width: 160, color: color),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Confirmation dialog with a spinner while the delete runs.
 class _DeleteCustomerDialog extends StatefulWidget {
   const _DeleteCustomerDialog({required this.onDelete});
 
-  /// Performs the delete and returns true on success.
   final Future<bool> Function() onDelete;
 
   @override
@@ -364,23 +444,18 @@ class _DeleteCustomerDialogState extends State<_DeleteCustomerDialog> {
     setState(() => _isDeleting = true);
     final bool deleted = await widget.onDelete();
     if (!mounted) return;
-
     if (deleted) {
       Navigator.of(context).pop(true);
       return;
     }
-
-    // Failed: stop the spinner, keep the dialog open and tell the user.
     setState(() => _isDeleting = false);
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    AppSnackbar.error(context, l10n.deleteFailed);
+    AppSnackbar.error(context, AppLocalizations.of(context).deleteFailed);
   }
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ColorScheme colors = Theme.of(context).colorScheme;
-
     return AlertDialog(
       title: Text(l10n.deleteCustomerTitle),
       content: Text(l10n.deleteCustomerMessage),

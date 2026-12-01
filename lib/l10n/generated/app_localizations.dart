@@ -1958,6 +1958,12 @@ abstract class AppLocalizations {
   /// **'Clear search'**
   String get clearSearch;
 
+  /// No description provided for @dueShortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'due'**
+  String get dueShortLabel;
+
   /// Customer number line in detail and slip.
   ///
   /// In en, this message translates to:

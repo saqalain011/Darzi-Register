@@ -668,6 +668,7 @@
   "noCustomersLine": "Add your first customer to get started.",
   "addCustomerButton": "Add customer",
   "clearSearch": "Clear search",
+  "dueShortLabel": "due",
   "customerNoPrefix": "Customer no. {number}",
   "@customerNoPrefix": {
     "description": "Customer number line in detail and slip.",

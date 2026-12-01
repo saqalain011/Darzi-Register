@@ -354,6 +354,7 @@
   "noCustomersLine": "پہلا گاہک شامل کرنے کے لیے شامل کریں دبائیں۔",
   "addCustomerButton": "گاہک شامل کریں",
   "clearSearch": "تلاش صاف کریں",
+  "dueShortLabel": "بقایا",
   "customerNoPrefix": "گاہک نمبر {number}",
   "@customerNoPrefix": {
     "description": "Customer number line in detail and slip.",

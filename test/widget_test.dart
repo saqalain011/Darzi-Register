@@ -52,7 +52,12 @@ void main() {
     // App bar title plus the bottom-bar label.
     expect(find.text('Orders'), findsNWidgets(2));
 
-    await tester.tap(find.byIcon(AppIcons.userPlus));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBottomBar),
+        matching: find.byIcon(AppIcons.userPlus),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Add Customer'), findsOneWidget);
 
@@ -68,7 +73,10 @@ void main() {
     await tester.pumpWidget(const DarziRegisterApp());
     await tester.pumpAndSettle();
 
-    final Finder addButton = find.byIcon(AppIcons.userPlus);
+    final Finder addButton = find.descendant(
+      of: find.byType(AppBottomBar),
+      matching: find.byIcon(AppIcons.userPlus),
+    );
     final Rect buttonRect = tester.getRect(addButton);
     final Rect barRect = tester.getRect(find.byType(AppBottomBar));
 

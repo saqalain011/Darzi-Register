@@ -967,6 +967,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get clearSearch => 'تلاش صاف کریں';
 
   @override
+  String get dueShortLabel => 'بقایا';
+
+  @override
   String customerNoPrefix(String number) {
     return 'گاہک نمبر $number';
   }

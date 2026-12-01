@@ -971,6 +971,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearSearch => 'Clear search';
 
   @override
+  String get dueShortLabel => 'due';
+
+  @override
   String customerNoPrefix(String number) {
     return 'Customer no. $number';
   }

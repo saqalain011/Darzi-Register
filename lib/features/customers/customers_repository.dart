@@ -12,4 +12,10 @@ class CustomersRepository {
   Future<int> nextNumber() => _database.nextCustomerNumber();
   Future<bool> numberUsed(int number, {int? excludeId}) =>
       _database.isCustomerNumberUsed(number, excludeId: excludeId);
+
+  Future<int> delete(int id) => _database.deleteCustomer(id);
+
+  Future<int> save(Customer customer) => customer.id == null
+      ? _database.insertCustomer(customer)
+      : _database.updateCustomer(customer);
 }
