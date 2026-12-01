@@ -23,6 +23,12 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
     required this.selectedChipText,
     required this.badgeBg,
     required this.badgeText,
+    required this.readyBorder,
+    required this.busy,
+    required this.busyText,
+    required this.barTint,
+    required this.heroBlue,
+    required this.heroText,
   });
 
   final Color pendingBg;
@@ -42,6 +48,12 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
   final Color selectedChipText;
   final Color badgeBg;
   final Color badgeText;
+  final Color readyBorder;
+  final Color busy;
+  final Color busyText;
+  final Color barTint;
+  final Color heroBlue;
+  final Color heroText;
 
   static const OrderStatusColors light = OrderStatusColors(
     pendingBg: Color(0xFFE6EAF1),
@@ -61,6 +73,12 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
     selectedChipText: Color(0xFF1B438F),
     badgeBg: Color(0xFFB42318),
     badgeText: Color(0xFFFFFFFF),
+    readyBorder: Color(0xFFBFE3CB),
+    busy: Color(0xFFE8A33D),
+    busyText: Color(0xFF9A5B00),
+    barTint: Color(0xFFB9CCF0),
+    heroBlue: Color(0xFF2457C5),
+    heroText: Color(0xFFFFFFFF),
   );
 
   static const OrderStatusColors dark = OrderStatusColors(
@@ -81,6 +99,12 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
     selectedChipText: Color(0xFFBFDBFE),
     badgeBg: Color(0xFFB42318),
     badgeText: Color(0xFFFFFFFF),
+    readyBorder: Color(0xFF2F6B4A),
+    busy: Color(0xFFE8A33D),
+    busyText: Color(0xFFFCD9A0),
+    barTint: Color(0xFF3D5480),
+    heroBlue: Color(0xFF2457C5),
+    heroText: Color(0xFFFFFFFF),
   );
 
   static OrderStatusColors of(BuildContext context) =>
@@ -114,6 +138,12 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
     Color? selectedChipText,
     Color? badgeBg,
     Color? badgeText,
+    Color? readyBorder,
+    Color? busy,
+    Color? busyText,
+    Color? barTint,
+    Color? heroBlue,
+    Color? heroText,
   }) {
     return OrderStatusColors(
       pendingBg: pendingBg ?? this.pendingBg,
@@ -133,6 +163,12 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
       selectedChipText: selectedChipText ?? this.selectedChipText,
       badgeBg: badgeBg ?? this.badgeBg,
       badgeText: badgeText ?? this.badgeText,
+      readyBorder: readyBorder ?? this.readyBorder,
+      busy: busy ?? this.busy,
+      busyText: busyText ?? this.busyText,
+      barTint: barTint ?? this.barTint,
+      heroBlue: heroBlue ?? this.heroBlue,
+      heroText: heroText ?? this.heroText,
     );
   }
 
@@ -161,6 +197,12 @@ class OrderStatusColors extends ThemeExtension<OrderStatusColors> {
       )!,
       badgeBg: Color.lerp(badgeBg, other.badgeBg, t)!,
       badgeText: Color.lerp(badgeText, other.badgeText, t)!,
+      readyBorder: Color.lerp(readyBorder, other.readyBorder, t)!,
+      busy: Color.lerp(busy, other.busy, t)!,
+      busyText: Color.lerp(busyText, other.busyText, t)!,
+      barTint: Color.lerp(barTint, other.barTint, t)!,
+      heroBlue: Color.lerp(heroBlue, other.heroBlue, t)!,
+      heroText: Color.lerp(heroText, other.heroText, t)!,
     );
   }
 }

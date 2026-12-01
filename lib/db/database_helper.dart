@@ -29,8 +29,8 @@ class DatabaseHelper {
   static const String _nextCustomerNoKey = 'next_customer_no';
 
   /// Version 2 added orders/payments, 3 added measurement sets, 4 added
-  /// unique customer numbers and the persistent next-number counter.
-  static const int _databaseVersion = 4;
+  /// customer numbers, 5 added order status-change timestamps.
+  static const int _databaseVersion = 5;
 
   /// Opened lazily on first use and reused afterwards.
   Database? _database;
@@ -81,6 +81,16 @@ class DatabaseHelper {
         }
         if (oldVersion < 4) {
           await _migrateCustomerNumbers(db);
+        }
+        if (oldVersion < 5) {
+          await db.execute(
+            'ALTER TABLE $_ordersTable ADD COLUMN status_changed_at TEXT',
+          );
+          await db.execute(
+            'UPDATE $_ordersTable '
+            'SET status_changed_at = created_at '
+            'WHERE status_changed_at IS NULL',
+          );
         }
       },
     );
@@ -210,6 +220,7 @@ class DatabaseHelper {
         status TEXT NOT NULL DEFAULT 'pending',
         notes TEXT,
         created_at TEXT NOT NULL,
+        status_changed_at TEXT,
         FOREIGN KEY (customer_id) REFERENCES $_customersTable (id)
           ON DELETE CASCADE
       )
@@ -635,9 +646,22 @@ class DatabaseHelper {
 
     final Database db = await database;
     return db.transaction<int>((Transaction txn) async {
+      final List<Map<String, Object?>> oldRows = await txn.query(
+        _ordersTable,
+        columns: <String>['status'],
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+        limit: 1,
+      );
+      final bool statusChanged =
+          oldRows.isNotEmpty && oldRows.first['status'] != order.status;
+      final Map<String, Object?> row = order.toMap();
+      if (statusChanged) {
+        row['status_changed_at'] = DateTime.now().toIso8601String();
+      }
       final int updated = await txn.update(
         _ordersTable,
-        order.toMap(),
+        row,
         where: 'id = ?',
         whereArgs: <Object?>[id],
       );
@@ -656,7 +680,10 @@ class DatabaseHelper {
     final Database db = await database;
     return db.update(
       _ordersTable,
-      <String, Object?>{'status': status},
+      <String, Object?>{
+        'status': status,
+        'status_changed_at': DateTime.now().toIso8601String(),
+      },
       where: 'id = ?',
       whereArgs: <Object?>[id],
     );
@@ -685,7 +712,10 @@ class DatabaseHelper {
       );
       await txn.update(
         _ordersTable,
-        <String, Object?>{'status': OrderStatus.delivered},
+        <String, Object?>{
+          'status': OrderStatus.delivered,
+          'status_changed_at': DateTime.now().toIso8601String(),
+        },
         where: 'id = ?',
         whereArgs: <Object?>[id],
       );
@@ -807,6 +837,16 @@ class DatabaseHelper {
   Future<int> deletePayment(int id) async {
     final Database db = await database;
     return db.delete(_paymentsTable, where: 'id = ?', whereArgs: <Object?>[id]);
+  }
+
+  /// Every payment, used by the dashboard month totals.
+  Future<List<Payment>> getAllPayments() async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.query(
+      _paymentsTable,
+      orderBy: 'paid_on DESC, id DESC',
+    );
+    return rows.map(Payment.fromMap).toList();
   }
 
   /// Returns all payments of one order, newest first.

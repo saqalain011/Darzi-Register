@@ -59,6 +59,7 @@ class Order {
     this.status = OrderStatus.pending,
     this.notes,
     required this.createdAt,
+    this.statusChangedAt,
     this.customerName,
     this.customerPhone,
     this.paidAmount = 0,
@@ -77,6 +78,9 @@ class Order {
   final String status;
   final String? notes;
   final DateTime createdAt;
+
+  /// When the current status was set (nullable for legacy rows).
+  final DateTime? statusChangedAt;
 
   /// Joined from the `customers` table when the order is read with a join.
   final String? customerName;
@@ -107,6 +111,8 @@ class Order {
       'status': status,
       'notes': notes,
       'created_at': createdAt.toIso8601String(),
+      'status_changed_at': (statusChangedAt ?? DateTime.now())
+          .toIso8601String(),
     };
   }
 
@@ -129,6 +135,9 @@ class Order {
       createdAt:
           DateTime.tryParse((map['created_at'] as String?) ?? '') ??
           DateTime.now(),
+      statusChangedAt: DateTime.tryParse(
+        (map['status_changed_at'] as String?) ?? '',
+      ),
       customerName: map['customer_name'] as String?,
       customerPhone: map['customer_phone'] as String?,
       paidAmount: _asDouble(map['paid_amount']) ?? 0,
@@ -146,6 +155,7 @@ class Order {
     String? status,
     String? notes,
     DateTime? createdAt,
+    DateTime? statusChangedAt,
     String? customerName,
     String? customerPhone,
     double? paidAmount,
@@ -161,6 +171,7 @@ class Order {
       status: status ?? this.status,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
+      statusChangedAt: statusChangedAt ?? this.statusChangedAt,
       customerName: customerName ?? this.customerName,
       customerPhone: customerPhone ?? this.customerPhone,
       paidAmount: paidAmount ?? this.paidAmount,
