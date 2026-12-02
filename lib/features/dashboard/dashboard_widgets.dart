@@ -381,12 +381,16 @@ class WeekBars extends StatelessWidget {
     required this.labels,
     required this.todayLabel,
     required this.onDayTap,
+    this.growth = 1,
   });
 
   final List<DayWorkload> days;
   final List<String> labels;
   final String todayLabel;
   final ValueChanged<int> onDayTap;
+
+  /// 0 to 1 growth factor used by the entrance animation.
+  final double growth;
 
   @override
   Widget build(BuildContext context) {
@@ -413,6 +417,7 @@ class WeekBars extends StatelessWidget {
                 tint: ui.barTint,
                 busy: ui.busy,
                 busyText: ui.busyText,
+                growth: growth,
                 onTap: () => onDayTap(day.index),
               ),
             ),
@@ -431,9 +436,11 @@ class _WeekBar extends StatelessWidget {
     required this.tint,
     required this.busy,
     required this.busyText,
+    required this.growth,
     required this.onTap,
   });
 
+  final double growth;
   final DayWorkload day;
   final String label;
   final double factor;
@@ -478,7 +485,7 @@ class _WeekBar extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Transform.scale(
-                scaleY: 1,
+                scaleY: growth.clamp(0.0, 1.0),
                 alignment: Alignment.bottomCenter,
                 child: Container(
                   width: double.infinity,
@@ -517,11 +524,13 @@ class MonthBars extends StatelessWidget {
     required this.amounts,
     required this.currentBucket,
     required this.labels,
+    this.growth = 1,
   });
 
   final List<double> amounts;
   final int currentBucket;
   final List<String> labels;
+  final double growth;
 
   @override
   Widget build(BuildContext context) {
@@ -546,7 +555,7 @@ class MonthBars extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: <Widget>[
                       Transform.scale(
-                        scaleY: 1,
+                        scaleY: growth.clamp(0.0, 1.0),
                         alignment: Alignment.bottomCenter,
                         child: Container(
                           width: double.infinity,
