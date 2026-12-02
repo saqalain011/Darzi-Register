@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:darzi_register/features/dashboard/dashboard_repository.dart';
 import 'package:darzi_register/features/navigation/main_tab_controller.dart';
 import 'package:darzi_register/l10n/generated/app_localizations.dart';
