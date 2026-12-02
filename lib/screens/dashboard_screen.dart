@@ -1023,7 +1023,7 @@ class _WeekCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           SizedBox(
-            height: 120,
+            height: 148,
             child: WeekBars(
               days: week.days,
               labels: weekdayLabels,
@@ -1122,7 +1122,7 @@ class _MonthCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           SizedBox(
-            height: 56,
+            height: 84,
             child: MonthBars(
               amounts: month.buckets,
               currentBucket: month.currentBucket,

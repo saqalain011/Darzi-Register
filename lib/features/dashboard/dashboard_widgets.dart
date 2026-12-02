@@ -489,7 +489,7 @@ class _WeekBar extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(6),
         child: SizedBox(
-          height: 120,
+          height: 148,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: <Widget>[
