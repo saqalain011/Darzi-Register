@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../features/customers/customers_logic.dart';
 import '../features/customers/customers_refresh.dart';
+import '../features/dashboard/dashboard_animator.dart';
 import '../features/dashboard/dashboard_logic.dart';
 import '../features/dashboard/dashboard_repository.dart';
 import '../features/dashboard/dashboard_snapshot.dart';
@@ -41,21 +42,30 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => DashboardScreenState();
 }
 
-class DashboardScreenState extends State<DashboardScreen> {
+class DashboardScreenState extends State<DashboardScreen>
+    with TickerProviderStateMixin {
   late final DashboardRepository _repository;
+  late final DashboardAnimator _animator;
   final MainTabController _tabs = MainTabController.instance;
 
   DashboardSnapshot? _snapshot;
+  DashboardSnapshot? _previousSnapshot;
   bool _isLoading = true;
   int _requestId = 0;
+  int _revision = 0;
+  bool _entrancePlayed = false;
 
   DateTime get _now => widget.now ?? DateTime.now();
+
+  /// True once the entrance animation has played for this app start.
+  bool get entrancePlayed => _entrancePlayed;
   AppLocalizations get _l10n => AppLocalizations.of(context);
 
   @override
   void initState() {
     super.initState();
     _repository = widget.repository ?? DashboardRepository();
+    _animator = DashboardAnimator(vsync: this);
     CustomersRefreshNotifier.notifier.addListener(_onDataChanged);
     _load();
   }
@@ -63,6 +73,7 @@ class DashboardScreenState extends State<DashboardScreen> {
   @override
   void dispose() {
     CustomersRefreshNotifier.notifier.removeListener(_onDataChanged);
+    _animator.dispose();
     super.dispose();
   }
 
@@ -82,10 +93,17 @@ class DashboardScreenState extends State<DashboardScreen> {
         await Future<void>.delayed(const Duration(milliseconds: 400) - elapsed);
       }
       if (!mounted || requestId != _requestId) return;
+      final bool firstData = _snapshot == null;
       setState(() {
+        _previousSnapshot = _snapshot;
         _snapshot = buildDashboardSnapshot(rows, _now);
         _isLoading = false;
+        _revision++;
       });
+      if (firstData && !_entrancePlayed && motionEnabled(context)) {
+        _animator.playOnce();
+        _entrancePlayed = true;
+      }
     } catch (error) {
       debugPrint('Failed to load dashboard: $error');
       if (!mounted || requestId != _requestId) return;
@@ -250,6 +268,7 @@ class DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = _l10n;
+    final bool motion = motionEnabled(context);
     final ColorScheme colors = Theme.of(context).colorScheme;
     final OrderStatusColors ui = OrderStatusColors.of(context);
     final String locale = Localizations.localeOf(context).languageCode;
@@ -266,9 +285,13 @@ class DashboardScreenState extends State<DashboardScreen> {
         child: CustomScrollView(
           slivers: <Widget>[
             SliverToBoxAdapter(
-              child: _Header(
-                dateText: dateText,
-                onAvatarTap: () => _tabs.selectTab(4),
+              child: DashboardEntrance(
+                animation: _animator.entrance(0),
+                enabled: motion,
+                child: _Header(
+                  dateText: dateText,
+                  onAvatarTap: () => _tabs.selectTab(4),
+                ),
               ),
             ),
             if (_isLoading || _snapshot == null)
@@ -276,7 +299,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                 child: SizedBox(height: 720, child: DashboardSkeleton()),
               )
             else
-              ..._content(l10n, colors, ui, weekdayLabels),
+              ..._content(l10n, colors, ui, weekdayLabels, motion),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
           ],
         ),
@@ -289,6 +312,7 @@ class DashboardScreenState extends State<DashboardScreen> {
     ColorScheme colors,
     OrderStatusColors ui,
     List<String> weekdayLabels,
+    bool motion,
   ) {
     final DashboardSnapshot snapshot = _snapshot!;
     final TodayStats stats = snapshot.stats;
@@ -296,52 +320,76 @@ class DashboardScreenState extends State<DashboardScreen> {
 
     return <Widget>[
       SliverToBoxAdapter(
-        child: _HeroCard(
-          stats: stats,
-          hasOrders: hasOrders,
-          onNewOrder: _openNewOrder,
-        ),
-      ),
-      SliverToBoxAdapter(
-        child: _WeekCard(
-          snapshot: snapshot,
-          weekdayLabels: weekdayLabels,
-          onDayTap: _openDaySheet,
-        ),
-      ),
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.listHorizontalPadding,
-            vertical: 8,
+        child: DashboardEntrance(
+          animation: _animator.entrance(1),
+          enabled: motion,
+          child: _HeroCard(
+            stats: stats,
+            hasOrders: hasOrders,
+            onNewOrder: _openNewOrder,
+            motion: motion,
+            revision: _revision,
+            previous: _previousSnapshot?.stats,
+            isFirstLoad: _previousSnapshot == null,
           ),
-          child: Row(
-            children: <Widget>[
-              QuickActionTile(
-                icon: AppIcons.newOrder,
-                label: l10n.newOrderAction,
-                onTap: _openNewOrder,
-              ),
-              const SizedBox(width: 8),
-              QuickActionTile(
-                icon: AppIcons.cash,
-                label: l10n.receivePaymentAction,
-                onTap: _openReceivePayment,
-              ),
-              const SizedBox(width: 8),
-              QuickActionTile(
-                icon: AppIcons.search,
-                label: l10n.findCustomerAction,
-                onTap: _tabs.goToCustomersAndFocusSearch,
-              ),
-            ],
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: DashboardEntrance(
+          animation: _animator.entrance(2),
+          enabled: motion,
+          child: _WeekCard(
+            snapshot: snapshot,
+            weekdayLabels: weekdayLabels,
+            onDayTap: _openDaySheet,
+            motion: motion,
+            revision: _revision,
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: DashboardEntrance(
+          animation: _animator.entrance(3),
+          enabled: motion,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.listHorizontalPadding,
+              vertical: 8,
+            ),
+            child: Row(
+              children: <Widget>[
+                QuickActionTile(
+                  icon: AppIcons.newOrder,
+                  label: l10n.newOrderAction,
+                  onTap: _openNewOrder,
+                ),
+                const SizedBox(width: 8),
+                QuickActionTile(
+                  icon: AppIcons.cash,
+                  label: l10n.receivePaymentAction,
+                  onTap: _openReceivePayment,
+                ),
+                const SizedBox(width: 8),
+                QuickActionTile(
+                  icon: AppIcons.search,
+                  label: l10n.findCustomerAction,
+                  onTap: _tabs.goToCustomersAndFocusSearch,
+                ),
+              ],
+            ),
           ),
         ),
       ),
       if (snapshot.ready.isNotEmpty) ...<Widget>[
-        DashboardSectionHeader(
-          title: l10n.readyForPickup,
-          onSeeAll: () => _tabs.goToOrders(OrderStatus.ready),
+        SliverToBoxAdapter(
+          child: DashboardEntrance(
+            animation: _animator.entrance(4),
+            enabled: motion,
+            child: DashboardSectionHeader(
+              title: l10n.readyForPickup,
+              onSeeAll: () => _tabs.goToOrders(OrderStatus.ready),
+            ),
+          ),
         ),
         SliverList.builder(
           itemCount: snapshot.ready.length,
@@ -373,9 +421,15 @@ class DashboardScreenState extends State<DashboardScreen> {
         ),
       ],
       if (snapshot.dueSoon.orders.isNotEmpty) ...<Widget>[
-        DashboardSectionHeader(
-          title: l10n.dueSoon,
-          onSeeAll: () => _tabs.goToOrders(null),
+        SliverToBoxAdapter(
+          child: DashboardEntrance(
+            animation: _animator.entrance(5),
+            enabled: motion,
+            child: DashboardSectionHeader(
+              title: l10n.dueSoon,
+              onSeeAll: () => _tabs.goToOrders(null),
+            ),
+          ),
         ),
         SliverList.builder(
           itemCount: snapshot.dueSoon.orders.length,
@@ -397,11 +451,18 @@ class DashboardScreenState extends State<DashboardScreen> {
         ),
       ],
       if (snapshot.dues.customers.isNotEmpty) ...<Widget>[
-        DashboardSectionHeader(
-          title: l10n.moneyToCollect,
-          onSeeAll: () => Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(
-              builder: (_) => DuesScreen(customers: snapshot.rows.customers),
+        SliverToBoxAdapter(
+          child: DashboardEntrance(
+            animation: _animator.entrance(6),
+            enabled: motion,
+            child: DashboardSectionHeader(
+              title: l10n.moneyToCollect,
+              onSeeAll: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      DuesScreen(customers: snapshot.rows.customers),
+                ),
+              ),
             ),
           ),
         ),
@@ -427,7 +488,18 @@ class DashboardScreenState extends State<DashboardScreen> {
           },
         ),
       ],
-      SliverToBoxAdapter(child: _MonthCard(month: snapshot.month)),
+      SliverToBoxAdapter(
+        child: DashboardEntrance(
+          animation: _animator.entrance(7),
+          enabled: motion,
+          child: _MonthCard(
+            month: snapshot.month,
+            motion: motion,
+            revision: _revision,
+            previous: _previousSnapshot?.month,
+          ),
+        ),
+      ),
     ];
   }
 
@@ -607,11 +679,22 @@ class _HeroCard extends StatelessWidget {
     required this.stats,
     required this.hasOrders,
     required this.onNewOrder,
+    required this.motion,
+    required this.revision,
+    required this.previous,
+    required this.isFirstLoad,
   });
 
   final TodayStats stats;
   final bool hasOrders;
   final VoidCallback onNewOrder;
+  final bool motion;
+  final int revision;
+  final TodayStats? previous;
+  final bool isFirstLoad;
+
+  double _begin(double? old, double value) =>
+      old == null ? 0 : (old == value ? value : old);
 
   @override
   Widget build(BuildContext context) {
@@ -628,158 +711,198 @@ class _HeroCard extends StatelessWidget {
         color: ui.heroBlue,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      l10n.dashboardToday,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: ui.heroText.withValues(alpha: 0.9),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    if (!hasOrders)
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeOutCubic,
+        child: Column(
+          key: ValueKey<int>(revision),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
                       Text(
-                        l10n.addFirstOrderLine,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          color: Colors.white,
-                        ),
-                      )
-                    else if (stats.dueToday == 0) ...<Widget>[
-                      Text(
-                        l10n.nothingDueToday,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.ordersInProgress(stats.ready + stats.overdue),
-                        style: const TextStyle(
+                        l10n.dashboardToday,
+                        style: TextStyle(
                           fontSize: 13,
-                          color: Colors.white,
+                          color: ui.heroText.withValues(alpha: 0.9),
                         ),
                       ),
-                    ] else ...<Widget>[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: <Widget>[
-                          Text(
-                            formatWesternNumber(stats.dueToday),
-                            style: const TextStyle(
-                              fontSize: 44,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                              fontFeatures: <FontFeature>[
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
+                      const SizedBox(height: 2),
+                      if (!hasOrders)
+                        Text(
+                          l10n.addFirstOrderLine,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            color: Colors.white,
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              l10n.deliveriesDue,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                color: Colors.white,
+                        )
+                      else if (stats.dueToday == 0) ...<Widget>[
+                        Text(
+                          l10n.nothingDueToday,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.ordersInProgress(stats.ready + stats.overdue),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ] else ...<Widget>[
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: <Widget>[
+                            CountUpText(
+                              value: stats.dueToday.toDouble(),
+                              begin: _begin(
+                                previous?.dueToday.toDouble(),
+                                stats.dueToday.toDouble(),
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              enabled: motion,
+                              duration: Duration(
+                                milliseconds: isFirstLoad ? 800 : 500,
+                              ),
+                              style: const TextStyle(
+                                fontSize: 44,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                                fontFeatures: <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.deliveredToGo(stats.deliveredToday, stats.toGo),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Colors.white,
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                l10n.deliveriesDue,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  color: Colors.white,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.deliveredToGo(stats.deliveredToday, stats.toGo),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
+                ),
+                if (hasOrders && stats.dueToday > 0) ...<Widget>[
+                  const SizedBox(width: 12),
+                  ProgressRing(
+                    progress: stats.dueToday == 0
+                        ? 0
+                        : stats.deliveredToday / stats.dueToday,
+                    beginProgress: isFirstLoad
+                        ? 0
+                        : (previous != null && previous!.dueToday > 0
+                              ? previous!.deliveredToday / previous!.dueToday
+                              : 0),
+                    delay: isFirstLoad
+                        ? const Duration(milliseconds: 250)
+                        : Duration.zero,
+                    duration: Duration(milliseconds: isFirstLoad ? 1000 : 500),
+                    enabled: motion,
+                    label: l10n.progressRingLabel(
+                      stats.deliveredToday,
+                      stats.dueToday,
+                    ),
+                    centerText: '${stats.deliveredToday}/${stats.dueToday}',
+                  ),
+                ],
+              ],
+            ),
+            if (!hasOrders) ...<Widget>[
+              const SizedBox(height: 12),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ElevatedButton(
+                  onPressed: onNewOrder,
+                  style: ElevatedButton.styleFrom(
+                    foregroundColor: ui.heroBlue,
+                    backgroundColor: Colors.white,
+                    minimumSize: const Size(0, 36),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  child: Text(l10n.newOrderAction),
                 ),
               ),
-              if (hasOrders && stats.dueToday > 0) ...<Widget>[
-                const SizedBox(width: 12),
-                ProgressRing(
-                  progress: stats.dueToday == 0
-                      ? 0
-                      : stats.deliveredToday / stats.dueToday,
-                  label: l10n.progressRingLabel(
-                    stats.deliveredToday,
-                    stats.dueToday,
+            ],
+            const SizedBox(height: 14),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: _StatBlock(
+                    label: l10n.readyShort,
+                    count: stats.ready.toDouble(),
+                    begin: _begin(
+                      previous?.ready.toDouble(),
+                      stats.ready.toDouble(),
+                    ),
+                    motion: motion,
+                    isFirstLoad: isFirstLoad,
+                    fill: ui.heroText.withValues(alpha: 0.16),
+                    foreground: Colors.white,
                   ),
-                  centerText: '${stats.deliveredToday}/${stats.dueToday}',
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _StatBlock(
+                    label: l10n.groupOverdue,
+                    count: stats.overdue.toDouble(),
+                    begin: _begin(
+                      previous?.overdue.toDouble(),
+                      stats.overdue.toDouble(),
+                    ),
+                    motion: motion,
+                    isFirstLoad: isFirstLoad,
+                    fill: ui.lateBg,
+                    foreground: ui.lateText,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  flex: 2,
+                  child: _StatBlock(
+                    label: l10n.toCollectShort,
+                    count: stats.toCollect,
+                    prefix: 'Rs ',
+                    begin: _begin(previous?.toCollect, stats.toCollect),
+                    motion: motion,
+                    isFirstLoad: isFirstLoad,
+                    fill: ui.heroText.withValues(alpha: 0.16),
+                    foreground: Colors.white,
+                    flex: true,
+                  ),
                 ),
               ],
-            ],
-          ),
-          if (!hasOrders) ...<Widget>[
-            const SizedBox(height: 12),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: ElevatedButton(
-                onPressed: onNewOrder,
-                style: ElevatedButton.styleFrom(
-                  foregroundColor: ui.heroBlue,
-                  backgroundColor: Colors.white,
-                  minimumSize: const Size(0, 36),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-                child: Text(l10n.newOrderAction),
-              ),
             ),
           ],
-          const SizedBox(height: 14),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _StatBlock(
-                  label: l10n.readyShort,
-                  value: formatWesternNumber(stats.ready),
-                  fill: ui.heroText.withValues(alpha: 0.16),
-                  foreground: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _StatBlock(
-                  label: l10n.groupOverdue,
-                  value: formatWesternNumber(stats.overdue),
-                  fill: ui.lateBg,
-                  foreground: ui.lateText,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                flex: 2,
-                child: _StatBlock(
-                  label: l10n.toCollectShort,
-                  value: 'Rs ${formatWesternNumber(stats.toCollect)}',
-                  fill: ui.heroText.withValues(alpha: 0.16),
-                  foreground: Colors.white,
-                  flex: true,
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -788,14 +911,22 @@ class _HeroCard extends StatelessWidget {
 class _StatBlock extends StatelessWidget {
   const _StatBlock({
     required this.label,
-    required this.value,
+    required this.count,
+    this.begin,
+    this.motion = false,
+    this.isFirstLoad = false,
+    this.prefix = '',
     required this.fill,
     required this.foreground,
     this.flex = false,
   });
 
   final String label;
-  final String value;
+  final double count;
+  final double? begin;
+  final bool motion;
+  final bool isFirstLoad;
+  final String prefix;
   final Color fill;
   final Color foreground;
   final bool flex;
@@ -815,8 +946,12 @@ class _StatBlock extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              value,
+            child: CountUpText(
+              value: count,
+              begin: begin,
+              enabled: motion,
+              prefix: prefix,
+              duration: Duration(milliseconds: isFirstLoad ? 800 : 500),
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -843,11 +978,15 @@ class _WeekCard extends StatelessWidget {
     required this.snapshot,
     required this.weekdayLabels,
     required this.onDayTap,
+    required this.motion,
+    required this.revision,
   });
 
   final DashboardSnapshot snapshot;
   final List<String> weekdayLabels;
   final ValueChanged<int> onDayTap;
+  final bool motion;
+  final int revision;
 
   @override
   Widget build(BuildContext context) {
@@ -884,12 +1023,14 @@ class _WeekCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           SizedBox(
-            height: 112,
+            height: 120,
             child: WeekBars(
               days: week.days,
               labels: weekdayLabels,
               todayLabel: l10n.dateToday,
               onDayTap: onDayTap,
+              enabled: motion,
+              revision: revision,
             ),
           ),
           const SizedBox(height: 6),
@@ -911,9 +1052,17 @@ class _WeekCard extends StatelessWidget {
 }
 
 class _MonthCard extends StatelessWidget {
-  const _MonthCard({required this.month});
+  const _MonthCard({
+    required this.month,
+    required this.motion,
+    required this.revision,
+    required this.previous,
+  });
 
   final MonthCollected month;
+  final bool motion;
+  final int revision;
+  final MonthCollected? previous;
 
   @override
   Widget build(BuildContext context) {
@@ -947,8 +1096,15 @@ class _MonthCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            'Rs ${formatWesternNumber(month.monthTotal)}',
+          CountUpText(
+            value: month.monthTotal,
+            begin: previous == null
+                ? 0
+                : previous!.monthTotal == month.monthTotal
+                ? month.monthTotal
+                : previous!.monthTotal,
+            enabled: motion,
+            prefix: 'Rs ',
             style: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w600,
@@ -971,6 +1127,8 @@ class _MonthCard extends StatelessWidget {
               amounts: month.buckets,
               currentBucket: month.currentBucket,
               labels: labels,
+              enabled: motion,
+              revision: revision,
             ),
           ),
         ],

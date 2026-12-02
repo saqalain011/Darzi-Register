@@ -7,6 +7,7 @@ import '../../ui/design/design_tokens.dart';
 import '../../ui/design/order_status_colors.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_spacing.dart';
+import 'dashboard_animator.dart';
 import 'dashboard_logic.dart';
 
 /// Section title with a primary-coloured See all action.
@@ -82,46 +83,48 @@ class DashboardTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    return PressableScale(
       onTap: onTap,
-      child: Row(
-        children: <Widget>[
-          SizedBox(width: 40, height: 40, child: leading),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: colors.onSurface,
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: <Widget>[
+            SizedBox(width: 40, height: 40, child: leading),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: colors.onSurface,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: colors.onSurfaceVariant,
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: colors.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          if (trailing != null) ...<Widget>[
-            const SizedBox(width: 8),
-            trailing!,
+            if (trailing != null) ...<Widget>[
+              const SizedBox(width: 8),
+              trailing!,
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -184,11 +187,11 @@ class MessagePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final OrderStatusColors ui = OrderStatusColors.of(context);
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        onTap: enabled ? onTap : null,
+    return PressableScale(
+      enabled: enabled,
+      onTap: onTap,
+      child: Material(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(999),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -240,11 +243,10 @@ class QuickActionTile extends StatelessWidget {
     final ColorScheme colors = Theme.of(context).colorScheme;
     final OrderStatusColors ui = OrderStatusColors.of(context);
     return Expanded(
-      child: Material(
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-        child: InkWell(
-          onTap: onTap,
+      child: PressableScale(
+        onTap: onTap,
+        child: Material(
+          color: colors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -287,12 +289,20 @@ class ProgressRing extends StatelessWidget {
     required this.label,
     required this.centerText,
     this.size = 76,
+    this.beginProgress,
+    this.delay = Duration.zero,
+    this.duration = const Duration(milliseconds: 500),
+    this.enabled = true,
   });
 
   final double progress;
   final String label;
   final String centerText;
   final double size;
+  final double? beginProgress;
+  final Duration delay;
+  final Duration duration;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -382,6 +392,8 @@ class WeekBars extends StatelessWidget {
     required this.todayLabel,
     required this.onDayTap,
     this.growth = 1,
+    this.enabled = true,
+    this.revision = 0,
   });
 
   final List<DayWorkload> days;
@@ -391,6 +403,8 @@ class WeekBars extends StatelessWidget {
 
   /// 0 to 1 growth factor used by the entrance animation.
   final double growth;
+  final bool enabled;
+  final int revision;
 
   @override
   Widget build(BuildContext context) {
@@ -418,6 +432,8 @@ class WeekBars extends StatelessWidget {
                 busy: ui.busy,
                 busyText: ui.busyText,
                 growth: growth,
+                enabled: enabled,
+                revision: revision,
                 onTap: () => onDayTap(day.index),
               ),
             ),
@@ -437,9 +453,13 @@ class _WeekBar extends StatelessWidget {
     required this.busy,
     required this.busyText,
     required this.growth,
+    required this.enabled,
+    required this.revision,
     required this.onTap,
   });
 
+  final bool enabled;
+  final int revision;
   final double growth;
   final DayWorkload day;
   final String label;
@@ -469,24 +489,24 @@ class _WeekBar extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(6),
         child: SizedBox(
-          height: 112,
+          height: 120,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: <Widget>[
-              Text(
-                '${day.pieces}',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: day.isBusiest
-                      ? FontWeight.w500
-                      : FontWeight.normal,
-                  color: labelColor,
-                ),
+              _BarCount(
+                text: '${day.pieces}',
+                color: labelColor,
+                bold: day.isBusiest,
+                enabled: enabled,
+                revision: revision,
               ),
               const SizedBox(height: 4),
-              Transform.scale(
-                scaleY: growth.clamp(0.0, 1.0),
-                alignment: Alignment.bottomCenter,
+              _BarGrowth(
+                target: growth.clamp(0.0, 1.0),
+                enabled: enabled,
+                revision: revision,
+                delay: const Duration(milliseconds: 300),
+                duration: const Duration(milliseconds: 600),
                 child: Container(
                   width: double.infinity,
                   height: height,
@@ -517,6 +537,93 @@ class _WeekBar extends StatelessWidget {
   }
 }
 
+/// Scales a bar from its baseline using only a transform.
+class _BarGrowth extends StatelessWidget {
+  const _BarGrowth({
+    required this.target,
+    required this.enabled,
+    required this.revision,
+    required this.delay,
+    required this.duration,
+    required this.child,
+  });
+
+  final double target;
+  final bool enabled;
+  final int revision;
+  final Duration delay;
+  final Duration duration;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) {
+      return Transform.scale(
+        scaleY: target,
+        alignment: Alignment.bottomCenter,
+        child: child,
+      );
+    }
+    final Duration total = duration + delay;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey<int>(revision),
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: total,
+      builder: (BuildContext context, double progress, Widget? child) {
+        final double raw =
+            ((progress * total.inMilliseconds) - delay.inMilliseconds) /
+            duration.inMilliseconds;
+        final double eased = Curves.easeOutCubic.transform(raw.clamp(0.0, 1.0));
+        return Transform.scale(
+          scaleY: target * eased,
+          alignment: Alignment.bottomCenter,
+          child: child,
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+/// Fades the count label above a bar after 700ms.
+class _BarCount extends StatelessWidget {
+  const _BarCount({
+    required this.text,
+    required this.color,
+    required this.bold,
+    required this.enabled,
+    required this.revision,
+  });
+
+  final String text;
+  final Color color;
+  final bool bold;
+  final bool enabled;
+  final int revision;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget label = Text(
+      text,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: bold ? FontWeight.w500 : FontWeight.normal,
+        color: color,
+      ),
+    );
+    if (!enabled) return label;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey<int>(revision),
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1000),
+      builder: (BuildContext context, double progress, Widget? child) {
+        final double raw = ((progress * 1000) - 700) / 300;
+        return Opacity(opacity: raw.clamp(0.0, 1.0), child: label);
+      },
+    );
+  }
+}
+
 /// Four monthly bars with the current bucket highlighted.
 class MonthBars extends StatelessWidget {
   const MonthBars({
@@ -525,12 +632,16 @@ class MonthBars extends StatelessWidget {
     required this.currentBucket,
     required this.labels,
     this.growth = 1,
+    this.enabled = true,
+    this.revision = 0,
   });
 
   final List<double> amounts;
   final int currentBucket;
   final List<String> labels;
   final double growth;
+  final bool enabled;
+  final int revision;
 
   @override
   Widget build(BuildContext context) {
@@ -554,9 +665,12 @@ class MonthBars extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: <Widget>[
-                      Transform.scale(
-                        scaleY: growth.clamp(0.0, 1.0),
-                        alignment: Alignment.bottomCenter,
+                      _BarGrowth(
+                        target: growth.clamp(0.0, 1.0),
+                        enabled: enabled,
+                        revision: revision + index,
+                        delay: const Duration(milliseconds: 300),
+                        duration: const Duration(milliseconds: 600),
                         child: Container(
                           width: double.infinity,
                           height: max == 0 || amounts[index] == 0
