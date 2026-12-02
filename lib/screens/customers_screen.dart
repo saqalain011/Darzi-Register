@@ -31,6 +31,7 @@ class CustomersScreen extends StatefulWidget {
 class CustomersScreenState extends State<CustomersScreen> {
   late final CustomersRepository _repository;
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   Timer? _debounce;
 
   List<Customer> _customers = <Customer>[];
@@ -51,6 +52,7 @@ class CustomersScreenState extends State<CustomersScreen> {
     CustomersRefreshNotifier.notifier.removeListener(_onDataChanged);
     _debounce?.cancel();
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -60,6 +62,12 @@ class CustomersScreenState extends State<CustomersScreen> {
 
   /// Reloads the list; the shop title listens to ShopProfileStore.notifier.
   Future<void> reload() => _loadCustomers();
+
+  /// Focuses the search field when the dashboard asks to find a customer.
+  void focusSearch() {
+    if (!mounted) return;
+    _searchFocusNode.requestFocus();
+  }
 
   Future<void> _loadCustomers() async {
     final int requestId = ++_requestId;
@@ -210,6 +218,7 @@ class CustomersScreenState extends State<CustomersScreen> {
                   height: 44,
                   child: TextField(
                     controller: _searchController,
+                    focusNode: _searchFocusNode,
                     onChanged: _onSearchChanged,
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(

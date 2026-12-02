@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../features/navigation/main_tab_controller.dart';
 import '../features/orders/overdue_count.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../ui/design/app_icons.dart';
 import '../widgets/app_bottom_bar.dart';
 import 'add_customer_screen.dart';
 import 'customers_screen.dart';
+import 'dashboard_screen.dart';
 import 'orders_screen.dart';
 import 'settings_screen.dart';
 
@@ -18,39 +20,58 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  /// Bar positions: 0 = Customers, 1 = Add, 2 = Orders, 3 = Settings.
-  /// Adding a Home tab later means inserting its destination at the start of
-  /// [_destinations] and shifting these indices by one.
-  static const int _addBarIndex = 1;
+  static const int _homeIndex = 0;
+  static const int _customersIndex = 1;
+  static const int _addIndex = 2;
+  static const int _ordersIndex = 3;
+  static const int _settingsIndex = 4;
 
-  int _selectedIndex = 0;
-
+  final MainTabController _tabs = MainTabController.instance;
   final GlobalKey<CustomersScreenState> _customersKey =
       GlobalKey<CustomersScreenState>();
   final GlobalKey<OrdersScreenState> _ordersKey =
       GlobalKey<OrdersScreenState>();
 
   List<Widget> get _pages => <Widget>[
+    const DashboardScreen(),
     CustomersScreen(key: _customersKey),
     OrdersScreen(key: _ordersKey),
     const SettingsScreen(),
   ];
 
-  int get _pageIndex {
-    switch (_selectedIndex) {
-      case 2:
-        return 1;
-      case 3:
-        return 2;
-      default:
-        return 0;
-    }
-  }
+  int get _pageIndex => switch (_tabs.selectedIndex) {
+    _customersIndex => 1,
+    _ordersIndex => 2,
+    _settingsIndex => 3,
+    _ => 0,
+  };
 
   @override
   void initState() {
     super.initState();
+    _tabs.addListener(_onTabsChanged);
     OverdueCountNotifier.refresh();
+  }
+
+  @override
+  void dispose() {
+    _tabs.removeListener(_onTabsChanged);
+    super.dispose();
+  }
+
+  void _onTabsChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (_tabs.selectedIndex == _customersIndex) {
+      _customersKey.currentState?.reload();
+      if (_tabs.consumeFocusSearch()) {
+        _customersKey.currentState?.focusSearch();
+      }
+    }
+    if (_tabs.selectedIndex == _ordersIndex) {
+      _ordersKey.currentState?.reload();
+      _ordersKey.currentState?.applyStatusFilter(_tabs.consumeStatusFilter());
+    }
   }
 
   List<AppBottomBarDestination> _destinations(
@@ -58,37 +79,40 @@ class _MainShellState extends State<MainShell> {
     int overdue,
   ) => <AppBottomBarDestination>[
     AppBottomBarDestination(
-      index: 0,
+      index: _homeIndex,
+      icon: AppIcons.home,
+      label: l10n.homeTab,
+    ),
+    AppBottomBarDestination(
+      index: _customersIndex,
       icon: AppIcons.users,
       label: l10n.customersTab,
     ),
     AppBottomBarDestination(
-      index: _addBarIndex,
+      index: _addIndex,
       icon: AppIcons.userPlus,
       label: l10n.addTab,
       isAdd: true,
     ),
     AppBottomBarDestination(
-      index: 2,
+      index: _ordersIndex,
       icon: AppIcons.order,
       label: l10n.ordersTab,
       badge: overdue,
     ),
     AppBottomBarDestination(
-      index: 3,
+      index: _settingsIndex,
       icon: AppIcons.settings,
       label: l10n.settingsTab,
     ),
   ];
 
   void _onDestinationChanged(int index) {
-    if (index == _addBarIndex) {
+    if (index == _addIndex) {
       _openAddCustomerScreen();
       return;
     }
-    setState(() => _selectedIndex = index);
-    if (index == 0) _customersKey.currentState?.reload();
-    if (index == 2) _ordersKey.currentState?.reload();
+    _tabs.selectTab(index);
   }
 
   Future<void> _openAddCustomerScreen() async {
@@ -112,7 +136,7 @@ class _MainShellState extends State<MainShell> {
         builder: (BuildContext context, int overdue, Widget? child) {
           return AppBottomBar(
             destinations: _destinations(l10n, overdue),
-            selectedIndex: _selectedIndex,
+            selectedIndex: _tabs.selectedIndex,
             onDestinationSelected: _onDestinationChanged,
             onAdd: _openAddCustomerScreen,
           );

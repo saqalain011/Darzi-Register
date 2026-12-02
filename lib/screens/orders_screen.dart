@@ -61,6 +61,12 @@ class OrdersScreenState extends State<OrdersScreen> {
   /// Refreshes the list from the database.
   Future<void> reload() => _loadOrders();
 
+  /// Applies a status filter requested by the dashboard's "See all" actions.
+  void applyStatusFilter(String? status) {
+    if (status == null || !mounted) return;
+    setState(() => _statusFilter = status);
+  }
+
   Future<void> _loadOrders() async {
     final int requestId = ++_requestId;
     final DateTime started = DateTime.now();

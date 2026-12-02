@@ -1964,6 +1964,30 @@ abstract class AppLocalizations {
   /// **'due'**
   String get dueShortLabel;
 
+  /// No description provided for @homeTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get homeTab;
+
+  /// WhatsApp message for a ready order.
+  ///
+  /// In en, this message translates to:
+  /// **'Assalam o Alaikum {name}, your {garment} order #{number} is ready for pickup. {shop}{balance}'**
+  String readyMessage(
+    String name,
+    String number,
+    String garment,
+    String shop,
+    String balance,
+  );
+
+  /// WhatsApp payment reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Assalam o Alaikum {name}, the remaining amount for your order is {amount}. {shop}'**
+  String remindMessage(String name, String amount, String shop);
+
   /// Customer number line in detail and slip.
   ///
   /// In en, this message translates to:

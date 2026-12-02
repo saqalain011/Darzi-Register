@@ -355,6 +355,27 @@
   "addCustomerButton": "گاہک شامل کریں",
   "clearSearch": "تلاش صاف کریں",
   "dueShortLabel": "بقایا",
+  "homeTab": "ہوم",
+  "readyMessage": "السلام علیکم {name}، آپ کا {garment} آرڈر نمبر {number} تیار ہے۔ {shop}{balance}",
+  "@readyMessage": {
+    "description": "WhatsApp message for a ready order.",
+    "placeholders": {
+      "name": {"type": "String"},
+      "number": {"type": "String"},
+      "garment": {"type": "String"},
+      "shop": {"type": "String"},
+      "balance": {"type": "String"}
+    }
+  },
+  "remindMessage": "السلام علیکم {name}، آپ کے آرڈر کی بقایہ رقم {amount} ہے۔ {shop}",
+  "@remindMessage": {
+    "description": "WhatsApp payment reminder.",
+    "placeholders": {
+      "name": {"type": "String"},
+      "amount": {"type": "String"},
+      "shop": {"type": "String"}
+    }
+  },
   "customerNoPrefix": "گاہک نمبر {number}",
   "@customerNoPrefix": {
     "description": "Customer number line in detail and slip.",

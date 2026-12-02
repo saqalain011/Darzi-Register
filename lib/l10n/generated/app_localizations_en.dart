@@ -974,6 +974,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dueShortLabel => 'due';
 
   @override
+  String get homeTab => 'Home';
+
+  @override
+  String readyMessage(
+    String name,
+    String number,
+    String garment,
+    String shop,
+    String balance,
+  ) {
+    return 'Assalam o Alaikum $name, your $garment order #$number is ready for pickup. $shop$balance';
+  }
+
+  @override
+  String remindMessage(String name, String amount, String shop) {
+    return 'Assalam o Alaikum $name, the remaining amount for your order is $amount. $shop';
+  }
+
+  @override
   String customerNoPrefix(String number) {
     return 'Customer no. $number';
   }

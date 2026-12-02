@@ -83,9 +83,18 @@ class DatabaseHelper {
           await _migrateCustomerNumbers(db);
         }
         if (oldVersion < 5) {
-          await db.execute(
-            'ALTER TABLE $_ordersTable ADD COLUMN status_changed_at TEXT',
+          final List<Map<String, Object?>> columns = await db.rawQuery(
+            'PRAGMA table_info($_ordersTable)',
           );
+          final bool hasStatusChangedAt = columns.any(
+            (Map<String, Object?> column) =>
+                column['name'] == 'status_changed_at',
+          );
+          if (!hasStatusChangedAt) {
+            await db.execute(
+              'ALTER TABLE $_ordersTable ADD COLUMN status_changed_at TEXT',
+            );
+          }
           await db.execute(
             'UPDATE $_ordersTable '
             'SET status_changed_at = created_at '

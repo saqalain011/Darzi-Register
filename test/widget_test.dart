@@ -1,3 +1,4 @@
+import 'package:darzi_register/features/navigation/main_tab_controller.dart';
 import 'package:darzi_register/main.dart';
 import 'package:darzi_register/ui/design/app_icons.dart';
 import 'package:darzi_register/widgets/app_bottom_bar.dart';
@@ -5,11 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('starts on the Customers tab', (WidgetTester tester) async {
+  testWidgets('starts on the Home tab', (WidgetTester tester) async {
+    MainTabController.instance.selectTab(0);
+    addTearDown(() => MainTabController.instance.selectTab(0));
     await tester.pumpWidget(const DarziRegisterApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Customers'), findsOneWidget);
+    expect(MainTabController.instance.selectedIndex, 0);
+    expect(find.text('Home'), findsNWidgets(2));
   });
 
   testWidgets('bottom bar reserves the system navigation inset', (

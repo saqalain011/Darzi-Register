@@ -12,6 +12,7 @@ import '../models/order.dart';
 import '../services/shop_profile.dart';
 import '../utils/formatters.dart';
 import '../utils/input_formatters.dart';
+import '../utils/whatsapp.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/app_spacing.dart';
@@ -176,11 +177,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   void _message() {
     final String? phone = _customer.phone;
     if (phone == null || phone.isEmpty) return;
-    final String digits = phoneDigits(phone);
-    final String normalized = digits.startsWith('03')
-        ? '92${digits.substring(1)}'
-        : digits;
-    _launch(Uri.parse('https://wa.me/$normalized'));
+    openWhatsApp(context, phone, '');
   }
 
   Future<void> _share() async {

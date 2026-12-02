@@ -969,6 +969,25 @@ class AppLocalizationsUr extends AppLocalizations {
   String get dueShortLabel => 'بقایا';
 
   @override
+  String get homeTab => 'ہوم';
+
+  @override
+  String readyMessage(
+    String name,
+    String number,
+    String garment,
+    String shop,
+    String balance,
+  ) {
+    return 'السلام علیکم $name، آپ کا $garment آرڈر نمبر $number تیار ہے۔ $shop$balance';
+  }
+
+  @override
+  String remindMessage(String name, String amount, String shop) {
+    return 'السلام علیکم $name، آپ کے آرڈر کی بقایہ رقم $amount ہے۔ $shop';
+  }
+
+  @override
   String customerNoPrefix(String number) {
     return 'گاہک نمبر $number';
   }

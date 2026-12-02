@@ -669,6 +669,27 @@
   "addCustomerButton": "Add customer",
   "clearSearch": "Clear search",
   "dueShortLabel": "due",
+  "homeTab": "Home",
+  "readyMessage": "Assalam o Alaikum {name}, your {garment} order #{number} is ready for pickup. {shop}{balance}",
+  "@readyMessage": {
+    "description": "WhatsApp message for a ready order.",
+    "placeholders": {
+      "name": {"type": "String"},
+      "number": {"type": "String"},
+      "garment": {"type": "String"},
+      "shop": {"type": "String"},
+      "balance": {"type": "String"}
+    }
+  },
+  "remindMessage": "Assalam o Alaikum {name}, the remaining amount for your order is {amount}. {shop}",
+  "@remindMessage": {
+    "description": "WhatsApp payment reminder.",
+    "placeholders": {
+      "name": {"type": "String"},
+      "amount": {"type": "String"},
+      "shop": {"type": "String"}
+    }
+  },
   "customerNoPrefix": "Customer no. {number}",
   "@customerNoPrefix": {
     "description": "Customer number line in detail and slip.",
