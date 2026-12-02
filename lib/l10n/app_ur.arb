@@ -467,6 +467,7 @@
     }
   },
   "nothingToCollect": "کچھ وصول نہیں",
+  "noPendingBalance": "کوئی باقی رقم نہیں",
   "customerNoPrefix": "گاہک نمبر {number}",
   "@customerNoPrefix": {
     "description": "Customer number line in detail and slip.",

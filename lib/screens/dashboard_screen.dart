@@ -199,7 +199,10 @@ class DashboardScreenState extends State<DashboardScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => ReceivePaymentSheet(orders: snapshot.rows.orders),
+      builder: (_) => ReceivePaymentSheet(
+        orders: snapshot.rows.orders,
+        customers: snapshot.rows.customers,
+      ),
     );
     if (saved == true) {
       await _load();

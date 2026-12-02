@@ -1103,6 +1103,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get nothingToCollect => 'کچھ وصول نہیں';
 
   @override
+  String get noPendingBalance => 'کوئی باقی رقم نہیں';
+
+  @override
   String customerNoPrefix(String number) {
     return 'گاہک نمبر $number';
   }

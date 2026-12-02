@@ -781,6 +781,7 @@
     }
   },
   "nothingToCollect": "Nothing to collect",
+  "noPendingBalance": "No pending balance",
   "customerNoPrefix": "Customer no. {number}",
   "@customerNoPrefix": {
     "description": "Customer number line in detail and slip.",

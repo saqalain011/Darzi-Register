@@ -2180,6 +2180,12 @@ abstract class AppLocalizations {
   /// **'Nothing to collect'**
   String get nothingToCollect;
 
+  /// No description provided for @noPendingBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending balance'**
+  String get noPendingBalance;
+
   /// Customer number line in detail and slip.
   ///
   /// In en, this message translates to:

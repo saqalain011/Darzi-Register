@@ -1107,6 +1107,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nothingToCollect => 'Nothing to collect';
 
   @override
+  String get noPendingBalance => 'No pending balance';
+
+  @override
   String customerNoPrefix(String number) {
     return 'Customer no. $number';
   }
