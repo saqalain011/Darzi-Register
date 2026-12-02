@@ -690,6 +690,97 @@
       "shop": {"type": "String"}
     }
   },
+  "dashboardToday": "Today",
+  "deliveriesDue": "deliveries due",
+  "deliveredToGo": "{delivered} delivered · {toGo} to go",
+  "@deliveredToGo": {
+    "description": "Hero sub-line with delivered and remaining counts.",
+    "placeholders": {
+      "delivered": {"type": "int"},
+      "toGo": {"type": "int"}
+    }
+  },
+  "readyShort": "Ready",
+  "toCollectShort": "To collect",
+  "nothingDueToday": "Nothing due today",
+  "ordersInProgress": "{count} orders in progress",
+  "@ordersInProgress": {
+    "description": "Shown in the hero when nothing is due today.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "addFirstOrderLine": "Add your first order to see your day here",
+  "newOrderAction": "New order",
+  "progressRingLabel": "{done} of {total} delivered today",
+  "@progressRingLabel": {
+    "description": "Accessibility label for the hero progress ring.",
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "next7Days": "Next 7 days",
+  "piecesCount": "{count} pieces",
+  "@piecesCount": {
+    "description": "Total pieces bar label.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "busiestDay": "Busiest day: {day}, {pieces} pieces",
+  "@busiestDay": {
+    "description": "Caption under the weekly bars.",
+    "placeholders": {
+      "day": {"type": "String"},
+      "pieces": {"type": "int"}
+    }
+  },
+  "noPiecesDue": "No pieces due in the next 7 days",
+  "dayOrdersTitle": "Orders for {day}",
+  "@dayOrdersTitle": {
+    "description": "Bottom sheet title for one week day.",
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "noOrdersThisDay": "No orders due on this day.",
+  "receivePaymentAction": "Receive payment",
+  "findCustomerAction": "Find customer",
+  "readyForPickup": "Ready for pickup",
+  "dueSoon": "Due soon",
+  "moneyToCollect": "Money to collect",
+  "seeAll": "See all",
+  "notifyButton": "Notify",
+  "remindButton": "Remind",
+  "readySince": "{quantity} × {garment} · since {when}",
+  "@readySince": {
+    "description": "Ready row subtitle.",
+    "placeholders": {
+      "quantity": {"type": "int"},
+      "garment": {"type": "String"},
+      "when": {"type": "String"}
+    }
+  },
+  "sinceToday": "today",
+  "sinceYesterday": "yesterday",
+  "sinceDays": "{count} days",
+  "@sinceDays": {
+    "description": "Relative day count for a ready order.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "thisMonth": "This month",
+  "collectedLabel": "Collected",
+  "todayCollected": "Today: Rs {amount}",
+  "@todayCollected": {
+    "description": "Today's collected amount in the month card.",
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "nothingToCollect": "Nothing to collect",
   "customerNoPrefix": "Customer no. {number}",
   "@customerNoPrefix": {
     "description": "Customer number line in detail and slip.",

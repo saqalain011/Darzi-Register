@@ -13,7 +13,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(MainTabController.instance.selectedIndex, 0);
-    expect(find.text('Home'), findsNWidgets(2));
+    expect(find.text('Home'), findsOneWidget);
   });
 
   testWidgets('bottom bar reserves the system navigation inset', (

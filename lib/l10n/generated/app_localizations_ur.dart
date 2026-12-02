@@ -988,6 +988,121 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
+  String get dashboardToday => 'آج';
+
+  @override
+  String get deliveriesDue => 'ڈیلیوریاں باقی';
+
+  @override
+  String deliveredToGo(int delivered, int toGo) {
+    return '$delivered ڈیلیور · $toGo باقی';
+  }
+
+  @override
+  String get readyShort => 'تیار';
+
+  @override
+  String get toCollectShort => 'وصول کرنا';
+
+  @override
+  String get nothingDueToday => 'آج کچھ نہیں';
+
+  @override
+  String ordersInProgress(int count) {
+    return '$count آرڈر جاری ہیں';
+  }
+
+  @override
+  String get addFirstOrderLine =>
+      'اپنا پہلا آرڈر شامل کریں تاکہ آج کا دن یہاں دکھ سکے';
+
+  @override
+  String get newOrderAction => 'نیا آرڈر';
+
+  @override
+  String progressRingLabel(int done, int total) {
+    return 'آج $total میں سے $done ڈیلیور';
+  }
+
+  @override
+  String get next7Days => 'اگلے 7 دن';
+
+  @override
+  String piecesCount(int count) {
+    return '$count ٹکڑے';
+  }
+
+  @override
+  String busiestDay(String day, int pieces) {
+    return 'سب سے مصروف دن: $day، $pieces ٹکڑے';
+  }
+
+  @override
+  String get noPiecesDue => 'اگلے 7 دن میں کوئی ٹکڑہ نہیں';
+
+  @override
+  String dayOrdersTitle(String day) {
+    return '$day کے آرڈر';
+  }
+
+  @override
+  String get noOrdersThisDay => 'اس دن کوئی آرڈر نہیں۔';
+
+  @override
+  String get receivePaymentAction => 'رقم وصول کریں';
+
+  @override
+  String get findCustomerAction => 'گاہک تلاش کریں';
+
+  @override
+  String get readyForPickup => 'پک اپ کے لیے تیار';
+
+  @override
+  String get dueSoon => 'قریب کی ڈیلیوری';
+
+  @override
+  String get moneyToCollect => 'وصولی رقم';
+
+  @override
+  String get seeAll => 'سب دیکھیں';
+
+  @override
+  String get notifyButton => 'مطلع کریں';
+
+  @override
+  String get remindButton => 'یاد دہانی';
+
+  @override
+  String readySince(int quantity, String garment, String when) {
+    return '$quantity × $garment · $when سے';
+  }
+
+  @override
+  String get sinceToday => 'آج';
+
+  @override
+  String get sinceYesterday => 'کل';
+
+  @override
+  String sinceDays(int count) {
+    return '$count دن';
+  }
+
+  @override
+  String get thisMonth => 'اس مہینے';
+
+  @override
+  String get collectedLabel => 'وصول کی گئی';
+
+  @override
+  String todayCollected(String amount) {
+    return 'آج: Rs $amount';
+  }
+
+  @override
+  String get nothingToCollect => 'کچھ وصول نہیں';
+
+  @override
   String customerNoPrefix(String number) {
     return 'گاہک نمبر $number';
   }

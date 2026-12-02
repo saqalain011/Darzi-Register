@@ -376,6 +376,97 @@
       "shop": {"type": "String"}
     }
   },
+  "dashboardToday": "آج",
+  "deliveriesDue": "ڈیلیوریاں باقی",
+  "deliveredToGo": "{delivered} ڈیلیور · {toGo} باقی",
+  "@deliveredToGo": {
+    "description": "Hero sub-line with delivered and remaining counts.",
+    "placeholders": {
+      "delivered": {"type": "int"},
+      "toGo": {"type": "int"}
+    }
+  },
+  "readyShort": "تیار",
+  "toCollectShort": "وصول کرنا",
+  "nothingDueToday": "آج کچھ نہیں",
+  "ordersInProgress": "{count} آرڈر جاری ہیں",
+  "@ordersInProgress": {
+    "description": "Shown in the hero when nothing is due today.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "addFirstOrderLine": "اپنا پہلا آرڈر شامل کریں تاکہ آج کا دن یہاں دکھ سکے",
+  "newOrderAction": "نیا آرڈر",
+  "progressRingLabel": "آج {total} میں سے {done} ڈیلیور",
+  "@progressRingLabel": {
+    "description": "Accessibility label for the hero progress ring.",
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "next7Days": "اگلے 7 دن",
+  "piecesCount": "{count} ٹکڑے",
+  "@piecesCount": {
+    "description": "Total pieces bar label.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "busiestDay": "سب سے مصروف دن: {day}، {pieces} ٹکڑے",
+  "@busiestDay": {
+    "description": "Caption under the weekly bars.",
+    "placeholders": {
+      "day": {"type": "String"},
+      "pieces": {"type": "int"}
+    }
+  },
+  "noPiecesDue": "اگلے 7 دن میں کوئی ٹکڑہ نہیں",
+  "dayOrdersTitle": "{day} کے آرڈر",
+  "@dayOrdersTitle": {
+    "description": "Bottom sheet title for one week day.",
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "noOrdersThisDay": "اس دن کوئی آرڈر نہیں۔",
+  "receivePaymentAction": "رقم وصول کریں",
+  "findCustomerAction": "گاہک تلاش کریں",
+  "readyForPickup": "پک اپ کے لیے تیار",
+  "dueSoon": "قریب کی ڈیلیوری",
+  "moneyToCollect": "وصولی رقم",
+  "seeAll": "سب دیکھیں",
+  "notifyButton": "مطلع کریں",
+  "remindButton": "یاد دہانی",
+  "readySince": "{quantity} × {garment} · {when} سے",
+  "@readySince": {
+    "description": "Ready row subtitle.",
+    "placeholders": {
+      "quantity": {"type": "int"},
+      "garment": {"type": "String"},
+      "when": {"type": "String"}
+    }
+  },
+  "sinceToday": "آج",
+  "sinceYesterday": "کل",
+  "sinceDays": "{count} دن",
+  "@sinceDays": {
+    "description": "Relative day count for a ready order.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "thisMonth": "اس مہینے",
+  "collectedLabel": "وصول کی گئی",
+  "todayCollected": "آج: Rs {amount}",
+  "@todayCollected": {
+    "description": "Today's collected amount in the month card.",
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
+  "nothingToCollect": "کچھ وصول نہیں",
   "customerNoPrefix": "گاہک نمبر {number}",
   "@customerNoPrefix": {
     "description": "Customer number line in detail and slip.",

@@ -1988,6 +1988,198 @@ abstract class AppLocalizations {
   /// **'Assalam o Alaikum {name}, the remaining amount for your order is {amount}. {shop}'**
   String remindMessage(String name, String amount, String shop);
 
+  /// No description provided for @dashboardToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dashboardToday;
+
+  /// No description provided for @deliveriesDue.
+  ///
+  /// In en, this message translates to:
+  /// **'deliveries due'**
+  String get deliveriesDue;
+
+  /// Hero sub-line with delivered and remaining counts.
+  ///
+  /// In en, this message translates to:
+  /// **'{delivered} delivered · {toGo} to go'**
+  String deliveredToGo(int delivered, int toGo);
+
+  /// No description provided for @readyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get readyShort;
+
+  /// No description provided for @toCollectShort.
+  ///
+  /// In en, this message translates to:
+  /// **'To collect'**
+  String get toCollectShort;
+
+  /// No description provided for @nothingDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing due today'**
+  String get nothingDueToday;
+
+  /// Shown in the hero when nothing is due today.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} orders in progress'**
+  String ordersInProgress(int count);
+
+  /// No description provided for @addFirstOrderLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first order to see your day here'**
+  String get addFirstOrderLine;
+
+  /// No description provided for @newOrderAction.
+  ///
+  /// In en, this message translates to:
+  /// **'New order'**
+  String get newOrderAction;
+
+  /// Accessibility label for the hero progress ring.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} delivered today'**
+  String progressRingLabel(int done, int total);
+
+  /// No description provided for @next7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 7 days'**
+  String get next7Days;
+
+  /// Total pieces bar label.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pieces'**
+  String piecesCount(int count);
+
+  /// Caption under the weekly bars.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest day: {day}, {pieces} pieces'**
+  String busiestDay(String day, int pieces);
+
+  /// No description provided for @noPiecesDue.
+  ///
+  /// In en, this message translates to:
+  /// **'No pieces due in the next 7 days'**
+  String get noPiecesDue;
+
+  /// Bottom sheet title for one week day.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders for {day}'**
+  String dayOrdersTitle(String day);
+
+  /// No description provided for @noOrdersThisDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders due on this day.'**
+  String get noOrdersThisDay;
+
+  /// No description provided for @receivePaymentAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive payment'**
+  String get receivePaymentAction;
+
+  /// No description provided for @findCustomerAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Find customer'**
+  String get findCustomerAction;
+
+  /// No description provided for @readyForPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for pickup'**
+  String get readyForPickup;
+
+  /// No description provided for @dueSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Due soon'**
+  String get dueSoon;
+
+  /// No description provided for @moneyToCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Money to collect'**
+  String get moneyToCollect;
+
+  /// No description provided for @seeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAll;
+
+  /// No description provided for @notifyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify'**
+  String get notifyButton;
+
+  /// No description provided for @remindButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind'**
+  String get remindButton;
+
+  /// Ready row subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} × {garment} · since {when}'**
+  String readySince(int quantity, String garment, String when);
+
+  /// No description provided for @sinceToday.
+  ///
+  /// In en, this message translates to:
+  /// **'today'**
+  String get sinceToday;
+
+  /// No description provided for @sinceYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'yesterday'**
+  String get sinceYesterday;
+
+  /// Relative day count for a ready order.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days'**
+  String sinceDays(int count);
+
+  /// No description provided for @thisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get thisMonth;
+
+  /// No description provided for @collectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected'**
+  String get collectedLabel;
+
+  /// Today's collected amount in the month card.
+  ///
+  /// In en, this message translates to:
+  /// **'Today: Rs {amount}'**
+  String todayCollected(String amount);
+
+  /// No description provided for @nothingToCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to collect'**
+  String get nothingToCollect;
+
   /// Customer number line in detail and slip.
   ///
   /// In en, this message translates to:

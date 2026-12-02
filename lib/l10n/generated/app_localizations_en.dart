@@ -993,6 +993,120 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get dashboardToday => 'Today';
+
+  @override
+  String get deliveriesDue => 'deliveries due';
+
+  @override
+  String deliveredToGo(int delivered, int toGo) {
+    return '$delivered delivered · $toGo to go';
+  }
+
+  @override
+  String get readyShort => 'Ready';
+
+  @override
+  String get toCollectShort => 'To collect';
+
+  @override
+  String get nothingDueToday => 'Nothing due today';
+
+  @override
+  String ordersInProgress(int count) {
+    return '$count orders in progress';
+  }
+
+  @override
+  String get addFirstOrderLine => 'Add your first order to see your day here';
+
+  @override
+  String get newOrderAction => 'New order';
+
+  @override
+  String progressRingLabel(int done, int total) {
+    return '$done of $total delivered today';
+  }
+
+  @override
+  String get next7Days => 'Next 7 days';
+
+  @override
+  String piecesCount(int count) {
+    return '$count pieces';
+  }
+
+  @override
+  String busiestDay(String day, int pieces) {
+    return 'Busiest day: $day, $pieces pieces';
+  }
+
+  @override
+  String get noPiecesDue => 'No pieces due in the next 7 days';
+
+  @override
+  String dayOrdersTitle(String day) {
+    return 'Orders for $day';
+  }
+
+  @override
+  String get noOrdersThisDay => 'No orders due on this day.';
+
+  @override
+  String get receivePaymentAction => 'Receive payment';
+
+  @override
+  String get findCustomerAction => 'Find customer';
+
+  @override
+  String get readyForPickup => 'Ready for pickup';
+
+  @override
+  String get dueSoon => 'Due soon';
+
+  @override
+  String get moneyToCollect => 'Money to collect';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String get notifyButton => 'Notify';
+
+  @override
+  String get remindButton => 'Remind';
+
+  @override
+  String readySince(int quantity, String garment, String when) {
+    return '$quantity × $garment · since $when';
+  }
+
+  @override
+  String get sinceToday => 'today';
+
+  @override
+  String get sinceYesterday => 'yesterday';
+
+  @override
+  String sinceDays(int count) {
+    return '$count days';
+  }
+
+  @override
+  String get thisMonth => 'This month';
+
+  @override
+  String get collectedLabel => 'Collected';
+
+  @override
+  String todayCollected(String amount) {
+    return 'Today: Rs $amount';
+  }
+
+  @override
+  String get nothingToCollect => 'Nothing to collect';
+
+  @override
   String customerNoPrefix(String number) {
     return 'Customer no. $number';
   }
