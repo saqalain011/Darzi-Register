@@ -1070,21 +1070,21 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
       child: Form(
         child: _stepContent(
           <Widget>[
-            const SizedBox(height: 16),
+            SizedBox(height: AppSpacing.fieldGap),
             _buildMeasurementDateField(l10n),
-            const SizedBox(height: 16),
+            SizedBox(height: AppSpacing.fieldGap),
             _buildMeasurementCard(
               l10n.garmentQameez,
               Icons.straighten_outlined,
               <Widget>[..._buildQameezRows(), ..._buildCollarCuffRows()],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: AppSpacing.sectionGap),
             _buildMeasurementCard(
               l10n.garmentShalwar,
               Icons.straighten_outlined,
               _buildShalwarRows(),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: AppSpacing.sectionGap),
             _buildMeasurementCard(
               l10n.featuresSection,
               Icons.checklist_outlined,
@@ -1121,25 +1121,28 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
     return AppCard(
       verticalMargin: 0,
       horizontalMargin: 0,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.cardInnerPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             children: <Widget>[
               Icon(icon, size: 20, color: colors.primary),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.columnGap),
               Expanded(
                 child: Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: MeasurementSpacing.cardTitleGap),
+          const SizedBox(height: AppSpacing.cardTitleGap),
           ...rows,
         ],
       ),
@@ -1223,7 +1226,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           for (int index = 0; index < fields.length; index++) ...<Widget>[
-            if (index > 0) const SizedBox(width: 10),
+            if (index > 0) const SizedBox(width: AppSpacing.columnGap),
             Expanded(child: _fieldSlot(fields[index], section)),
           ],
         ],

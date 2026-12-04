@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../ui/design/design_tokens.dart';
 import '../utils/formatters.dart';
 import 'app_spacing.dart';
 import 'fraction_chips.dart';
@@ -366,7 +367,7 @@ class _MeasurementInputBodyState extends State<_MeasurementInputBody> {
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 180),
+          duration: DesignTokens.motion,
           curve: Curves.easeOut,
           child: focused
               ? Padding(

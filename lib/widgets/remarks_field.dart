@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../ui/design/design_tokens.dart';
 import '../utils/formatters.dart';
 import 'fraction_chips.dart';
 import 'measurement_spacing.dart';
@@ -56,7 +57,20 @@ class _RemarksFieldState extends State<RemarksField> {
     super.dispose();
   }
 
-  void _onFocusChanged() => setState(() {});
+  void _onFocusChanged() {
+    setState(() {});
+    if (!_focusNode.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final BuildContext? context = _focusNode.context;
+      if (context == null || !context.mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        duration: DesignTokens.motion,
+        curve: Curves.easeOut,
+        alignment: 0.35,
+      );
+    });
+  }
 
   void _insertFraction(double fraction) {
     final String fractionText = _fractionLabel(fraction);
@@ -118,7 +132,7 @@ class _RemarksFieldState extends State<RemarksField> {
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 180),
+          duration: DesignTokens.motion,
           curve: Curves.easeOut,
           child: focused
               ? Padding(

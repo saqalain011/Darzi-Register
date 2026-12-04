@@ -35,6 +35,9 @@ class AppSpacing {
   /// Inner padding of a form section card.
   static const double cardInnerPadding = 12;
 
+  /// Gap between a section title and its first field row.
+  static const double cardTitleGap = 8;
+
   /// Gap between two form section cards.
   static const double sectionGap = 16;
 
