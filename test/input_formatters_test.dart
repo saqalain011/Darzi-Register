@@ -113,5 +113,32 @@ void main() {
       expect(value.text, '0350-0123');
       expect(value.selection.baseOffset, 3);
     });
+
+    test('wrong first and second digits are ignored key by key', () {
+      expect(_apply(formatter, '', '9').text, '');
+      expect(_apply(formatter, '0', '01').text, '0');
+      expect(_apply(formatter, '03', '034').text, '034');
+    });
+
+    test('pasted international and local numbers are normalised', () {
+      expect(
+        _apply(formatter, '', '+92 300 1234567').text,
+        '0300-1234567',
+      );
+      expect(
+        _apply(formatter, '', '0300-1234567').text,
+        '0300-1234567',
+      );
+      expect(_apply(formatter, '', '0300-123456789').text, '0300-1234567');
+    });
+
+    test('format never exceeds 12 characters including the dash', () {
+      String text = '';
+      for (final String digit in '0300123456789'.split('')) {
+        text = _apply(formatter, text, '$text$digit').text;
+      }
+      expect(text.length, 12);
+      expect(text, '0300-1234567');
+    });
   });
 }

@@ -748,6 +748,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speechFailed => 'Voice input is not available';
 
   @override
+  String get speechPermissionDenied =>
+      'Microphone permission was denied. Enable it in your phone settings.';
+
+  @override
+  String get speechUnavailable => 'Voice input is not available on this device';
+
+  @override
   String get measurementSlipTitle => 'Measurement slip';
 
   @override

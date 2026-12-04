@@ -53,17 +53,25 @@ class AddCustomerScreen extends StatefulWidget {
   State<AddCustomerScreen> createState() => _AddCustomerScreenState();
 }
 
-class _AddCustomerScreenState extends State<AddCustomerScreen> {
+class _AddCustomerScreenState extends State<AddCustomerScreen>
+    with TickerProviderStateMixin {
   final DatabaseHelper _database = DatabaseHelper.instance;
   final GlobalKey<FormState> _customerFormKey = GlobalKey<FormState>();
   final GlobalKey<OrderFormState> _orderFormKey = GlobalKey<OrderFormState>();
   final stt.SpeechToText _speech = stt.SpeechToText();
+  late final AnimationController _pulseController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 600),
+  );
   late final FocusNode _nameFocusNode;
   late final FocusNode _phoneFocusNode;
   late final FocusNode _customerNumberFocusNode;
   late final FocusNode _addressFocusNode;
   late final FocusNode _notesFocusNode;
   bool _isListening = false;
+
+  /// 0 = name field, 1 = notes field.
+  int _voiceTarget = 0;
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
@@ -208,6 +216,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     _customerNumberFocusNode.dispose();
     _addressFocusNode.dispose();
     _notesFocusNode.dispose();
+    _pulseController.dispose();
     _speech.cancel();
     for (final TextEditingController controller in _textControllers.values) {
       controller.dispose();
@@ -373,50 +382,113 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     setState(() => _step = _step + 1);
   }
 
-  Future<void> _startVoiceInput() async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    if (_isListening) {
-      await _speech.stop();
-      if (mounted) setState(() => _isListening = false);
-      return;
-    }
-
-    final bool available = await _speech.initialize(
-      onError: (SpeechRecognitionError error) {
-        if (mounted) {
-          setState(() => _isListening = false);
-          AppSnackbar.error(context, l10n.speechFailed);
-        }
-      },
-      onStatus: (String status) {
-        if ((status == 'done' || status == 'notListening') && mounted) {
-          setState(() => _isListening = false);
-        }
-      },
+  Widget _voiceIcon({required bool listening, required Color color}) {
+    final Widget icon = Icon(
+      listening ? Icons.mic : Icons.mic_none,
+      color: listening ? color : null,
     );
-    if (!available || !mounted) {
-      if (mounted) AppSnackbar.error(context, l10n.speechFailed);
-      return;
-    }
-
-    setState(() => _isListening = true);
-    await _speech.listen(
-      listenOptions: stt.SpeechListenOptions(
-        localeId: Localizations.localeOf(context).toLanguageTag(),
+    if (!listening) return icon;
+    return ScaleTransition(
+      scale: Tween<double>(begin: 0.88, end: 1.12).animate(
+        CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
       ),
-      onResult: (SpeechRecognitionResult result) {
-        if (!result.finalResult || !mounted) return;
-        setState(() {
-          final String spoken = cleanName(result.recognizedWords);
-          final String current = _nameController.text;
-          final String separator = current.isNotEmpty && !current.endsWith(' ')
-              ? ' '
-              : '';
-          _nameController.text = cleanName('$current$separator$spoken');
-          _isListening = false;
-        });
-      },
+      child: icon,
     );
+  }
+
+  void _setListening(bool listening) {
+    if (!mounted) return;
+    setState(() => _isListening = listening);
+    if (listening) {
+      if (!_pulseController.isAnimating) _pulseController.repeat(reverse: true);
+    } else {
+      _pulseController.stop();
+    }
+  }
+
+  String _speechErrorMessage(
+    SpeechRecognitionError error,
+    AppLocalizations l10n,
+  ) {
+    final String kind = error.errorMsg.toLowerCase();
+    if (kind.contains('not_available') || kind.contains('unavailable')) {
+      return l10n.speechUnavailable;
+    }
+    if (kind.contains('permission') || kind.contains('sound')) {
+      return l10n.speechPermissionDenied;
+    }
+    return l10n.speechFailed;
+  }
+
+  Future<void> _startVoiceInput(int target) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final String localeId = Localizations.localeOf(context).toLanguageTag();
+
+    if (_isListening) {
+      try {
+        await _speech.stop();
+      } catch (error) {
+        debugPrint('Voice input stop failed: $error');
+      }
+      _setListening(false);
+      return;
+    }
+
+    try {
+      final bool available = await _speech.initialize(
+        onError: (SpeechRecognitionError error) {
+          _setListening(false);
+          if (mounted) {
+            AppSnackbar.error(context, _speechErrorMessage(error, l10n));
+          }
+        },
+        onStatus: (String status) {
+          if (status == 'done' || status == 'notListening') {
+            _setListening(false);
+          }
+        },
+      );
+      if (!mounted) return;
+      if (!available) {
+        AppSnackbar.error(context, l10n.speechUnavailable);
+        return;
+      }
+      final bool permitted = await _speech.hasPermission;
+      if (!mounted) return;
+      if (!permitted) {
+        AppSnackbar.error(context, l10n.speechPermissionDenied);
+        return;
+      }
+
+      _voiceTarget = target;
+      _setListening(true);
+      await _speech.listen(
+        listenOptions: stt.SpeechListenOptions(localeId: localeId),
+        onResult: (SpeechRecognitionResult result) {
+          if (!result.finalResult || !mounted) return;
+          setState(() {
+            final String spoken = _voiceTarget == 0
+                ? cleanName(result.recognizedWords)
+                : result.recognizedWords.trim();
+            final TextEditingController targetController = _voiceTarget == 0
+                ? _nameController
+                : _notesController;
+            final String current = targetController.text;
+            final String separator =
+                current.isNotEmpty && !current.endsWith(' ') ? ' ' : '';
+            targetController.text = _voiceTarget == 0
+                ? cleanName('$current$separator$spoken')
+                : '$current$separator$spoken';
+            _isListening = false;
+          });
+          _pulseController.stop();
+        },
+      );
+    } catch (error) {
+      debugPrint('Voice input failed: $error');
+      _setListening(false);
+      if (mounted) AppSnackbar.error(context, l10n.speechFailed);
+    }
   }
 
   /// The step-1 Form is unmounted while step 2 is visible, so its FormState
@@ -819,11 +891,13 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
               labelText: l10n.customerNameHint,
               prefixIcon: const Icon(Icons.person_outline),
               suffixIcon: IconButton(
-                tooltip: _isListening ? l10n.listening : l10n.microphoneButton,
-                onPressed: _startVoiceInput,
-                icon: Icon(
-                  _isListening ? Icons.mic : Icons.mic_none,
-                  color: _isListening ? colors.primary : null,
+                tooltip: _isListening && _voiceTarget == 0
+                    ? l10n.listening
+                    : l10n.microphoneButton,
+                onPressed: () => _startVoiceInput(0),
+                icon: _voiceIcon(
+                  listening: _isListening && _voiceTarget == 0,
+                  color: colors.primary,
                 ),
               ),
             ),
@@ -955,6 +1029,8 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                       label: l10n.notesLabel,
                       controller: _notesController,
                       focusNode: _notesFocusNode,
+                      onVoiceInput: () => _startVoiceInput(1),
+                      isListening: _isListening && _voiceTarget == 1,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) =>
                           FocusManager.instance.primaryFocus?.unfocus(),

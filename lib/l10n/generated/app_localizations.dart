@@ -1538,6 +1538,18 @@ abstract class AppLocalizations {
   /// **'Voice input is not available'**
   String get speechFailed;
 
+  /// No description provided for @speechPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone permission was denied. Enable it in your phone settings.'**
+  String get speechPermissionDenied;
+
+  /// No description provided for @speechUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input is not available on this device'**
+  String get speechUnavailable;
+
   /// No description provided for @measurementSlipTitle.
   ///
   /// In en, this message translates to:

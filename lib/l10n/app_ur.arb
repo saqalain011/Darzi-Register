@@ -264,6 +264,8 @@
   "microphoneButton": "آواز سے درج کریں",
   "listening": "سن رہا ہے…",
   "speechFailed": "آواز سے درج کرنا دستیاب نہیں",
+  "speechPermissionDenied": "مائیکروفون کی اجازت نہیں ملی۔ براہِ کرم فون کی ترتیبات میں اجازت دیں۔",
+  "speechUnavailable": "اس ڈیوائس پر آواز سے درج کرنا دستیاب نہیں",
   "measurementSlipTitle": "پیمائش کی سلپ",
   "measurementShareCaption": "پیمائش - {name}",
   "settingsShopSection": "دکان",

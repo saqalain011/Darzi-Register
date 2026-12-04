@@ -743,6 +743,13 @@ class AppLocalizationsUr extends AppLocalizations {
   String get speechFailed => 'آواز سے درج کرنا دستیاب نہیں';
 
   @override
+  String get speechPermissionDenied =>
+      'مائیکروفون کی اجازت نہیں ملی۔ براہِ کرم فون کی ترتیبات میں اجازت دیں۔';
+
+  @override
+  String get speechUnavailable => 'اس ڈیوائس پر آواز سے درج کرنا دستیاب نہیں';
+
+  @override
   String get measurementSlipTitle => 'پیمائش کی سلپ';
 
   @override

@@ -572,6 +572,8 @@
   "microphoneButton": "Voice input",
   "listening": "Listening…",
   "speechFailed": "Voice input is not available",
+  "speechPermissionDenied": "Microphone permission was denied. Enable it in your phone settings.",
+  "speechUnavailable": "Voice input is not available on this device",
   "measurementSlipTitle": "Measurement slip",
   "measurementShareCaption": "Measurement - {name}",
   "@measurementShareCaption": {

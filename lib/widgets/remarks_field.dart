@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/generated/app_localizations.dart';
 import '../utils/formatters.dart';
 import 'fraction_chips.dart';
 import 'measurement_spacing.dart';
@@ -18,6 +19,8 @@ class RemarksField extends StatefulWidget {
     this.focusNode,
     this.textInputAction,
     this.onFieldSubmitted,
+    this.onVoiceInput,
+    this.isListening = false,
   });
 
   final String label;
@@ -27,6 +30,8 @@ class RemarksField extends StatefulWidget {
   final FocusNode? focusNode;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onFieldSubmitted;
+  final VoidCallback? onVoiceInput;
+  final bool isListening;
 
   @override
   State<RemarksField> createState() => _RemarksFieldState();
@@ -79,6 +84,8 @@ class _RemarksFieldState extends State<RemarksField> {
   Widget build(BuildContext context) {
     final bool focused = _focusNode.hasFocus && widget.enabled;
     final TextDirection direction = Directionality.of(context);
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ColorScheme colors = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -94,7 +101,21 @@ class _RemarksFieldState extends State<RemarksField> {
           textAlign: direction == TextDirection.rtl
               ? TextAlign.right
               : TextAlign.left,
-          decoration: InputDecoration(labelText: widget.label),
+          decoration: InputDecoration(
+            labelText: widget.label,
+            suffixIcon: widget.onVoiceInput == null
+                ? null
+                : IconButton(
+                    tooltip: widget.isListening
+                        ? l10n.listening
+                        : l10n.microphoneButton,
+                    onPressed: widget.onVoiceInput,
+                    icon: Icon(
+                      widget.isListening ? Icons.mic : Icons.mic_none,
+                      color: widget.isListening ? colors.primary : null,
+                    ),
+                  ),
+          ),
         ),
         AnimatedSize(
           duration: const Duration(milliseconds: 180),
