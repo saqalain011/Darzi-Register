@@ -728,6 +728,24 @@ abstract class AppLocalizations {
   /// **'Order'**
   String get stepOrder;
 
+  /// Accessibility label for a completed wizard step.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}, {label}, completed'**
+  String stepSemanticsCompleted(int step, int total, String label);
+
+  /// Accessibility label for the current wizard step.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}, {label}, current'**
+  String stepSemanticsCurrent(int step, int total, String label);
+
+  /// Accessibility label for a future wizard step.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}, {label}, not completed'**
+  String stepSemanticsUpcoming(int step, int total, String label);
+
   /// No description provided for @nextButton.
   ///
   /// In en, this message translates to:

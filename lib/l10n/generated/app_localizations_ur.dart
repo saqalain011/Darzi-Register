@@ -331,6 +331,21 @@ class AppLocalizationsUr extends AppLocalizations {
   String get stepOrder => 'آرڈر';
 
   @override
+  String stepSemanticsCompleted(int step, int total, String label) {
+    return 'مرحلہ $step کا $total، $label، مکمل';
+  }
+
+  @override
+  String stepSemanticsCurrent(int step, int total, String label) {
+    return 'مرحلہ $step کا $total، $label، موجودہ';
+  }
+
+  @override
+  String stepSemanticsUpcoming(int step, int total, String label) {
+    return 'مرحلہ $step کا $total، $label، ابھی مکمل نہیں';
+  }
+
+  @override
   String get nextButton => 'اگلا';
 
   @override

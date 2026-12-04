@@ -105,6 +105,33 @@
   "stepCustomer": "گاہک",
   "stepMeasurement": "پیمائش",
   "stepOrder": "آرڈر",
+  "stepSemanticsCompleted": "مرحلہ {step} کا {total}، {label}، مکمل",
+  "@stepSemanticsCompleted": {
+    "description": "Accessibility label for a completed wizard step.",
+    "placeholders": {
+      "step": {"type": "int"},
+      "total": {"type": "int"},
+      "label": {"type": "String"}
+    }
+  },
+  "stepSemanticsCurrent": "مرحلہ {step} کا {total}، {label}، موجودہ",
+  "@stepSemanticsCurrent": {
+    "description": "Accessibility label for the current wizard step.",
+    "placeholders": {
+      "step": {"type": "int"},
+      "total": {"type": "int"},
+      "label": {"type": "String"}
+    }
+  },
+  "stepSemanticsUpcoming": "مرحلہ {step} کا {total}، {label}، ابھی مکمل نہیں",
+  "@stepSemanticsUpcoming": {
+    "description": "Accessibility label for a future wizard step.",
+    "placeholders": {
+      "step": {"type": "int"},
+      "total": {"type": "int"},
+      "label": {"type": "String"}
+    }
+  },
   "nextButton": "اگلا",
   "previousButton": "پچھلا",
   "saveAllButton": "سب محفوظ کریں",

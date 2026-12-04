@@ -413,6 +413,33 @@
   "stepCustomer": "Customer",
   "stepMeasurement": "Measurement",
   "stepOrder": "Order",
+  "stepSemanticsCompleted": "Step {step} of {total}, {label}, completed",
+  "@stepSemanticsCompleted": {
+    "description": "Accessibility label for a completed wizard step.",
+    "placeholders": {
+      "step": {"type": "int"},
+      "total": {"type": "int"},
+      "label": {"type": "String"}
+    }
+  },
+  "stepSemanticsCurrent": "Step {step} of {total}, {label}, current",
+  "@stepSemanticsCurrent": {
+    "description": "Accessibility label for the current wizard step.",
+    "placeholders": {
+      "step": {"type": "int"},
+      "total": {"type": "int"},
+      "label": {"type": "String"}
+    }
+  },
+  "stepSemanticsUpcoming": "Step {step} of {total}, {label}, not completed",
+  "@stepSemanticsUpcoming": {
+    "description": "Accessibility label for a future wizard step.",
+    "placeholders": {
+      "step": {"type": "int"},
+      "total": {"type": "int"},
+      "label": {"type": "String"}
+    }
+  },
   "nextButton": "Next",
   "previousButton": "Previous",
   "saveAllButton": "Save All",

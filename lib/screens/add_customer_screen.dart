@@ -775,6 +775,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
 
   Widget _stepHeader(AppLocalizations l10n) => _WizardProgress(
     step: _step,
+    l10n: l10n,
     labels: <String>[l10n.stepCustomer, l10n.stepMeasurement, l10n.stepOrder],
   );
 
@@ -1408,12 +1409,17 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
 
 /// Small progress bar plus step indicators shown at the top of the wizard.
 class _WizardProgress extends StatelessWidget {
-  const _WizardProgress({required this.step, required this.labels});
+  const _WizardProgress({
+    required this.step,
+    required this.labels,
+    required this.l10n,
+  });
 
   final int step;
   final List<String> labels;
+  final AppLocalizations l10n;
 
-  static const double _circleRadius = 12;
+  static const double _circleRadius = AppSpacing.stepCircleDiameter / 2;
   static const double _connectorGap = 4;
   static const double _lineThickness = 2;
 
@@ -1460,42 +1466,61 @@ class _WizardProgress extends StatelessWidget {
                             builder: (BuildContext context) {
                               final bool completed = index < step;
                               final bool current = index == step;
-                              return Container(
-                                width: _circleRadius * 2,
-                                height: _circleRadius * 2,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: completed
-                                      ? colors.primary
-                                      : (current
-                                            ? colors.surface
-                                            : colors.surfaceContainerHighest),
-                                  border: current
-                                      ? Border.all(
-                                          color: colors.primary,
-                                          width: 1.5,
-                                        )
-                                      : null,
-                                ),
-                                child: Center(
-                                  child: completed
-                                      ? Icon(
-                                          Icons.check,
-                                          size: 13,
-                                          color: colors.onPrimary,
-                                        )
-                                      : Text(
-                                          '${index + 1}',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color: current
-                                                ? colors.primary
-                                                : colors.onSurfaceVariant,
-                                            fontWeight: current
-                                                ? FontWeight.w600
-                                                : FontWeight.normal,
+                              final String semanticsLabel = completed
+                                  ? l10n.stepSemanticsCompleted(
+                                      index + 1,
+                                      labels.length,
+                                      labels[index],
+                                    )
+                                  : current
+                                  ? l10n.stepSemanticsCurrent(
+                                      index + 1,
+                                      labels.length,
+                                      labels[index],
+                                    )
+                                  : l10n.stepSemanticsUpcoming(
+                                      index + 1,
+                                      labels.length,
+                                      labels[index],
+                                    );
+                              return Semantics(
+                                container: true,
+                                label: semanticsLabel,
+                                child: Container(
+                                  width: _circleRadius * 2,
+                                  height: _circleRadius * 2,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: completed
+                                        ? colors.primary
+                                        : colors.surface,
+                                    border: Border.all(
+                                      color: current
+                                          ? colors.primary
+                                          : colors.outlineVariant,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: completed
+                                        ? Icon(
+                                            Icons.check,
+                                            size: 13,
+                                            color: colors.onPrimary,
+                                          )
+                                        : Text(
+                                            '${index + 1}',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: current
+                                                  ? colors.primary
+                                                  : colors.onSurfaceVariant,
+                                              fontWeight: current
+                                                  ? FontWeight.w600
+                                                  : FontWeight.normal,
+                                            ),
                                           ),
-                                        ),
+                                  ),
                                 ),
                               );
                             },
