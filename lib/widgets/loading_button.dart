@@ -10,6 +10,7 @@ class LoadingButton extends StatelessWidget {
     this.isLoading = false,
     this.icon,
     this.outlined = false,
+    this.horizontalPadding = 24,
   });
 
   /// Localized button text.
@@ -26,6 +27,9 @@ class LoadingButton extends StatelessWidget {
 
   /// Uses the outlined button style for secondary actions.
   final bool outlined;
+
+  /// Horizontal padding of the compact pill button.
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -50,12 +54,22 @@ class LoadingButton extends StatelessWidget {
             ),
           );
 
+    final ButtonStyle style = ButtonStyle(
+      padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+        EdgeInsets.symmetric(horizontal: horizontalPadding),
+      ),
+    );
     if (outlined) {
       return OutlinedButton(
+        style: style,
         onPressed: isLoading ? null : onPressed,
         child: child,
       );
     }
-    return FilledButton(onPressed: isLoading ? null : onPressed, child: child);
+    return FilledButton(
+      style: style,
+      onPressed: isLoading ? null : onPressed,
+      child: child,
+    );
   }
 }

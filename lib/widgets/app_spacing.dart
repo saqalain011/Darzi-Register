@@ -26,6 +26,24 @@ class AppSpacing {
   /// Gap between rows/content blocks.
   static const double rowGap = 12;
 
+  /// Gap between two stacked form fields.
+  static const double fieldGap = 16;
+
+  /// Gap between the two columns of a form row.
+  static const double columnGap = 12;
+
+  /// Inner padding of a form section card.
+  static const double cardInnerPadding = 12;
+
+  /// Gap between two form section cards.
+  static const double sectionGap = 16;
+
+  /// Gap between the last field and the wizard buttons.
+  static const double buttonTopGap = 24;
+
+  /// Diameter of one wizard step circle.
+  static const double stepCircleDiameter = 28;
+
   /// Screen margin for the wizard step header (wider than the form column).
   static const double stepHeaderHorizontalPadding = 20;
 }

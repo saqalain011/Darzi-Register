@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../features/customers/customers_logic.dart';
@@ -9,6 +10,7 @@ import '../features/customers/customers_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/customer.dart';
 import '../services/shop_profile.dart';
+import '../theme.dart';
 import '../ui/design/app_icons.dart';
 import '../ui/design/design_tokens.dart';
 import '../widgets/app_snackbar.dart';
@@ -165,150 +167,161 @@ class CustomersScreenState extends State<CustomersScreen> {
         ? <CustomerGroup>[]
         : groupCustomers(result.customers);
 
-    return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: reload,
-        child: CustomScrollView(
-          slivers: <Widget>[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.stepHeaderHorizontalPadding,
-                  vertical: DesignTokens.space2,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    ValueListenableBuilder<ShopProfile>(
-                      valueListenable: ShopProfileStore.notifier,
-                      builder:
-                          (
-                            BuildContext context,
-                            ShopProfile profile,
-                            Widget? child,
-                          ) {
-                            return Text(
-                              profile.shopName.trim().isEmpty
-                                  ? l10n.appTitle
-                                  : profile.shopName.trim(),
-                              style: DesignTokens.screenTitle(colors.onSurface),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            );
-                          },
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _customers.length == 1
-                          ? l10n.oneCustomer
-                          : l10n.customersCount(_customers.length),
-                      style: DesignTokens.rowSubtitle(colors.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.listHorizontalPadding,
-                  vertical: DesignTokens.space1,
-                ),
-                child: SizedBox(
-                  height: 44,
-                  child: TextField(
-                    controller: _searchController,
-                    focusNode: _searchFocusNode,
-                    onChanged: _onSearchChanged,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: l10n.searchCustomersNewHint,
-                      prefixIcon: Icon(
-                        AppIcons.search,
-                        size: 18,
-                        color: colors.onSurfaceVariant,
-                      ),
-                      suffixIcon: _query.isNotEmpty
-                          ? IconButton(
-                              tooltip: l10n.clearSearch,
-                              icon: Icon(AppIcons.close),
-                              onPressed: _clearSearch,
-                            )
-                          : null,
-                      isDense: true,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (_isLoading) ...<Widget>[
-              for (int index = 0; index < 6; index++)
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.overlayStyle(context),
+      child: Scaffold(
+        body: RefreshIndicator(
+          onRefresh: reload,
+          child: SafeArea(
+            top: true,
+            bottom: false,
+            child: CustomScrollView(
+              slivers: <Widget>[
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: AppSpacing.listHorizontalPadding,
-                      end: AppSpacing.listHorizontalPadding,
-                      bottom: 8,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.stepHeaderHorizontalPadding,
+                      vertical: DesignTokens.space2,
                     ),
-                    child: Skeletonizer(
-                      enabled: true,
-                      child: const _CustomerSkeletonTile(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        ValueListenableBuilder<ShopProfile>(
+                          valueListenable: ShopProfileStore.notifier,
+                          builder:
+                              (
+                                BuildContext context,
+                                ShopProfile profile,
+                                Widget? child,
+                              ) {
+                                return Text(
+                                  profile.shopName.trim().isEmpty
+                                      ? l10n.appTitle
+                                      : profile.shopName.trim(),
+                                  style: DesignTokens.screenTitle(
+                                    colors.onSurface,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                );
+                              },
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _customers.length == 1
+                              ? l10n.oneCustomer
+                              : l10n.customersCount(_customers.length),
+                          style: DesignTokens.rowSubtitle(
+                            colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-            ] else if (_customers.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: _EmptyState(
-                  icon: AppIcons.users,
-                  title: l10n.noCustomers,
-                  message: l10n.noCustomersLine,
-                  action: LoadingButton(
-                    label: l10n.addCustomerButton,
-                    icon: AppIcons.userPlus,
-                    onPressed: _openAddCustomer,
-                  ),
-                ),
-              )
-            else if (result.customers.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: _EmptyState(
-                  icon: AppIcons.search,
-                  title: l10n.noSearchResults,
-                  message: l10n.searchCustomersNewHint,
-                  action: TextButton(
-                    onPressed: _clearSearch,
-                    child: Text(l10n.clearSearch),
-                  ),
-                ),
-              )
-            else if (result.isNumberSearch)
-              _customerSliver(result.customers)
-            else
-              ...groups.expand<Widget>(
-                (CustomerGroup group) => <Widget>[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: AppSpacing.listHorizontalPadding,
-                        end: AppSpacing.listHorizontalPadding,
-                        top: 14,
-                        bottom: 6,
-                      ),
-                      child: Text(
-                        group.letter,
-                        style: DesignTokens.sectionLabel(
-                          colors.onSurfaceVariant,
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.listHorizontalPadding,
+                      vertical: DesignTokens.space1,
+                    ),
+                    child: SizedBox(
+                      height: 44,
+                      child: TextField(
+                        controller: _searchController,
+                        focusNode: _searchFocusNode,
+                        onChanged: _onSearchChanged,
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: l10n.searchCustomersNewHint,
+                          prefixIcon: Icon(
+                            AppIcons.search,
+                            size: 18,
+                            color: colors.onSurfaceVariant,
+                          ),
+                          suffixIcon: _query.isNotEmpty
+                              ? IconButton(
+                                  tooltip: l10n.clearSearch,
+                                  icon: Icon(AppIcons.close),
+                                  onPressed: _clearSearch,
+                                )
+                              : null,
+                          isDense: true,
                         ),
                       ),
                     ),
                   ),
-                  _customerSliver(group.customers),
-                ],
-              ),
-            const SliverToBoxAdapter(child: SizedBox(height: 16)),
-          ],
+                ),
+                if (_isLoading) ...<Widget>[
+                  for (int index = 0; index < 6; index++)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: AppSpacing.listHorizontalPadding,
+                          end: AppSpacing.listHorizontalPadding,
+                          bottom: 8,
+                        ),
+                        child: Skeletonizer(
+                          enabled: true,
+                          child: const _CustomerSkeletonTile(),
+                        ),
+                      ),
+                    ),
+                ] else if (_customers.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _EmptyState(
+                      icon: AppIcons.users,
+                      title: l10n.noCustomers,
+                      message: l10n.noCustomersLine,
+                      action: LoadingButton(
+                        label: l10n.addCustomerButton,
+                        icon: AppIcons.userPlus,
+                        onPressed: _openAddCustomer,
+                      ),
+                    ),
+                  )
+                else if (result.customers.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _EmptyState(
+                      icon: AppIcons.search,
+                      title: l10n.noSearchResults,
+                      message: l10n.searchCustomersNewHint,
+                      action: TextButton(
+                        onPressed: _clearSearch,
+                        child: Text(l10n.clearSearch),
+                      ),
+                    ),
+                  )
+                else if (result.isNumberSearch)
+                  _customerSliver(result.customers)
+                else
+                  ...groups.expand<Widget>(
+                    (CustomerGroup group) => <Widget>[
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            start: AppSpacing.listHorizontalPadding,
+                            end: AppSpacing.listHorizontalPadding,
+                            top: 14,
+                            bottom: 6,
+                          ),
+                          child: Text(
+                            group.letter,
+                            style: DesignTokens.sectionLabel(
+                              colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                      _customerSliver(group.customers),
+                    ],
+                  ),
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+              ],
+            ),
+          ),
         ),
       ),
     );

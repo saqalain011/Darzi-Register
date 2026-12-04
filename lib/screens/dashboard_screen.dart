@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../features/customers/customers_logic.dart';
@@ -16,6 +17,7 @@ import '../models/customer.dart';
 import '../models/order.dart';
 import '../models/payment.dart';
 import '../services/shop_profile.dart';
+import '../theme.dart';
 import '../ui/design/app_icons.dart';
 import '../ui/design/order_status_colors.dart';
 import '../utils/formatters.dart';
@@ -279,29 +281,36 @@ class DashboardScreenState extends State<DashboardScreen>
             .format(DateTime(_now.year, _now.month, _now.day + index)),
     ];
 
-    return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: reload,
-        child: CustomScrollView(
-          slivers: <Widget>[
-            SliverToBoxAdapter(
-              child: DashboardEntrance(
-                animation: _animator.entrance(0),
-                enabled: motion,
-                child: _Header(
-                  dateText: dateText,
-                  onAvatarTap: () => _tabs.selectTab(4),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.overlayStyle(context),
+      child: Scaffold(
+        body: RefreshIndicator(
+          onRefresh: reload,
+          child: SafeArea(
+            top: true,
+            bottom: false,
+            child: CustomScrollView(
+              slivers: <Widget>[
+                SliverToBoxAdapter(
+                  child: DashboardEntrance(
+                    animation: _animator.entrance(0),
+                    enabled: motion,
+                    child: _Header(
+                      dateText: dateText,
+                      onAvatarTap: () => _tabs.selectTab(4),
+                    ),
+                  ),
                 ),
-              ),
+                if (_isLoading || _snapshot == null)
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: 720, child: DashboardSkeleton()),
+                  )
+                else
+                  ..._content(l10n, colors, ui, weekdayLabels, motion),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              ],
             ),
-            if (_isLoading || _snapshot == null)
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 720, child: DashboardSkeleton()),
-              )
-            else
-              ..._content(l10n, colors, ui, weekdayLabels, motion),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-          ],
+          ),
         ),
       ),
     );

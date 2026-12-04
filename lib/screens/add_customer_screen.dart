@@ -12,6 +12,8 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/customer.dart';
 import '../models/measurement_catalog.dart';
 import '../models/measurement_set.dart';
+import '../ui/design/app_icons.dart';
+import '../ui/design/design_tokens.dart';
 import '../utils/formatters.dart';
 import '../utils/input_formatters.dart';
 import '../widgets/app_card.dart';
@@ -56,7 +58,11 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   final GlobalKey<FormState> _customerFormKey = GlobalKey<FormState>();
   final GlobalKey<OrderFormState> _orderFormKey = GlobalKey<OrderFormState>();
   final stt.SpeechToText _speech = stt.SpeechToText();
+  late final FocusNode _nameFocusNode;
   late final FocusNode _phoneFocusNode;
+  late final FocusNode _customerNumberFocusNode;
+  late final FocusNode _addressFocusNode;
+  late final FocusNode _notesFocusNode;
   bool _isListening = false;
 
   final TextEditingController _nameController = TextEditingController();
@@ -84,18 +90,53 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   bool _isSaving = false;
   bool _isLoadingMeasurements = false;
   DateTime _measuredOn = dateOnly(DateTime.now());
+  List<Object?> _savedValues = <Object?>[];
 
   bool get _isEditing => widget.customer != null;
+
+  FocusNode _fieldFocus() => FocusNode()..addListener(() => setState(() {}));
+
+  /// Values captured after the last load/save. Comparing them to the current
+  /// values drives the "Discard changes?" dialog without duplicate state.
+  List<Object?> _currentValues() => <Object?>[
+    _nameController.text,
+    _phoneController.text,
+    _addressController.text,
+    _notesController.text,
+    _customerNumberController.text,
+    _noMobile,
+    _measuredOn.toIso8601String(),
+    ..._measurements.values,
+    ..._counts.values,
+    ..._choices.values,
+    ..._flags.values,
+    ..._textControllers.values.map((TextEditingController c) => c.text),
+  ];
+
+  void _rememberValues() => _savedValues = _currentValues();
+
+  bool _hasUnsavedEdits() {
+    final List<Object?> current = _currentValues();
+    if (current.length != _savedValues.length) return true;
+    for (int index = 0; index < current.length; index++) {
+      if (current[index] != _savedValues[index]) return true;
+    }
+    return false;
+  }
 
   @override
   void initState() {
     super.initState();
-    _step = widget.initialStep.clamp(0, 2);
+    _step = widget.initialStep.clamp(0, _isEditing ? 1 : 2);
     final Customer? customer = widget.customer;
 
     _nameController.text = cleanName(customer?.name ?? '');
     _phoneController.text = formatPhone(customer?.phone ?? '');
-    _phoneFocusNode = FocusNode()..addListener(() => setState(() {}));
+    _nameFocusNode = _fieldFocus();
+    _phoneFocusNode = _fieldFocus();
+    _customerNumberFocusNode = _fieldFocus();
+    _addressFocusNode = _fieldFocus();
+    _notesFocusNode = _fieldFocus();
     _addressController.text = customer?.address ?? '';
     _notesController.text = customer?.notes ?? '';
     _customerNumberController.text = customer?.customerNo.toString() ?? '';
@@ -113,7 +154,11 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
 
     _initializeMeasurementFields();
     _isLoadingMeasurements = _isEditing;
-    if (_isEditing) _loadExistingMeasurements();
+    if (_isEditing) {
+      _loadExistingMeasurements();
+    } else {
+      _rememberValues();
+    }
   }
 
   Future<void> _prepareCustomerNumber() async {
@@ -131,6 +176,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
         if (!_isEditing && _customerNumberController.text.isEmpty) {
           _customerNumberController.text = next;
         }
+        _rememberValues();
       });
     } catch (error) {
       debugPrint('Failed to prepare customer number: $error');
@@ -157,7 +203,11 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     _addressController.dispose();
     _notesController.dispose();
     _customerNumberController.dispose();
+    _nameFocusNode.dispose();
     _phoneFocusNode.dispose();
+    _customerNumberFocusNode.dispose();
+    _addressFocusNode.dispose();
+    _notesFocusNode.dispose();
     _speech.cancel();
     for (final TextEditingController controller in _textControllers.values) {
       controller.dispose();
@@ -244,7 +294,12 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       debugPrint('Failed to load measurements: $error');
     }
 
-    if (mounted) setState(() => _isLoadingMeasurements = false);
+    if (mounted) {
+      setState(() {
+        _isLoadingMeasurements = false;
+        _rememberValues();
+      });
+    }
   }
 
   void _applySet(String section, MeasurementSet set) {
@@ -531,82 +586,110 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Align(
-          alignment: AlignmentDirectional.centerEnd,
-          widthFactor: 1,
-          child: Text(
+    return PopScope<Object?>(
+      canPop: !_hasUnsavedEdits() || _isSaving,
+      onPopInvokedWithResult: (bool didPop, Object? result) async {
+        if (didPop) return;
+        final NavigatorState navigator = Navigator.of(context);
+        final bool? discard = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext context) => AlertDialog(
+            title: Text(l10n.discardChangesTitle),
+            content: Text(l10n.discardChangesMessage),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l10n.keepEditing),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(l10n.discardChanges),
+              ),
+            ],
+          ),
+        );
+        if (discard == true && mounted) navigator.pop(true);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          centerTitle: false,
+          title: Text(
             _isEditing ? l10n.editCustomerTitle : l10n.addCustomerTitle,
           ),
         ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: AbsorbPointer(
-          absorbing: _isSaving,
-          child: _step == 0
-              ? _buildCustomerStep(l10n)
-              : _step == 1
-              ? _buildMeasurementStep(l10n)
-              : _buildOrderStep(l10n),
+        body: SafeArea(
+          top: false,
+          child: AbsorbPointer(
+            absorbing: _isSaving,
+            child: _step == 0
+                ? _buildCustomerStep(l10n)
+                : _step == 1
+                ? _buildMeasurementStep(l10n)
+                : _buildOrderStep(l10n),
+          ),
         ),
       ),
     );
   }
 
   /// Centered, compact pill buttons placed inside the scrolling content.
+  Widget _wizardButton(
+    String label,
+    IconData icon,
+    VoidCallback? onPressed, {
+    bool outlined = false,
+    bool isLoading = false,
+  }) {
+    return SizedBox(
+      height: 48,
+      child: LoadingButton(
+        label: label,
+        icon: icon,
+        onPressed: onPressed,
+        outlined: outlined,
+        isLoading: isLoading,
+      ),
+    );
+  }
+
   Widget _buildFooter(AppLocalizations l10n) {
     if (_step == 0) {
       return Center(
-        child: SizedBox(
-          width: 136,
-          height: 48,
-          child: LoadingButton(
-            label: l10n.nextButton,
-            icon: Icons.arrow_forward,
-            isLoading: _isSaving,
-            onPressed: _isSaving ? null : _next,
-          ),
+        child: _wizardButton(
+          l10n.nextButton,
+          Icons.arrow_forward,
+          _isSaving ? null : _next,
+          isLoading: _isSaving,
         ),
       );
     }
 
-    if (_step == 1) {
+    final Widget previous = _wizardButton(
+      l10n.previousButton,
+      Icons.arrow_back,
+      _isSaving ? null : () => setState(() => _step -= 1),
+      outlined: true,
+    );
+
+    if (_step == 1 && !_isEditing) {
       return Center(
         child: Row(
           children: <Widget>[
             Flexible(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 136),
-                child: SizedBox(
-                  height: 48,
-                  child: OutlinedButton(
-                    onPressed: _isSaving
-                        ? null
-                        : () {
-                            setState(() => _step = 0);
-                          },
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(l10n.previousButton),
-                    ),
-                  ),
-                ),
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: previous,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.columnGap),
             Flexible(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 136),
-                child: SizedBox(
-                  height: 48,
-                  child: LoadingButton(
-                    label: l10n.nextButton,
-                    icon: Icons.arrow_forward,
-                    isLoading: _isSaving,
-                    onPressed: _isSaving ? null : _next,
-                  ),
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: _wizardButton(
+                  l10n.nextButton,
+                  Icons.arrow_forward,
+                  _isSaving ? null : _next,
+                  isLoading: _isSaving,
                 ),
               ),
             ),
@@ -616,54 +699,37 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     }
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        Center(
-          child: Row(
-            children: <Widget>[
-              Flexible(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 136),
-                  child: SizedBox(
-                    height: 48,
-                    child: OutlinedButton(
-                      onPressed: _isSaving
-                          ? null
-                          : () {
-                              setState(() => _step = 1);
-                            },
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(l10n.previousButton),
-                      ),
-                    ),
-                  ),
+        Row(
+          children: <Widget>[
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: previous,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.columnGap),
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: _wizardButton(
+                  l10n.saveButton,
+                  Icons.save_outlined,
+                  _isSaving ? null : () => _save(includeOrder: true),
+                  isLoading: _isSaving,
                 ),
               ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 136),
-                  child: SizedBox(
-                    height: 48,
-                    child: LoadingButton(
-                      label: l10n.saveButton,
-                      icon: Icons.save_outlined,
-                      isLoading: _isSaving,
-                      onPressed: _isSaving
-                          ? null
-                          : () => _save(includeOrder: true),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
+          ],
+        ),
+        if (!_isEditing) ...<Widget>[
+          const SizedBox(height: AppSpacing.rowGap),
+          TextButton(
+            onPressed: _isSaving ? null : () => _save(includeOrder: false),
+            child: Text(l10n.saveWithoutOrder),
           ),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: _isSaving ? null : () => _save(includeOrder: false),
-          child: Text(l10n.saveWithoutOrder),
-        ),
+        ],
       ],
     );
   }
@@ -674,30 +740,35 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     AppLocalizations l10n, {
     required Widget header,
   }) {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.stepHeaderHorizontalPadding,
+    return GestureDetector(
+      behavior: HitTestBehavior.deferToChild,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          bottom:
+              AppSpacing.sectionGap + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.stepHeaderHorizontalPadding,
+              ),
+              child: header,
             ),
-            child: header,
-          ),
-          FormWidth(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 16, bottom: 16),
+            FormWidth(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   ...children,
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.buttonTopGap),
                   _buildFooter(l10n),
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -708,27 +779,40 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   );
 
   Widget _buildCustomerStep(AppLocalizations l10n) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+
     return Form(
       key: _customerFormKey,
       child: _stepContent(
         <Widget>[
-          const SizedBox(height: 20),
-          Text(
-            l10n.customerDetailsTitle,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.customerBasicInfoSubtitle,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  l10n.customerDetailsTitle,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.customerBasicInfoSubtitle,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.sectionGap + 4),
           TextFormField(
             controller: _nameController,
+            focusNode: _nameFocusNode,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
+            onFieldSubmitted: (_) => _phoneFocusNode.requestFocus(),
             inputFormatters: <TextInputFormatter>[const NameInputFormatter()],
             decoration: InputDecoration(
               labelText: l10n.customerNameHint,
@@ -738,9 +822,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                 onPressed: _startVoiceInput,
                 icon: Icon(
                   _isListening ? Icons.mic : Icons.mic_none,
-                  color: _isListening
-                      ? Theme.of(context).colorScheme.primary
-                      : null,
+                  color: _isListening ? colors.primary : null,
                 ),
               ),
             ),
@@ -753,7 +835,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
               return null;
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.fieldGap),
           TextFormField(
             controller: _phoneController,
             focusNode: _phoneFocusNode,
@@ -761,6 +843,13 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
             textDirection: TextDirection.ltr,
             enabled: !_noMobile,
             textInputAction: TextInputAction.next,
+            onFieldSubmitted: (_) {
+              if (_moreDetailsExpanded) {
+                _customerNumberFocusNode.requestFocus();
+              } else {
+                FocusManager.instance.primaryFocus?.unfocus();
+              }
+            },
             inputFormatters: <TextInputFormatter>[const PhoneInputFormatter()],
             decoration: InputDecoration(
               labelText: l10n.mobileNumberHint,
@@ -776,7 +865,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
               return null;
             },
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.fieldGap),
           InputCheckbox(
             label: l10n.noMobileCheckbox,
             value: _noMobile,
@@ -787,46 +876,93 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
               });
             },
           ),
-          const SizedBox(height: 8),
-          ExpansionTile(
-            title: Text(l10n.moreDetailsSection),
-            shape: const Border(),
-            collapsedShape: const Border(),
-            initiallyExpanded: _moreDetailsExpanded,
-            onExpansionChanged: (bool expanded) =>
-                setState(() => _moreDetailsExpanded = expanded),
-            children: <Widget>[
-              TextFormField(
-                controller: _customerNumberController,
-                keyboardType: TextInputType.number,
-                inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(6),
-                ],
-                decoration: InputDecoration(
-                  labelText: l10n.customerNumberLabel,
-                ),
-                validator: (_) => _validateCustomerNumber(),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _addressController,
-                textCapitalization: TextCapitalization.sentences,
-                minLines: 1,
-                maxLines: 2,
-                decoration: InputDecoration(labelText: l10n.addressLabel),
-              ),
-              const SizedBox(height: 12),
-              RemarksField(
-                label: l10n.notesLabel,
-                controller: _notesController,
-              ),
-            ],
-          ),
+          const SizedBox(height: AppSpacing.fieldGap),
+          _buildMoreDetails(l10n),
         ],
         l10n,
         header: _stepHeader(l10n),
       ),
+    );
+  }
+
+  /// Collapsible "More details" section: a rotating chevron with no dividers.
+  Widget _buildMoreDetails(AppLocalizations l10n) {
+    final ThemeData theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        InkWell(
+          borderRadius: BorderRadius.circular(AppSpacing.fieldRadius),
+          onTap: () =>
+              setState(() => _moreDetailsExpanded = !_moreDetailsExpanded),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.rowGap),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    l10n.moreDetailsSection,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: _moreDetailsExpanded ? 0.5 : 0,
+                  duration: DesignTokens.motion,
+                  child: Icon(AppIcons.chevron(context)),
+                ),
+              ],
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: DesignTokens.motion,
+          curve: Curves.easeOut,
+          alignment: AlignmentDirectional.topCenter,
+          child: _moreDetailsExpanded
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    TextFormField(
+                      controller: _customerNumberController,
+                      focusNode: _customerNumberFocusNode,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.next,
+                      onFieldSubmitted: (_) => _addressFocusNode.requestFocus(),
+                      inputFormatters: <TextInputFormatter>[
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(6),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: l10n.customerNumberLabel,
+                      ),
+                      validator: (_) => _validateCustomerNumber(),
+                    ),
+                    const SizedBox(height: AppSpacing.fieldGap),
+                    TextFormField(
+                      controller: _addressController,
+                      focusNode: _addressFocusNode,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.next,
+                      onFieldSubmitted: (_) => _notesFocusNode.requestFocus(),
+                      minLines: 1,
+                      maxLines: 2,
+                      decoration: InputDecoration(labelText: l10n.addressLabel),
+                    ),
+                    const SizedBox(height: AppSpacing.fieldGap),
+                    RemarksField(
+                      label: l10n.notesLabel,
+                      controller: _notesController,
+                      focusNode: _notesFocusNode,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) =>
+                          FocusManager.instance.primaryFocus?.unfocus(),
+                    ),
+                  ],
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
     );
   }
 

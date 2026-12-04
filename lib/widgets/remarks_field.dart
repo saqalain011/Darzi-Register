@@ -15,12 +15,18 @@ class RemarksField extends StatefulWidget {
     required this.controller,
     this.enabled = true,
     this.maxLines = 3,
+    this.focusNode,
+    this.textInputAction,
+    this.onFieldSubmitted,
   });
 
   final String label;
   final TextEditingController controller;
   final bool enabled;
   final int maxLines;
+  final FocusNode? focusNode;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onFieldSubmitted;
 
   @override
   State<RemarksField> createState() => _RemarksFieldState();
@@ -28,17 +34,20 @@ class RemarksField extends StatefulWidget {
 
 class _RemarksFieldState extends State<RemarksField> {
   late final FocusNode _focusNode;
+  late final bool _ownsFocusNode;
 
   @override
   void initState() {
     super.initState();
-    _focusNode = FocusNode()..addListener(_onFocusChanged);
+    _ownsFocusNode = widget.focusNode == null;
+    _focusNode = (widget.focusNode ?? FocusNode())
+      ..addListener(_onFocusChanged);
   }
 
   @override
   void dispose() {
     _focusNode.removeListener(_onFocusChanged);
-    _focusNode.dispose();
+    if (_ownsFocusNode) _focusNode.dispose();
     super.dispose();
   }
 
@@ -80,6 +89,8 @@ class _RemarksFieldState extends State<RemarksField> {
           enabled: widget.enabled,
           maxLines: widget.maxLines,
           minLines: 1,
+          textInputAction: widget.textInputAction,
+          onSubmitted: widget.onFieldSubmitted,
           textAlign: direction == TextDirection.rtl
               ? TextAlign.right
               : TextAlign.left,

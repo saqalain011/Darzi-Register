@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'ui/design/order_status_colors.dart';
 import 'widgets/app_spacing.dart';
@@ -35,6 +36,16 @@ class AppTheme {
 
   static ThemeData get light => _buildTheme(Brightness.light);
   static ThemeData get dark => _buildTheme(Brightness.dark);
+
+  /// Transparent status bar with readable icons for header-only screens.
+  static SystemUiOverlayStyle overlayStyle(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      systemStatusBarContrastEnforced: false,
+    );
+  }
 
   static ThemeData _buildTheme(Brightness brightness) {
     final bool isDark = brightness == Brightness.dark;
@@ -153,6 +164,11 @@ class AppTheme {
         foregroundColor: colors.onSurface,
         centerTitle: false,
         elevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          systemStatusBarContrastEnforced: false,
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
