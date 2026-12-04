@@ -34,6 +34,13 @@ class AppTheme {
   static const Color heroPlaceholder = Color(0xFFD9E4F7);
   static const Color hairline = Color(0xFFDDE2EA);
 
+  /// Skeleton bone colours (light and dark), kept in the palette so widgets
+  /// never hardcode them.
+  static const Color skeletonBaseLight = Color(0xFFE3E8F0);
+  static const Color skeletonHighlightLight = Color(0xFFF3F5FA);
+  static const Color skeletonBaseDark = Color(0xFF2B3646);
+  static const Color skeletonHighlightDark = Color(0xFF374357);
+
   static ThemeData get light => _buildTheme(Brightness.light);
   static ThemeData get dark => _buildTheme(Brightness.dark);
 

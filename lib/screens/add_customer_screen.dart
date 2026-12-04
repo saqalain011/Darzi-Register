@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
-import 'package:skeletonizer/skeletonizer.dart';
 
 import '../db/database_helper.dart';
 import '../features/customers/customers_refresh.dart';
@@ -25,6 +24,7 @@ import '../widgets/input_checkbox.dart';
 import '../widgets/loading_button.dart';
 import '../widgets/measurement_input.dart';
 import '../widgets/remarks_field.dart';
+import '../widgets/skeleton_scope.dart';
 import '../widgets/measurement_spacing.dart';
 import '../widgets/order_form.dart';
 
@@ -284,6 +284,60 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
   }
 
   /// Prefills the measurement step from saved sets (or the legacy fallback).
+  /// Realistic placeholder values so the skeleton uses the same widget sizes
+  /// as the loaded measurement step.
+  void _fillSkeletonValues() {
+    for (final MapEntry<String, double?> entry in _measurements.entries) {
+      _measurements[entry.key] = 38.5;
+    }
+    for (final String key in _counts.keys.toList()) {
+      _counts[key] = 2;
+    }
+    for (final MapEntry<String, String?> entry in _choices.entries) {
+      final MeasurementFieldDef? field = _fieldForKey(entry.key);
+      if (field != null && field.choices.isNotEmpty) {
+        _choices[entry.key] = field.choices.first.code;
+      }
+    }
+    for (final String key in _flags.keys.toList()) {
+      _flags[key] = true;
+    }
+    for (final TextEditingController controller in _textControllers.values) {
+      controller.text = 'Sample measurement note';
+    }
+  }
+
+  void _clearSkeletonValues() {
+    for (final String key in _measurements.keys.toList()) {
+      _measurements[key] = null;
+    }
+    for (final String key in _counts.keys.toList()) {
+      _counts[key] = 0;
+    }
+    for (final String key in _choices.keys.toList()) {
+      _choices[key] = null;
+    }
+    for (final String key in _flags.keys.toList()) {
+      _flags[key] = false;
+    }
+    for (final TextEditingController controller in _textControllers.values) {
+      controller.clear();
+    }
+  }
+
+  MeasurementFieldDef? _fieldForKey(String key) {
+    for (final MeasurementFieldDef field in MeasurementCatalog.qameezFields) {
+      if (field.key == key) return field;
+    }
+    for (final MeasurementFieldDef field in MeasurementCatalog.shalwarFields) {
+      if (field.key == key) return field;
+    }
+    for (final MeasurementFieldDef field in MeasurementCatalog.suitFields) {
+      if (field.key == key) return field;
+    }
+    return null;
+  }
+
   Future<void> _loadExistingMeasurements() async {
     final int? id = widget.customer?.id;
     if (id == null) {
@@ -291,9 +345,11 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
       return;
     }
 
+    _fillSkeletonValues();
     try {
       final List<MeasurementSet> sets = await _database.getMeasurementSets(id);
       if (!mounted) return;
+      _clearSkeletonValues();
       for (final MeasurementSet set in sets) {
         _applySet(set.garmentType, set);
       }
@@ -301,6 +357,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
       if (measured != null) _measuredOn = dateOnly(measured);
     } catch (error) {
       debugPrint('Failed to load measurements: $error');
+      _clearSkeletonValues();
     }
 
     if (mounted) {
@@ -376,8 +433,22 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
   // --- Navigation and saving ------------------------------------------------
 
   void _next() {
-    if (_step == 0 && !(_customerFormKey.currentState?.validate() ?? false)) {
-      return;
+    if (_step == 0) {
+      final Set<FormFieldState<Object?>> invalid =
+          _customerFormKey.currentState?.validateGranularly() ??
+          <FormFieldState<Object?>>{};
+      if (invalid.isNotEmpty) {
+        final BuildContext context = invalid.first.context;
+        if (context.mounted) {
+          Scrollable.ensureVisible(
+            context,
+            duration: DesignTokens.motion,
+            curve: Curves.easeOut,
+            alignment: 0.35,
+          );
+        }
+        return;
+      }
     }
     setState(() => _step = _step + 1);
   }
@@ -560,6 +631,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
     if (createOrder) await OverdueCountNotifier.refresh();
     if (!mounted) return;
     AppSnackbar.success(context, l10n.customerSaved);
+    _rememberValues();
     Navigator.of(context).pop(true);
   }
 
@@ -1060,13 +1132,8 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
   }
 
   Widget _buildMeasurementStep(AppLocalizations l10n) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    return Skeletonizer(
-      enabled: _isLoadingMeasurements,
-      effect: ShimmerEffect(
-        baseColor: colors.surfaceContainerHighest,
-        highlightColor: colors.surfaceContainerLow,
-      ),
+    return AppSkeleton(
+      isLoading: _isLoadingMeasurements,
       child: Form(
         child: _stepContent(
           <Widget>[

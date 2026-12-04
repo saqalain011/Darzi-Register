@@ -83,7 +83,23 @@ class OrderFormState extends State<OrderForm> {
       ? double.tryParse(_advanceController.text.trim()) ?? 0
       : 0;
 
-  bool validate() => _formKey.currentState?.validate() ?? false;
+  bool validate() {
+    final Set<FormFieldState<Object?>> invalid =
+        _formKey.currentState?.validateGranularly() ??
+        <FormFieldState<Object?>>{};
+    if (invalid.isNotEmpty) {
+      final BuildContext context = invalid.first.context;
+      if (context.mounted) {
+        Scrollable.ensureVisible(
+          context,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          alignment: 0.35,
+        );
+      }
+    }
+    return invalid.isEmpty;
+  }
 
   Order buildOrder({required int customerId}) {
     return Order(
