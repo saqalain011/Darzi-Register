@@ -506,6 +506,12 @@ abstract class AppLocalizations {
   /// **'Remaining'**
   String get remainingLabel;
 
+  /// Live remaining amount under total and advance fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining: Rs {amount}'**
+  String remainingAmount(String amount);
+
   /// Label for the payment amount field.
   ///
   /// In en, this message translates to:

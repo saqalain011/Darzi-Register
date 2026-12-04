@@ -218,6 +218,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remainingLabel => 'Remaining';
 
   @override
+  String remainingAmount(String amount) {
+    return 'Remaining: Rs $amount';
+  }
+
+  @override
   String get paymentAmountLabel => 'Amount';
 
   @override

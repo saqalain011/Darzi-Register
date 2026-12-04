@@ -1046,12 +1046,12 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
   Widget _buildOrderStep(AppLocalizations l10n) {
     return _stepContent(
       <Widget>[
-        const SizedBox(height: 16),
+        SizedBox(height: AppSpacing.fieldGap),
         Text(
           l10n.orderDetailsTitle,
           style: Theme.of(context).textTheme.headlineSmall,
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: AppSpacing.fieldGap),
         OrderForm(key: _orderFormKey),
       ],
       l10n,

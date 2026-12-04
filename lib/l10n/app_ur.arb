@@ -68,6 +68,13 @@
   "addPaymentButton": "ادائیگی شامل کریں",
   "paidLabel": "ادا شدہ",
   "remainingLabel": "باقی",
+  "remainingAmount": "باقی: Rs {amount}",
+  "@remainingAmount": {
+    "description": "Live remaining amount under total and advance fields.",
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
   "paymentAmountLabel": "رقم",
   "paymentDateLabel": "تاریخ",
   "paymentNoteLabel": "نوٹ",

@@ -274,6 +274,13 @@
     "description": "Label for the amount already paid."
   },
   "remainingLabel": "Remaining",
+  "remainingAmount": "Remaining: Rs {amount}",
+  "@remainingAmount": {
+    "description": "Live remaining amount under total and advance fields.",
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  },
   "@remainingLabel": {
     "description": "Label for the remaining balance."
   },

@@ -27,6 +27,9 @@ class OrderFormState extends State<OrderForm> {
   final TextEditingController _priceController = TextEditingController();
   final TextEditingController _advanceController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
+  final FocusNode _priceFocusNode = FocusNode();
+  final FocusNode _advanceFocusNode = FocusNode();
+  final FocusNode _notesFocusNode = FocusNode();
   final Map<String, FocusNode> _popupFocus = <String, FocusNode>{};
 
   String? _garmentType;
@@ -54,6 +57,9 @@ class OrderFormState extends State<OrderForm> {
     _priceController.dispose();
     _advanceController.dispose();
     _notesController.dispose();
+    _priceFocusNode.dispose();
+    _advanceFocusNode.dispose();
+    _notesFocusNode.dispose();
     for (final FocusNode node in _popupFocus.values) {
       node.dispose();
     }
@@ -265,7 +271,7 @@ class OrderFormState extends State<OrderForm> {
             validator: (String? value) =>
                 value == null || value.isEmpty ? l10n.garmentRequired : null,
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: AppSpacing.fieldGap),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -281,7 +287,7 @@ class OrderFormState extends State<OrderForm> {
                   },
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.columnGap),
               Expanded(
                 child: InkWell(
                   onTap: _pickDeliveryDate,
@@ -296,18 +302,29 @@ class OrderFormState extends State<OrderForm> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: AppSpacing.fieldGap),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Expanded(
                 child: TextFormField(
                   controller: _priceController,
+                  focusNode: _priceFocusNode,
                   keyboardType: TextInputType.number,
                   inputFormatters: <TextInputFormatter>[
                     FilteringTextInputFormatter.digitsOnly,
                   ],
-                  textAlign: TextAlign.center,
+                  textAlign: TextAlign.start,
+                  textInputAction: widget.showAdvance
+                      ? TextInputAction.next
+                      : TextInputAction.done,
+                  onFieldSubmitted: (_) {
+                    if (widget.showAdvance) {
+                      _advanceFocusNode.requestFocus();
+                    } else {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                    }
+                  },
                   decoration: InputDecoration(labelText: l10n.totalAmountLabel),
                   onChanged: (_) {
                     _markTouched();
@@ -320,15 +337,18 @@ class OrderFormState extends State<OrderForm> {
                 ),
               ),
               if (widget.showAdvance) ...<Widget>[
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.columnGap),
                 Expanded(
                   child: TextFormField(
                     controller: _advanceController,
+                    focusNode: _advanceFocusNode,
                     keyboardType: TextInputType.number,
                     inputFormatters: <TextInputFormatter>[
                       FilteringTextInputFormatter.digitsOnly,
                     ],
-                    textAlign: TextAlign.center,
+                    textAlign: TextAlign.start,
+                    textInputAction: TextInputAction.next,
+                    onFieldSubmitted: (_) => _notesFocusNode.requestFocus(),
                     decoration: InputDecoration(labelText: l10n.advanceLabel),
                     onChanged: (_) {
                       _markTouched();
@@ -347,13 +367,13 @@ class OrderFormState extends State<OrderForm> {
           if (widget.showAdvance && price > 0) ...<Widget>[
             const SizedBox(height: 6),
             Text(
-              '${l10n.remainingLabel}: ${formatNumber(context, remaining)}',
+              l10n.remainingAmount(formatNumber(context, remaining)),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
-          const SizedBox(height: 12),
+          SizedBox(height: AppSpacing.fieldGap),
           _popupField(
             key: 'status',
             label: l10n.statusLabel,
@@ -362,10 +382,14 @@ class OrderFormState extends State<OrderForm> {
             labelFor: (String code) => orderStatusLabel(l10n, code),
             onSelected: (String code) => setState(() => _status = code),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: AppSpacing.fieldGap),
           RemarksField(
             label: l10n.moreInstructionsLabel,
             controller: _notesController,
+            focusNode: _notesFocusNode,
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) =>
+                FocusManager.instance.primaryFocus?.unfocus(),
           ),
         ],
       ),

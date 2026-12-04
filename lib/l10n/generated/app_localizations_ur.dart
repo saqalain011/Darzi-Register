@@ -217,6 +217,11 @@ class AppLocalizationsUr extends AppLocalizations {
   String get remainingLabel => 'باقی';
 
   @override
+  String remainingAmount(String amount) {
+    return 'باقی: Rs $amount';
+  }
+
+  @override
   String get paymentAmountLabel => 'رقم';
 
   @override
