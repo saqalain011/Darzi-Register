@@ -104,6 +104,11 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
 
   FocusNode _fieldFocus() => FocusNode()..addListener(() => setState(() {}));
 
+  /// Rebuilds so [PopScope.canPop] reflects the latest edited values.
+  void _onEdited() {
+    if (mounted) setState(() {});
+  }
+
   /// Values captured after the last load/save. Comparing them to the current
   /// values drives the "Discard changes?" dialog without duplicate state.
   List<Object?> _currentValues() => <Object?>[
@@ -145,6 +150,15 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
     _customerNumberFocusNode = _fieldFocus();
     _addressFocusNode = _fieldFocus();
     _notesFocusNode = _fieldFocus();
+    for (final TextEditingController controller in <TextEditingController>[
+      _nameController,
+      _phoneController,
+      _addressController,
+      _notesController,
+      _customerNumberController,
+    ]) {
+      controller.addListener(_onEdited);
+    }
     _addressController.text = customer?.address ?? '';
     _notesController.text = customer?.notes ?? '';
     _customerNumberController.text = customer?.customerNo.toString() ?? '';
@@ -206,6 +220,15 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
 
   @override
   void dispose() {
+    for (final TextEditingController controller in <TextEditingController>[
+      _nameController,
+      _phoneController,
+      _addressController,
+      _notesController,
+      _customerNumberController,
+    ]) {
+      controller.removeListener(_onEdited);
+    }
     _nameController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
@@ -233,8 +256,11 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
   static const String _shalwar = MeasurementGarment.shalwar;
   static const String _suit = MeasurementGarment.suit;
 
+  /// Measurement keys are scoped per section: qameez and shalwar both have a
+  /// `length`/`width` field, so sharing a key would make one field overwrite
+  /// the other and save duplicate section sets.
   String _stateKey(String section, MeasurementFieldDef field) =>
-      field.key == 'notes' ? '$section.notes' : field.key;
+      '$section.${field.key}';
 
   /// Creates one piece of state for every distinct measurement field.
   void _initializeMeasurementFields() {

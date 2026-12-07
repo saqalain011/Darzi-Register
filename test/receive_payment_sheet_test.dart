@@ -68,38 +68,39 @@ void main() {
     ),
   ];
 
-  testWidgets('lists customers with dues first and saves through the shared sheet', (
-    WidgetTester tester,
-  ) async {
-    final List<Payment> saved = <Payment>[];
-    await tester.pumpWidget(
-      _host(orders, customers, (Payment payment) async {
-        saved.add(payment);
-        return true;
-      }),
-    );
-    await tester.tap(find.text('open sheet'));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'lists customers with dues first and saves through the shared sheet',
+    (WidgetTester tester) async {
+      final List<Payment> saved = <Payment>[];
+      await tester.pumpWidget(
+        _host(orders, customers, (Payment payment) async {
+          saved.add(payment);
+          return true;
+        }),
+      );
+      await tester.tap(find.text('open sheet'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Receive payment'), findsOneWidget);
-    final Rect hanif = tester.getRect(find.text('Hanif'));
-    final Rect noDues = tester.getRect(find.text('No Dues'));
-    expect(hanif.top, lessThan(noDues.top));
+      expect(find.text('Receive payment'), findsOneWidget);
+      final Rect hanif = tester.getRect(find.text('Hanif'));
+      final Rect noDues = tester.getRect(find.text('No Dues'));
+      expect(hanif.top, lessThan(noDues.top));
 
-    await tester.tap(find.text('Hanif'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(OrderCard));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Hanif'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(OrderCard));
+      await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField).first, '100');
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, '100');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
 
-    expect(saved, hasLength(1));
-    expect(saved.single.amount, 100);
-    expect(saved.single.orderId, 2);
-    expect(find.text('Receive payment'), findsNothing);
-  });
+      expect(saved, hasLength(1));
+      expect(saved.single.amount, 100);
+      expect(saved.single.orderId, 2);
+      expect(find.text('Receive payment'), findsNothing);
+    },
+  );
 
   testWidgets('shows no pending balance when nothing is unpaid', (
     WidgetTester tester,

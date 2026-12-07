@@ -5,8 +5,8 @@ import '../utils/formatters.dart';
 
 /// A small integer stepper used for counts such as pockets or quantity.
 ///
-/// It uses rounded plus/minus icons so it cannot be confused with the single
-/// `Icons.add` in the bottom navigation bar.
+/// The minus/plus controls are fixed-size icon buttons so the row never
+/// overflows on a 320 dp screen with a large font scale.
 class CountStepper extends StatefulWidget {
   const CountStepper({
     super.key,
@@ -49,6 +49,22 @@ class _CountStepperState extends State<CountStepper> {
 
   void _onFocusChanged() => setState(() {});
 
+  Widget _stepButton({
+    required IconData icon,
+    required String tooltip,
+    required bool enabled,
+    required VoidCallback onPressed,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: enabled ? onPressed : null,
+        borderRadius: BorderRadius.circular(6),
+        child: SizedBox(width: 24, height: 40, child: Icon(icon, size: 18)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -74,32 +90,27 @@ class _CountStepperState extends State<CountStepper> {
             textDirection: TextDirection.ltr,
             child: Row(
               children: <Widget>[
-                IconButton(
+                _stepButton(
+                  icon: Icons.remove_rounded,
                   tooltip: l10n.decreaseTooltip,
-                  onPressed: canDecrease
-                      ? () {
-                          widget.onChanged(widget.value - 1);
-                        }
-                      : null,
-                  icon: const Icon(Icons.remove_rounded),
-                  visualDensity: VisualDensity.compact,
+                  enabled: canDecrease,
+                  onPressed: () => widget.onChanged(widget.value - 1),
                 ),
                 Expanded(
-                  child: Text(
-                    valueText,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      valueText,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
                 ),
-                IconButton(
+                _stepButton(
+                  icon: Icons.add_rounded,
                   tooltip: l10n.increaseTooltip,
-                  onPressed: canIncrease
-                      ? () {
-                          widget.onChanged(widget.value + 1);
-                        }
-                      : null,
-                  icon: const Icon(Icons.add_rounded),
-                  visualDensity: VisualDensity.compact,
+                  enabled: canIncrease,
+                  onPressed: () => widget.onChanged(widget.value + 1),
                 ),
               ],
             ),

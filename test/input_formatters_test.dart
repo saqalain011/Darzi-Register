@@ -121,14 +121,8 @@ void main() {
     });
 
     test('pasted international and local numbers are normalised', () {
-      expect(
-        _apply(formatter, '', '+92 300 1234567').text,
-        '0300-1234567',
-      );
-      expect(
-        _apply(formatter, '', '0300-1234567').text,
-        '0300-1234567',
-      );
+      expect(_apply(formatter, '', '+92 300 1234567').text, '0300-1234567');
+      expect(_apply(formatter, '', '0300-1234567').text, '0300-1234567');
       expect(_apply(formatter, '', '0300-123456789').text, '0300-1234567');
     });
 
