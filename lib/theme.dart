@@ -21,11 +21,19 @@ class AppTheme {
   static const Color fieldBorder = Color(0xFFD5DBE5);
   static const Color ink = Color(0xFF1F2937);
   static const Color muted = Color(0xFF6B7280);
-  static const Color darkBackground = Color(0xFF111827);
-  static const Color darkSurface = Color(0xFF1F2937);
-  static const Color nearWhite = Color(0xFFF9FAFB);
-  static const Color darkMuted = Color(0xFFCBD5E1);
-  static const Color softBorderDark = Color(0xFF374151);
+  // Dark (AMOLED) palette. Light theme constants above are unchanged.
+  static const Color darkBackground = Color(0xFF000000);
+  static const Color darkSurface = Color(0xFF141414);
+  static const Color nearWhite = Color(0xFFF2F2F2);
+  static const Color darkMuted = Color(0xFF9A9A9A);
+  static const Color softBorderDark = Color(0xFF2E2E2E);
+  static const Color hairlineDark = Color(0xFF262626);
+  static const Color onPrimaryDark = Color(0xFF0B1220);
+  static const Color errorDark = Color(0xFFFF8A80);
+  static const Color onErrorDark = Color(0xFF0B1220);
+  static const Color errorContainerDark = Color(0xFF4A1D1D);
+  static const Color onErrorContainerDark = Color(0xFFFFCDD2);
+  static const Color heroPlaceholderDark = Color(0xFF1E1E1E);
 
   /// Tick/selection colours shared by checkboxes, radios and selected chips.
   static const Color uncheckedBoxBorder = Color(0xFF9AA3B2);
@@ -38,8 +46,8 @@ class AppTheme {
   /// never hardcode them.
   static const Color skeletonBaseLight = Color(0xFFE3E8F0);
   static const Color skeletonHighlightLight = Color(0xFFF3F5FA);
-  static const Color skeletonBaseDark = Color(0xFF2B3646);
-  static const Color skeletonHighlightDark = Color(0xFF374357);
+  static const Color skeletonBaseDark = Color(0xFF141414);
+  static const Color skeletonHighlightDark = Color(0xFF1E1E1E);
 
   static ThemeData get light => _buildTheme(Brightness.light);
   static ThemeData get dark => _buildTheme(Brightness.dark);
@@ -67,27 +75,31 @@ class AppTheme {
     final ColorScheme colors = isDark
         ? base.copyWith(
             primary: lightBlue,
-            onPrimary: darkBackground,
-            primaryContainer: const Color(0xFF1E3A8A),
-            onPrimaryContainer: const Color(0xFFDBEAFE),
+            onPrimary: onPrimaryDark,
+            primaryContainer: const Color(0xFF14213D),
+            onPrimaryContainer: const Color(0xFFBFDBFE),
             secondary: lightBlue,
-            onSecondary: darkBackground,
-            secondaryContainer: const Color(0xFF1E3A8A),
-            onSecondaryContainer: const Color(0xFFDBEAFE),
+            onSecondary: onPrimaryDark,
+            secondaryContainer: const Color(0xFF14213D),
+            onSecondaryContainer: const Color(0xFFBFDBFE),
             tertiary: lightBlue,
-            onTertiary: darkBackground,
-            tertiaryContainer: const Color(0xFF1E3A8A),
-            onTertiaryContainer: const Color(0xFFDBEAFE),
+            onTertiary: onPrimaryDark,
+            tertiaryContainer: const Color(0xFF14213D),
+            onTertiaryContainer: const Color(0xFFBFDBFE),
             surface: darkBackground,
             onSurface: nearWhite,
             onSurfaceVariant: darkMuted,
-            surfaceContainerLowest: const Color(0xFF0B1220),
-            surfaceContainerLow: const Color(0xFF172033),
+            surfaceContainerLowest: darkBackground,
+            surfaceContainerLow: darkSurface,
             surfaceContainer: darkSurface,
-            surfaceContainerHigh: const Color(0xFF2A3648),
-            surfaceContainerHighest: const Color(0xFF374151),
-            outline: const Color(0xFF4B5563),
-            outlineVariant: softBorderDark,
+            surfaceContainerHigh: darkSurface,
+            surfaceContainerHighest: const Color(0xFF1E1E1E),
+            outline: softBorderDark,
+            outlineVariant: hairlineDark,
+            error: errorDark,
+            onError: onErrorDark,
+            errorContainer: errorContainerDark,
+            onErrorContainer: onErrorContainerDark,
             inverseSurface: nearWhite,
             onInverseSurface: ink,
             inversePrimary: lightBlue,
@@ -137,40 +149,108 @@ class AppTheme {
       top: Radius.circular(AppSpacing.sheetRadius),
     );
     const OutlinedBorder pillShape = StadiumBorder();
+    // Buttons use the app's existing rounded-rectangle corner radius, not a pill.
+    const OutlinedBorder buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(AppSpacing.fieldRadius)),
+    );
 
     const ButtonStyle baseButton = ButtonStyle(
-      shape: WidgetStatePropertyAll<OutlinedBorder>(pillShape),
+      shape: WidgetStatePropertyAll<OutlinedBorder>(buttonShape),
       padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
         EdgeInsets.symmetric(horizontal: 14),
       ),
       minimumSize: WidgetStatePropertyAll<Size>(Size(130, 48)),
     );
-    final ButtonStyle filledButton = baseButton.copyWith(
+    final Color surfaceColor = isDark ? colors.surfaceContainer : white;
+    final Color fieldFill = isDark ? Colors.transparent : white;
+    final Color fieldBorderColor = isDark
+        ? softBorderDark
+        : colors.outlineVariant;
+
+    // One readable type scale for the whole app. Screens should use these
+    // styles instead of hard-coded font sizes.
+    final TextTheme textTheme = Typography.material2021().black.copyWith(
+      displayLarge: TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: colors.onSurface,
+      ),
+      headlineLarge: TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: colors.onSurface,
+      ),
+      headlineMedium: TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+        color: colors.onSurface,
+      ),
+      headlineSmall: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: colors.onSurfaceVariant,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: colors.onSurface,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+        color: colors.onSurface,
+      ),
+      titleSmall: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: colors.onSurface,
+      ),
+      // bodyLarge is also the default style for EditableText (18 sp fields).
+      bodyLarge: TextStyle(fontSize: 18, color: colors.onSurface),
+      bodyMedium: TextStyle(fontSize: 17, color: colors.onSurface),
+      bodySmall: TextStyle(fontSize: 15, color: colors.onSurfaceVariant),
+      labelLarge: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: colors.onSurface,
+      ),
+      labelMedium: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: colors.onSurfaceVariant,
+      ),
+      labelSmall: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+    );
+
+    final ButtonStyle readableButton = baseButton.copyWith(
+      textStyle: WidgetStatePropertyAll<TextStyle>(textTheme.labelLarge!),
+    );
+    final ButtonStyle filledButton = readableButton.copyWith(
       backgroundColor: WidgetStatePropertyAll<Color>(colors.primary),
       foregroundColor: WidgetStatePropertyAll<Color>(colors.onPrimary),
     );
-    final ButtonStyle outlineButton = baseButton.copyWith(
+    final ButtonStyle outlineButton = readableButton.copyWith(
       foregroundColor: WidgetStatePropertyAll<Color>(colors.primary),
       side: WidgetStatePropertyAll<BorderSide>(
         BorderSide(color: colors.outline),
       ),
     );
-    final ButtonStyle textButton = baseButton.copyWith(
+    final ButtonStyle textButton = readableButton.copyWith(
       foregroundColor: WidgetStatePropertyAll<Color>(colors.primary),
     );
-
-    final Color surfaceColor = isDark ? colors.surfaceContainer : white;
-    final Color fieldFill = isDark ? colors.surfaceContainerLow : white;
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colors,
+      textTheme: textTheme,
       scaffoldBackgroundColor: colors.surface,
       appBarTheme: AppBarTheme(
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,
         centerTitle: false,
         elevation: 0,
+        titleTextStyle: textTheme.titleLarge,
+        toolbarTextStyle: textTheme.bodyMedium,
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
@@ -183,7 +263,7 @@ class AppTheme {
         border: const OutlineInputBorder(borderRadius: fieldRadius),
         enabledBorder: OutlineInputBorder(
           borderRadius: fieldRadius,
-          borderSide: BorderSide(color: colors.outlineVariant),
+          borderSide: BorderSide(color: fieldBorderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: fieldRadius,
@@ -199,14 +279,27 @@ class AppTheme {
         ),
         disabledBorder: OutlineInputBorder(
           borderRadius: fieldRadius,
-          borderSide: BorderSide(color: colors.outlineVariant),
+          borderSide: BorderSide(color: fieldBorderColor),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
-          vertical: 10,
+          vertical: 16,
         ),
-        labelStyle: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
-        floatingLabelStyle: TextStyle(fontSize: 12, color: colors.primary),
+        hintStyle: textTheme.bodyLarge!.copyWith(
+          fontSize: 17,
+          color: colors.onSurfaceVariant,
+        ),
+        labelStyle: textTheme.bodyLarge!.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+        // Explicit 14 sp floating label: Flutter's 0.75 shrink is not relied on.
+        floatingLabelStyle: textTheme.titleSmall!.copyWith(
+          fontSize: 14,
+          color: colors.primary,
+        ),
+        helperStyle: textTheme.labelMedium,
+        errorStyle: textTheme.labelMedium,
+        counterStyle: textTheme.labelMedium,
       ),
       cardTheme: CardThemeData(
         color: isDark ? colors.surfaceContainer : card,
@@ -223,6 +316,10 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(borderRadius: sheetRadius),
       ),
+      snackBarTheme: SnackBarThemeData(
+        contentTextStyle: textTheme.bodyMedium,
+        backgroundColor: isDark ? colors.surfaceContainer : card,
+      ),
       dialogTheme: DialogThemeData(
         backgroundColor: surfaceColor,
         surfaceTintColor: Colors.transparent,
@@ -230,6 +327,7 @@ class AppTheme {
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: surfaceColor,
+        textStyle: textTheme.bodyMedium,
         shape: const RoundedRectangleBorder(borderRadius: popupRadius),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(style: filledButton),
@@ -246,11 +344,14 @@ class AppTheme {
         disabledColor: colors.surfaceContainerHighest,
         side: BorderSide(color: colors.outlineVariant),
         shape: pillShape,
-        labelStyle: TextStyle(
+        labelStyle: textTheme.labelMedium!.copyWith(
           color: isDark ? colors.onPrimaryContainer : colors.primary,
-          fontSize: 12,
+          fontSize: 15,
         ),
-        secondaryLabelStyle: TextStyle(color: colors.primary, fontSize: 12),
+        secondaryLabelStyle: textTheme.labelMedium!.copyWith(
+          color: colors.primary,
+          fontSize: 15,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 6),
       ),
       checkboxTheme: CheckboxThemeData(
@@ -260,10 +361,10 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) return colors.primary;
           return isDark ? colors.surfaceContainerLow : white;
         }),
-        // Light: white tick on blue. Dark: dark tick on light-blue fill.
-        checkColor: WidgetStatePropertyAll<Color>(colors.onPrimary),
+        // The check mark stays white in both themes (as requested).
+        checkColor: const WidgetStatePropertyAll<Color>(Colors.white),
         side: BorderSide(
-          color: isDark ? colors.outline : uncheckedBoxBorder,
+          color: isDark ? softBorderDark : uncheckedBoxBorder,
           width: 1.5,
         ),
       ),
@@ -306,8 +407,8 @@ class AppTheme {
         unselectedLabelColor: colors.onSurfaceVariant,
         indicatorColor: colors.primary,
         dividerColor: colors.outlineVariant,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w600),
-        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
+        labelStyle: textTheme.titleMedium,
+        unselectedLabelStyle: textTheme.bodyMedium,
       ),
       // The Android selection handle is a blue circle under the cursor. Hide
       // it globally; numeric measurement fields also disable interactive

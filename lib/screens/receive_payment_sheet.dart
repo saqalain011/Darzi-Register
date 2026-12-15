@@ -20,11 +20,15 @@ class ReceivePaymentSheet extends StatefulWidget {
     required this.orders,
     required this.customers,
     this.savePayment,
+    this.initialOrder,
   });
 
   final List<Order> orders;
   final List<Customer> customers;
   final Future<bool> Function(Payment payment)? savePayment;
+
+  /// When opened from Order Detail, the customer and order are already known.
+  final Order? initialOrder;
 
   @override
   State<ReceivePaymentSheet> createState() => _ReceivePaymentSheetState();
@@ -107,6 +111,15 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final Order? initial = widget.initialOrder;
+    if (initial != null && initial.id != null) {
+      return AddPaymentSheet(
+        orderId: initial.id!,
+        customerId: initial.customerId,
+        remaining: initial.balance,
+        onSave: _save,
+      );
+    }
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
@@ -218,7 +231,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                 child: Text(
                   customer.name,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 17,
                     fontWeight: FontWeight.w500,
                     color: colors.onSurface,
                   ),
@@ -230,7 +243,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                 Text(
                   'Rs ${formatWesternNumber(due)}',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: colors.primary,
                   ),

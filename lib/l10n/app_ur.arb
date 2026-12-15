@@ -309,6 +309,24 @@
   "photoCancelled": "منسوخ",
   "photoPermissionDenied": "کیمرا کی اجازت نہیں ملی",
   "photoSaveFailed": "تصویر محفوظ نہیں ہو سکی",
+  "orderPhotosLabel": "تصاویر (اختیاری)",
+  "orderPhotosTitle": "تصاویر",
+  "orderPhotosHint": "تصاویر منتخب کپڑے اور ڈیزائن کو یاد رکھنے میں مدد دیتی ہیں۔",
+  "addPhoto": "تصویر شامل کریں",
+  "photoLimitReached": "فی آرڈر زیادہ سے زیادہ 3 تصاویر شامل کی جا سکتی ہیں۔",
+  "deletePhotoTitle": "تصویر حذف کریں؟",
+  "deletePhotoMessage": "یہ تصویر مستقل طور پر حذف ہو جائے گی۔",
+  "photoDeleted": "تصویر حذف ہو گئی",
+  "noOrderPhotos": "ابھی کوئی تصویر نہیں",
+  "photosCount": "{count} تصاویر",
+  "@photosCount": {
+    "description": "Number of cloth photos on an order.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "closeButton": "بند کریں",
+  "viewPhoto": "تصویر دیکھیں",
   "shopSaveFailed": "دکان کی پروفائل محفوظ نہیں ہو سکی",
   "discardChangesTitle": "تبدیلیاں ضائع کریں؟",
   "discardChangesMessage": "آپ کے پاس محفوظ نہ کی گئی تبدیلیاں ہیں۔ کیا انہیں ضائع کریں؟",
@@ -511,4 +529,38 @@
       "number": {"type": "String"}
     }
   }
+,
+  "shopTiming": "دکان کا وقت",
+  "openingTime": "کھلنے کا وقت",
+  "closingTime": "بند ہونے کا وقت",
+  "lastBackup": "آخری بیک اپ",
+  "never": "کبھی نہیں",
+  "notSetUp": "ابھی ترتیب نہیں",
+  "contactSupport": "مدد کے لیے رابطہ کریں",
+  "supportMessage": "السلام علیکم، مجھے ڈارزی رجسٹر میں مدد چاہیے۔ ورژن {version}، دکان: {shop}",
+  "@supportMessage": {
+    "description": "Prefilled WhatsApp message for support.",
+    "placeholders": {
+      "version": {"type": "String"},
+      "shop": {"type": "String"}
+    }
+  },
+  "changePhoto": "تصویر تبدیل کریں",
+  "edit": "ترمیم"
+,
+  "appVersion": "ایپ ورژن"
+,
+  "khata": "حاتہ",
+  "noDues": "کوئی بقایا نہیں",
+  "fullBalance": "مکمل بقایا",
+  "halfBalance": "آدھا",
+  "editPayment": "ادائیگی میں ترمیم",
+  "notifyReady": "واٹس ایپ پر مطلع کریں",
+  "overdueShort": "تاخیر",
+  "clearedLabel": "صاف",
+  "noOrdersForCustomer": "ابھی کوئی آرڈر نہیں",
+  "orderDateLabel": "آرڈر کی تاریخ",
+  "itemsCountLabel": "تعداد"
+,
+  "splashTagline": "پیمائش، آرڈر اور ادائیگیاں ایک جگہ۔"
 }

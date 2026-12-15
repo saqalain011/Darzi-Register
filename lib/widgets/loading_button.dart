@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 /// A filled button that shows a small spinner instead of its label while
 /// [isLoading] is true and ignores taps during that time.
@@ -59,17 +60,22 @@ class LoadingButton extends StatelessWidget {
         EdgeInsets.symmetric(horizontal: horizontalPadding),
       ),
     );
+    // Buttons never shimmer.
     if (outlined) {
-      return OutlinedButton(
+      return Skeleton.ignore(
+        child: OutlinedButton(
+          style: style,
+          onPressed: isLoading ? null : onPressed,
+          child: child,
+        ),
+      );
+    }
+    return Skeleton.ignore(
+      child: FilledButton(
         style: style,
         onPressed: isLoading ? null : onPressed,
         child: child,
-      );
-    }
-    return FilledButton(
-      style: style,
-      onPressed: isLoading ? null : onPressed,
-      child: child,
+      ),
     );
   }
 }

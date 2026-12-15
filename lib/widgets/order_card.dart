@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../features/orders/orders_logic.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -98,7 +99,7 @@ class OrderCard extends StatelessWidget {
           Text(
             orderStatusLabel(l10n, order.status),
             style: theme.textTheme.labelSmall?.copyWith(
-              fontSize: 12,
+              fontSize: 13,
               color: pillFg,
               fontWeight: FontWeight.w500,
             ),
@@ -153,10 +154,15 @@ class OrderCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: DesignTokens.space1),
-              if (onStatusTap != null)
-                GestureDetector(onTap: onStatusTap, child: pill)
-              else
-                pill,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: onStatusTap != null
+                      ? GestureDetector(onTap: onStatusTap, child: pill)
+                      : pill,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -173,6 +179,19 @@ class OrderCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: DesignTokens.space1),
+              if (order.photoCount > 0) ...<Widget>[
+                Icon(
+                  AppIcons.gallery,
+                  size: 15,
+                  color: colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  formatWesternNumber(order.photoCount),
+                  style: DesignTokens.rowSubtitle(colors.onSurfaceVariant),
+                ),
+                const SizedBox(width: DesignTokens.space1),
+              ],
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -184,15 +203,17 @@ class OrderCard extends StatelessWidget {
           ),
           if (order.price > 0) ...<Widget>[
             const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: const BorderRadius.all(Radius.circular(99)),
-              child: Container(
-                height: 4,
-                color: statusColors.progressTrack,
-                child: FractionallySizedBox(
-                  alignment: AlignmentDirectional.centerStart,
-                  widthFactor: paymentProgress(order),
-                  child: Container(color: colors.primary),
+            Skeleton.leaf(
+              child: ClipRRect(
+                borderRadius: const BorderRadius.all(Radius.circular(99)),
+                child: Container(
+                  height: 4,
+                  color: statusColors.progressTrack,
+                  child: FractionallySizedBox(
+                    alignment: AlignmentDirectional.centerStart,
+                    widthFactor: paymentProgress(order),
+                    child: Container(color: colors.primary),
+                  ),
                 ),
               ),
             ),

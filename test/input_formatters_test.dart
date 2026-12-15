@@ -55,23 +55,45 @@ void main() {
   });
 
   group('phone formatting helpers', () {
-    test('formats 11 digits with a dash after the fourth', () {
+    test('03 numbers format with a dash after the fourth digit', () {
       expect(formatPhone('03001234567'), '0300-1234567');
       expect(phoneDigits('0300-1234567'), '03001234567');
       expect(isValidPhone('0300-1234567'), isTrue);
       expect(isValidPhone('0300-123'), isFalse);
     });
 
-    test('paste cases are normalised', () {
-      expect(formatPhone('+92 300 1234567'), '0300-1234567');
-      expect(formatPhone('0300-1234567'), '0300-1234567');
+    test('legacy bare 92 input still converts to the stored 03 form', () {
+      expect(formatPhone('923001234567'), '0300-1234567');
+      expect(phoneDigits('923001234567'), '03001234567');
+    });
+
+    test('international numbers keep their leading plus', () {
+      expect(formatPhone('+92 300 1234567'), '+923001234567');
+      expect(phoneDigits('+966 (50) 123-4567'), '+966501234567');
+      expect(isValidPhone('+966501234567'), isTrue);
+      expect(isValidPhone('+12345'), isFalse);
+      // Input beyond 15 digits is capped to 15 by the formatter.
+      expect(isValidPhone('+1234567890123456'), isTrue);
+    });
+
+    test('other numbers stay in free mode without grouping', () {
+      expect(formatPhone('0943-123456'), '0943123456');
+      expect(isValidPhone('0943123456'), isTrue);
+      expect(isValidPhone('0943'), isFalse);
+      expect(phoneDigits('+1234567890123456'), '+123456789012345');
+    });
+
+    test('WhatsApp capability excludes local landlines', () {
+      expect(canUseWhatsApp('03001234567'), isTrue);
+      expect(canUseWhatsApp('+966501234567'), isTrue);
+      expect(canUseWhatsApp('0943123456'), isFalse);
     });
   });
 
   group('PhoneInputFormatter', () {
     const PhoneInputFormatter formatter = PhoneInputFormatter();
 
-    test('digit by digit insertion', () {
+    test('digit by digit 03 insertion', () {
       String text = '';
       for (final String digit in '03001234567'.split('')) {
         text = _apply(formatter, text, '$text$digit').text;
@@ -80,16 +102,35 @@ void main() {
       expect(text.length, 12);
     });
 
-    test('extra digits, letters and wrong prefixes are ignored', () {
+    test('03 mode ignores extra digits and letters', () {
       String text = '';
       for (final String digit in '03001234567'.split('')) {
         text = _apply(formatter, text, '$text$digit').text;
       }
       expect(_apply(formatter, text, '${text}8').text, text);
       expect(_apply(formatter, text, '${text}a').text, text);
-      expect(_apply(formatter, '', '1').text, '');
-      expect(_apply(formatter, '', '5').text, '');
-      expect(_apply(formatter, '0', '05').text, '0');
+      expect(_apply(formatter, '0300-1234567', '0300-12345678').text, text);
+    });
+
+    test('any other first digit starts free mode', () {
+      expect(_apply(formatter, '', '9').text, '9');
+      expect(_apply(formatter, '0', '01').text, '01');
+      expect(_apply(formatter, '03', '034').text, '034');
+      expect(_apply(formatter, '', '0943123456').text, '0943123456');
+    });
+
+    test('leading plus is accepted and limited to 15 digits', () {
+      expect(_apply(formatter, '', '+966501234567').text, '+966501234567');
+      expect(
+        _apply(formatter, '', '+1234567890123456').text,
+        '+123456789012345',
+      );
+    });
+
+    test('paste strips spaces, dashes and brackets in both modes', () {
+      expect(_apply(formatter, '', '+966 (50) 123-4567').text, '+966501234567');
+      expect(_apply(formatter, '', '0300-1234567').text, '0300-1234567');
+      expect(_apply(formatter, '', '0300 1234 567').text, '0300-1234567');
     });
 
     test('backspace over the dash removes the preceding digit', () {
@@ -112,27 +153,6 @@ void main() {
       );
       expect(value.text, '0350-0123');
       expect(value.selection.baseOffset, 3);
-    });
-
-    test('wrong first and second digits are ignored key by key', () {
-      expect(_apply(formatter, '', '9').text, '');
-      expect(_apply(formatter, '0', '01').text, '0');
-      expect(_apply(formatter, '03', '034').text, '034');
-    });
-
-    test('pasted international and local numbers are normalised', () {
-      expect(_apply(formatter, '', '+92 300 1234567').text, '0300-1234567');
-      expect(_apply(formatter, '', '0300-1234567').text, '0300-1234567');
-      expect(_apply(formatter, '', '0300-123456789').text, '0300-1234567');
-    });
-
-    test('format never exceeds 12 characters including the dash', () {
-      String text = '';
-      for (final String digit in '0300123456789'.split('')) {
-        text = _apply(formatter, text, '$text$digit').text;
-      }
-      expect(text.length, 12);
-      expect(text, '0300-1234567');
     });
   });
 }

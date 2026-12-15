@@ -57,6 +57,7 @@ class FractionChips extends StatelessWidget {
       },
       borderRadius: BorderRadius.circular(12),
       child: Container(
+        constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
@@ -73,8 +74,8 @@ class FractionChips extends StatelessWidget {
           formatMeasurementText(fraction, step: step),
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
-            fontSize: 14,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            fontSize: 15,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
             color: isSelected ? colors.primary : colors.onSurface,
           ),
         ),

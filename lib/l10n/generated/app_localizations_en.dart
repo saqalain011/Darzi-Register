@@ -853,6 +853,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoSaveFailed => 'Could not save photo';
 
   @override
+  String get orderPhotosLabel => 'Photos (optional)';
+
+  @override
+  String get orderPhotosTitle => 'Photos';
+
+  @override
+  String get orderPhotosHint =>
+      'Photos help you remember the chosen cloth and design.';
+
+  @override
+  String get addPhoto => 'Add photo';
+
+  @override
+  String get photoLimitReached => 'You can add up to 3 photos per order.';
+
+  @override
+  String get deletePhotoTitle => 'Delete photo?';
+
+  @override
+  String get deletePhotoMessage => 'This photo will be permanently deleted.';
+
+  @override
+  String get photoDeleted => 'Photo deleted';
+
+  @override
+  String get noOrderPhotos => 'No photos yet';
+
+  @override
+  String photosCount(int count) {
+    return '$count photos';
+  }
+
+  @override
+  String get closeButton => 'Close';
+
+  @override
+  String get viewPhoto => 'View photo';
+
+  @override
   String get shopSaveFailed => 'Could not save shop profile';
 
   @override
@@ -1140,4 +1179,75 @@ class AppLocalizationsEn extends AppLocalizations {
   String customerNoPrefix(String number) {
     return 'Customer no. $number';
   }
+
+  @override
+  String get shopTiming => 'Shop timing';
+
+  @override
+  String get openingTime => 'Opening time';
+
+  @override
+  String get closingTime => 'Closing time';
+
+  @override
+  String get lastBackup => 'Last backup';
+
+  @override
+  String get never => 'Never';
+
+  @override
+  String get notSetUp => 'Not set up';
+
+  @override
+  String get contactSupport => 'Contact support';
+
+  @override
+  String supportMessage(String version, String shop) {
+    return 'Hi, I need help with Darzi Register. Version $version, Shop: $shop';
+  }
+
+  @override
+  String get changePhoto => 'Change photo';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get appVersion => 'App version';
+
+  @override
+  String get khata => 'Khata';
+
+  @override
+  String get noDues => 'No dues';
+
+  @override
+  String get fullBalance => 'Full balance';
+
+  @override
+  String get halfBalance => 'Half';
+
+  @override
+  String get editPayment => 'Edit payment';
+
+  @override
+  String get notifyReady => 'Notify on WhatsApp';
+
+  @override
+  String get overdueShort => 'Overdue';
+
+  @override
+  String get clearedLabel => 'Cleared';
+
+  @override
+  String get noOrdersForCustomer => 'No orders yet';
+
+  @override
+  String get orderDateLabel => 'Order date';
+
+  @override
+  String get itemsCountLabel => 'Items';
+
+  @override
+  String get splashTagline => 'Measurements, orders and payments in one place.';
 }

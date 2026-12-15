@@ -5,13 +5,28 @@ import '../l10n/generated/app_localizations.dart';
 import '../widgets/app_snackbar.dart';
 import 'input_formatters.dart';
 
-/// Converts a Pakistani mobile number into the `wa.me` country format.
+/// Converts a phone number into the `wa.me` country format.
+///
+/// `03XXXXXXXXX` becomes `92XXXXXXXXX`; numbers already starting with `+`
+/// are used as typed. Other local numbers (landlines) are not WhatsApp
+/// capable and must not be passed to this function.
 String normalizePkPhone(String phone) {
-  final String digits = phoneDigits(phone);
-  if (digits.startsWith('03') && digits.length >= 10) {
-    return '92${digits.substring(1)}';
+  final String normalized = cleanPhoneInput(phone);
+  if (normalized.startsWith('+')) return normalized.replaceFirst('+', '');
+  if (normalized.startsWith('03') && normalized.length >= 10) {
+    return '92${normalized.substring(1)}';
   }
-  return digits;
+  return normalized;
+}
+
+/// Dialling form: `03...` becomes `+923...`, `+...` stays as typed and other
+/// numbers (landlines) keep their digits.
+String normalizeCallNumber(String phone) {
+  final String normalized = cleanPhoneInput(phone);
+  if (normalized.startsWith('03') && normalized.length >= 10) {
+    return '+92${normalized.substring(1)}';
+  }
+  return normalized;
 }
 
 /// Builds a `https://wa.me/...` URI with a URL-encoded message.
@@ -27,7 +42,7 @@ Future<void> openWhatsApp(
   String phone,
   String text,
 ) async {
-  if (phoneDigits(phone).isEmpty) return;
+  if (!canUseWhatsApp(phone)) return;
   final Uri uri = buildWhatsAppUri(phone, text);
   try {
     final bool opened = await launchUrl(

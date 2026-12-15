@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../models/payment.dart';
@@ -6,6 +7,27 @@ import '../utils/formatters.dart';
 import 'app_snackbar.dart';
 import 'form_width.dart';
 import 'loading_button.dart';
+
+/// Digits-only formatter that groups the amount with thousands separators.
+class _RupeesFormatter extends TextInputFormatter {
+  const _RupeesFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final String digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) {
+      return TextEditingValue.empty;
+    }
+    final String formatted = formatWesternNumber(int.tryParse(digits) ?? 0);
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
 
 /// Bottom sheet used to record one payment.
 ///
@@ -17,11 +39,13 @@ class AddPaymentSheet extends StatefulWidget {
     required this.customerId,
     required this.remaining,
     required this.onSave,
+    this.payment,
   });
 
   final int orderId;
   final int customerId;
   final double remaining;
+  final Payment? payment;
   final Future<bool> Function(Payment payment) onSave;
 
   @override
@@ -40,7 +64,13 @@ class _AddPaymentSheetState extends State<AddPaymentSheet> {
   @override
   void initState() {
     super.initState();
-    _paidOn = dateOnly(DateTime.now());
+    _paidOn = widget.payment?.paidOn ?? dateOnly(DateTime.now());
+    if (widget.payment != null) {
+      _amountController.text = formatWesternNumber(
+        widget.payment!.amount.round(),
+      );
+      _noteController.text = widget.payment!.note ?? '';
+    }
   }
 
   @override
@@ -73,7 +103,8 @@ class _AddPaymentSheetState extends State<AddPaymentSheet> {
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final double amount = double.tryParse(_amountController.text.trim()) ?? 0;
+    final double amount =
+        double.tryParse(_amountController.text.replaceAll(',', '').trim()) ?? 0;
     setState(() {
       _isSaving = true;
       _saveFailed = false;
@@ -81,6 +112,7 @@ class _AddPaymentSheetState extends State<AddPaymentSheet> {
 
     final bool saved = await widget.onSave(
       Payment(
+        id: widget.payment?.id,
         orderId: widget.orderId,
         customerId: widget.customerId,
         amount: amount,
@@ -116,7 +148,7 @@ class _AddPaymentSheetState extends State<AddPaymentSheet> {
       child: Padding(
         padding: EdgeInsets.only(bottom: keyboard),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          padding: const EdgeInsetsDirectional.only(top: 16, bottom: 24),
           child: Form(
             key: _formKey,
             child: FormWidth(
@@ -130,7 +162,9 @@ class _AddPaymentSheetState extends State<AddPaymentSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         Text(
-                          l10n.addPaymentButton,
+                          widget.payment == null
+                              ? l10n.addPaymentButton
+                              : l10n.editPayment,
                           style: theme.textTheme.titleLarge,
                         ),
                         const SizedBox(height: 4),
@@ -141,19 +175,43 @@ class _AddPaymentSheetState extends State<AddPaymentSheet> {
                             color: colors.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
+                        if (widget.payment == null)
+                          Wrap(
+                            spacing: 8,
+                            children: <Widget>[
+                              ActionChip(
+                                label: Text(l10n.fullBalance),
+                                onPressed: () => setState(() {
+                                  _amountController.text = formatWesternNumber(
+                                    widget.remaining.round(),
+                                  );
+                                }),
+                              ),
+                              ActionChip(
+                                label: Text(l10n.halfBalance),
+                                onPressed: () => setState(() {
+                                  _amountController.text = formatWesternNumber(
+                                    (widget.remaining / 2).round(),
+                                  );
+                                }),
+                              ),
+                            ],
+                          ),
+                        const SizedBox(height: 12),
                         TextFormField(
                           controller: _amountController,
                           autofocus: true,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
+                          keyboardType: TextInputType.number,
+                          inputFormatters: const <TextInputFormatter>[
+                            _RupeesFormatter(),
+                          ],
                           decoration: InputDecoration(
                             labelText: l10n.paymentAmountLabel,
                           ),
                           validator: (String? value) {
                             final double? amount = double.tryParse(
-                              value?.trim() ?? '',
+                              (value ?? '').replaceAll(',', '').trim(),
                             );
                             if (amount == null || amount <= 0) {
                               return l10n.amountRequired;

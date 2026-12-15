@@ -1730,6 +1730,78 @@ abstract class AppLocalizations {
   /// **'Could not save photo'**
   String get photoSaveFailed;
 
+  /// No description provided for @orderPhotosLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos (optional)'**
+  String get orderPhotosLabel;
+
+  /// No description provided for @orderPhotosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get orderPhotosTitle;
+
+  /// No description provided for @orderPhotosHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos help you remember the chosen cloth and design.'**
+  String get orderPhotosHint;
+
+  /// No description provided for @addPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get addPhoto;
+
+  /// No description provided for @photoLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add up to 3 photos per order.'**
+  String get photoLimitReached;
+
+  /// No description provided for @deletePhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete photo?'**
+  String get deletePhotoTitle;
+
+  /// No description provided for @deletePhotoMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo will be permanently deleted.'**
+  String get deletePhotoMessage;
+
+  /// No description provided for @photoDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo deleted'**
+  String get photoDeleted;
+
+  /// No description provided for @noOrderPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'No photos yet'**
+  String get noOrderPhotos;
+
+  /// Number of cloth photos on an order.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} photos'**
+  String photosCount(int count);
+
+  /// No description provided for @closeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get closeButton;
+
+  /// No description provided for @viewPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'View photo'**
+  String get viewPhoto;
+
   /// No description provided for @shopSaveFailed.
   ///
   /// In en, this message translates to:
@@ -2227,6 +2299,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Customer no. {number}'**
   String customerNoPrefix(String number);
+
+  /// No description provided for @shopTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop timing'**
+  String get shopTiming;
+
+  /// No description provided for @openingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening time'**
+  String get openingTime;
+
+  /// No description provided for @closingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing time'**
+  String get closingTime;
+
+  /// No description provided for @lastBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup'**
+  String get lastBackup;
+
+  /// No description provided for @never.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get never;
+
+  /// No description provided for @notSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up'**
+  String get notSetUp;
+
+  /// No description provided for @contactSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support'**
+  String get contactSupport;
+
+  /// Prefilled WhatsApp message for support.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, I need help with Darzi Register. Version {version}, Shop: {shop}'**
+  String supportMessage(String version, String shop);
+
+  /// No description provided for @changePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get changePhoto;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @appVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get appVersion;
+
+  /// No description provided for @khata.
+  ///
+  /// In en, this message translates to:
+  /// **'Khata'**
+  String get khata;
+
+  /// No description provided for @noDues.
+  ///
+  /// In en, this message translates to:
+  /// **'No dues'**
+  String get noDues;
+
+  /// No description provided for @fullBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Full balance'**
+  String get fullBalance;
+
+  /// No description provided for @halfBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Half'**
+  String get halfBalance;
+
+  /// No description provided for @editPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit payment'**
+  String get editPayment;
+
+  /// No description provided for @notifyReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify on WhatsApp'**
+  String get notifyReady;
+
+  /// No description provided for @overdueShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get overdueShort;
+
+  /// No description provided for @clearedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared'**
+  String get clearedLabel;
+
+  /// No description provided for @noOrdersForCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders yet'**
+  String get noOrdersForCustomer;
+
+  /// No description provided for @orderDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Order date'**
+  String get orderDateLabel;
+
+  /// No description provided for @itemsCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get itemsCountLabel;
+
+  /// No description provided for @splashTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements, orders and payments in one place.'**
+  String get splashTagline;
 }
 
 class _AppLocalizationsDelegate

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../theme.dart';
 import 'app_icons.dart';
@@ -48,20 +49,26 @@ class HeroHeader extends StatelessWidget {
                   fit: StackFit.expand,
                   children: <Widget>[
                     if (hasPhoto)
-                      Image(
-                        image: photo!,
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        height: double.infinity,
+                      Skeleton.leaf(
+                        child: Image(
+                          image: photo!,
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          height: double.infinity,
+                        ),
                       )
                     else
-                      Container(
-                        color: AppTheme.heroPlaceholder,
-                        child: Center(
-                          child: Icon(
-                            AppIcons.shop,
-                            size: 72,
-                            color: colors.primary.withValues(alpha: 0.35),
+                      Skeleton.leaf(
+                        child: Container(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppTheme.heroPlaceholderDark
+                              : AppTheme.heroPlaceholder,
+                          child: Center(
+                            child: Icon(
+                              AppIcons.shop,
+                              size: 72,
+                              color: colors.primary.withValues(alpha: 0.35),
+                            ),
                           ),
                         ),
                       ),

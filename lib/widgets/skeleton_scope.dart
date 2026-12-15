@@ -7,64 +7,71 @@ import '../theme.dart';
 
 /// Shared loading wrapper.
 ///
-/// The skeleton is shown immediately on the first load, stays visible for at
-/// least [minDuration], then cross-fades to the real content. Later silent
-/// refreshes keep the old content on screen because [isLoading] never becomes
-/// true for them.
+/// A skeleton is considered only for the very first load after the app starts,
+/// and only when that load is still pending after [delay]. Tab switches,
+/// pull-to-refresh and silent refreshes never show it.
 class AppSkeleton extends StatefulWidget {
   const AppSkeleton({
     super.key,
     required this.isLoading,
     required this.child,
-    this.minDuration = const Duration(milliseconds: 500),
+    this.fakeChild,
+    this.delay = const Duration(milliseconds: 300),
     this.fadeDuration = const Duration(milliseconds: 250),
   });
 
   final bool isLoading;
+
+  /// The real screen built from the real data.
   final Widget child;
-  final Duration minDuration;
+
+  /// The *same* screen widgets built from fake data. Used only while shimmering.
+  final Widget? fakeChild;
+
+  final Duration delay;
   final Duration fadeDuration;
+
+  static bool _firstLoadConsumed = false;
+
+  /// Test hook: lets each test exercise the first-load path.
+  static void resetFirstLoadForTesting() => _firstLoadConsumed = false;
 
   @override
   State<AppSkeleton> createState() => _AppSkeletonState();
 }
 
 class _AppSkeletonState extends State<AppSkeleton> {
+  bool _loading = false;
   bool _showSkeleton = false;
-  DateTime? _started;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _showSkeleton = widget.isLoading;
-    if (_showSkeleton) _started = DateTime.now();
+    _loading = widget.isLoading;
+    _maybeStartFirstLoadGate();
   }
 
   @override
   void didUpdateWidget(covariant AppSkeleton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isLoading && !oldWidget.isLoading) {
+    _loading = widget.isLoading;
+    if (!_loading) {
       _timer?.cancel();
-      _showSkeleton = true;
-      _started = DateTime.now();
-    } else if (!widget.isLoading && _showSkeleton) {
-      final Duration elapsed = DateTime.now().difference(
-        _started ?? DateTime.now(),
-      );
-      final Duration remaining = widget.minDuration - elapsed;
-      if (remaining <= Duration.zero) {
-        _showSkeleton = false;
-      } else {
-        _timer?.cancel();
-        _timer = Timer(remaining, _hide);
-      }
+      if (_showSkeleton) setState(() => _showSkeleton = false);
+      return;
     }
+    _maybeStartFirstLoadGate();
   }
 
-  void _hide() {
-    if (!mounted) return;
-    setState(() => _showSkeleton = false);
+  void _maybeStartFirstLoadGate() {
+    if (!_loading || AppSkeleton._firstLoadConsumed) return;
+    AppSkeleton._firstLoadConsumed = true;
+    _timer?.cancel();
+    _timer = Timer(widget.delay, () {
+      if (!mounted || !_loading) return;
+      setState(() => _showSkeleton = true);
+    });
   }
 
   @override
@@ -99,7 +106,9 @@ class _AppSkeletonState extends State<AppSkeleton> {
       enabled: _showSkeleton,
       effect: effect,
       ignorePointers: true,
-      child: widget.child,
+      child: _showSkeleton && widget.fakeChild != null
+          ? widget.fakeChild!
+          : widget.child,
     );
 
     return IgnorePointer(

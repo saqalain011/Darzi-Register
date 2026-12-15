@@ -50,29 +50,56 @@ class NameInputFormatter extends TextInputFormatter {
   }
 }
 
-/// Extracts phone digits, converting a leading country code 92 to 0.
-String phoneDigits(String input) {
-  String digits = input.replaceAll(RegExp(r'\D'), '');
-  if (digits.startsWith('92') && digits.length >= 11) {
-    return '0${digits.substring(2)}';
+/// Strips spaces, dashes, brackets and other punctuation from a phone number.
+///
+/// A leading `+` is preserved for international numbers. Legacy Pakistani
+/// input (`923...` or a bare 10-digit `3...`) is converted to the stored
+/// `03...` form so existing rows keep working.
+String cleanPhoneInput(String input) {
+  final String trimmed = input.trim();
+  final bool international = trimmed.startsWith('+');
+  String digits = trimmed.replaceAll(RegExp(r'\D'), '');
+
+  if (!international) {
+    if (digits.startsWith('92') && digits.length >= 11) {
+      digits = '0${digits.substring(2)}';
+    } else if (digits.startsWith('3') && digits.length == 10) {
+      digits = '0$digits';
+    }
   }
-  if (digits.startsWith('3') && digits.length == 10) {
-    return '0$digits';
-  }
-  return digits;
+
+  final bool pk = digits.startsWith('03');
+  final int maxDigits = pk ? 11 : 15;
+  if (digits.length > maxDigits) digits = digits.substring(0, maxDigits);
+  return international ? '+$digits' : digits;
 }
 
-/// Formats digits as 03XX-XXXXXXX (11 digits maximum).
+/// Storage form: plain digits, with an optional leading `+` for international
+/// numbers. No dashes or spaces are ever written to the database.
+String phoneDigits(String input) => cleanPhoneInput(input);
+
+/// Display form. A `03...` number is grouped as `03XX-XXXXXXX`; all other
+/// numbers are shown exactly as stored (with their optional `+`).
 String formatPhone(String input) {
-  String digits = phoneDigits(input);
-  if (digits.length > 11) digits = digits.substring(0, 11);
-  if (digits.length <= 4) return digits;
-  return '${digits.substring(0, 4)}-${digits.substring(4)}';
+  final String normalized = cleanPhoneInput(input);
+  if (!normalized.startsWith('03') || normalized.length <= 4) return normalized;
+  return '${normalized.substring(0, 4)}-${normalized.substring(4)}';
 }
 
+/// `03` numbers must be complete; international and other numbers need
+/// 7 to 15 digits.
 bool isValidPhone(String input) {
-  final String digits = phoneDigits(input);
-  return digits.length == 11 && digits.startsWith('03');
+  final String normalized = cleanPhoneInput(input);
+  if (normalized.startsWith('03')) return normalized.length == 11;
+  final String digits = normalized.replaceAll('+', '');
+  return digits.length >= 7 && digits.length <= 15;
+}
+
+/// True when a number can be opened in WhatsApp: `03...` and `+...` numbers
+/// only. Landlines and other local numbers get the Call button only.
+bool canUseWhatsApp(String input) {
+  final String normalized = cleanPhoneInput(input);
+  return normalized.startsWith('03') || normalized.startsWith('+');
 }
 
 class PhoneInputFormatter extends TextInputFormatter {
@@ -87,33 +114,35 @@ class PhoneInputFormatter extends TextInputFormatter {
     final int rawCursor = (newValue.selection.baseOffset)
         .clamp(0, text.length)
         .toInt();
-    final String beforeCursor = text.substring(0, rawCursor);
 
-    String digits = phoneDigits(text);
+    String normalized = cleanPhoneInput(text);
 
-    // Wrong first digits are ignored key-by-key (nothing changes).
-    if (digits.isNotEmpty && !digits.startsWith('0')) return oldValue;
-    if (digits.length >= 2 && digits[1] != '3') return oldValue;
-    if (digits.length > 11) digits = digits.substring(0, 11);
-
-    // Backspace over the dash should remove the digit before the dash too.
+    // Backspace over the dash removes the digit before the dash too.
     final bool removedDash =
         oldValue.text.length == text.length + 1 &&
         rawCursor < oldValue.text.length &&
         oldValue.text[rawCursor] == '-';
     if (removedDash) {
-      int digitIndex = phoneDigits(beforeCursor).length - 1;
-      final List<String> parts = digits.split('');
-      if (digitIndex >= 0 && digitIndex < parts.length) {
-        parts.removeAt(digitIndex);
-        digits = parts.join();
+      final String prefixDigits = cleanPhoneInput(text.substring(0, rawCursor))
+          .replaceAll('+', '');
+      final int digitIndex = prefixDigits.length - 1;
+      final int offsetInNormalized =
+          digitIndex + (normalized.startsWith('+') ? 1 : 0);
+      if (digitIndex >= 0 &&
+          offsetInNormalized >= 0 &&
+          offsetInNormalized < normalized.length) {
+        normalized = normalized.replaceFirst(
+          normalized[offsetInNormalized],
+          '',
+          offsetInNormalized,
+        );
       }
     }
 
-    final String formatted = formatPhone(digits);
-    int digitsBefore = phoneDigits(beforeCursor).length;
-    if (digitsBefore > digits.length) digitsBefore = digits.length;
-    int offset = digitsBefore <= 4 ? digitsBefore : digitsBefore + 1;
+    final String formatted = formatPhone(normalized);
+    final String prefix = cleanPhoneInput(text.substring(0, rawCursor));
+    int offset = prefix.length;
+    if (formatted.contains('-') && offset > 4) offset += 1;
     if (offset > formatted.length) offset = formatted.length;
 
     return TextEditingValue(

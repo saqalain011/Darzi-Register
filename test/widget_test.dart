@@ -1,5 +1,6 @@
 import 'package:darzi_register/features/navigation/main_tab_controller.dart';
-import 'package:darzi_register/main.dart';
+import 'package:darzi_register/l10n/generated/app_localizations.dart';
+import 'package:darzi_register/screens/main_shell.dart';
 import 'package:darzi_register/ui/design/app_icons.dart';
 import 'package:darzi_register/widgets/app_bottom_bar.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +10,13 @@ void main() {
   testWidgets('starts on the Home tab', (WidgetTester tester) async {
     MainTabController.instance.selectTab(0);
     addTearDown(() => MainTabController.instance.selectTab(0));
-    await tester.pumpWidget(const DarziRegisterApp());
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const MainShell(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(MainTabController.instance.selectedIndex, 0);
@@ -24,7 +31,13 @@ void main() {
     tester.view.padding = const FakeViewPadding(bottom: 48);
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const DarziRegisterApp());
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const MainShell(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     final double screenHeight =
@@ -47,7 +60,13 @@ void main() {
   testWidgets('center Add button opens Add Customer and keeps the tab', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const DarziRegisterApp());
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const MainShell(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // Switch to Orders first, so we can prove the bar keeps this tab.
@@ -74,7 +93,13 @@ void main() {
   testWidgets('the flat Add pill stays inside the bar and is tappable', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const DarziRegisterApp());
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const MainShell(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     final Finder addButton = find.descendant(

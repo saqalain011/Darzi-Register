@@ -23,6 +23,24 @@ class Customer {
     this.due = 0,
   });
 
+  /// Realistic placeholder used only to shimmer the real customer tile.
+  factory Customer.fake(int index) => Customer(
+    id: index + 1,
+    customerNo: index + 1,
+    name: <String>[
+      'Abdul Rehman Khan',
+      'Muhammad Awais',
+      'Khursheed Ahmad',
+      'Sana Mahmood',
+      'Fatima Begum',
+      'Zain ul Abidin',
+    ][index % 6],
+    phone: '0300-1234567',
+    hasOrders: index.isEven,
+    due: index % 3 == 0 ? 4500 : 0,
+    createdAt: DateTime(2026, 1, 15),
+  );
+
   /// Database id. Null until the customer has been inserted.
   final int? id;
 

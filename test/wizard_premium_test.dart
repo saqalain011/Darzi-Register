@@ -112,6 +112,56 @@ void main() {
     );
   });
 
+  testWidgets('connector ends exactly on the circle circumferences', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(wizard());
+    await tester.pumpAndSettle();
+    final SemanticsHandle handle = tester.ensureSemantics();
+
+    final List<Rect> circles = <Rect>[
+      for (int index = 0; index < 3; index++)
+        tester.getRect(
+          find.byKey(ValueKey<String>('step_circle_shape_$index')),
+        ),
+    ];
+    expect(circles, hasLength(3));
+
+    for (int index = 0; index < 2; index++) {
+      final Rect line = tester.getRect(
+        find.byKey(ValueKey<String>('progress_connector_${index}_base')),
+      );
+      expect(line.left, closeTo(circles[index].right, 0.5));
+      expect(line.right, closeTo(circles[index + 1].left, 0.5));
+    }
+    handle.dispose();
+  });
+
+  testWidgets('international and landline numbers pass phone validation', (
+    WidgetTester tester,
+  ) async {
+    for (final String number in <String>['+966501234567', '0943123456']) {
+      await tester.pumpWidget(wizard(key: UniqueKey()));
+      await tester.pumpAndSettle();
+      await tester.enterText(fieldWithLabel('Customer name'), 'Hanif');
+      await tester.enterText(fieldWithLabel('Mobile number'), number);
+      await goToStep(tester, 1);
+      expect(find.text('Measurement date'), findsOneWidget);
+    }
+  });
+
+  testWidgets('only the name field keeps a microphone button', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(wizard());
+    await tester.pumpAndSettle();
+    final Finder more = find.text('More details');
+    await tester.ensureVisible(more);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.mic_none), findsOneWidget);
+  });
+
   testWidgets('no-phone checkbox clears and disables the phone field', (
     WidgetTester tester,
   ) async {
@@ -276,7 +326,7 @@ void main() {
       );
       expect(
         checkboxTheme.checkColor!.resolve(<WidgetState>{WidgetState.selected}),
-        colors.onPrimary,
+        Colors.white,
       );
     }
   });

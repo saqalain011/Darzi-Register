@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../ui/design/order_status_colors.dart';
 
@@ -58,37 +59,39 @@ class _AppBottomBarState extends State<AppBottomBar> {
     final ColorScheme colors = Theme.of(context).colorScheme;
     final OrderStatusColors ui = OrderStatusColors.of(context);
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        height: AppBottomBar.barHeight,
-        decoration: BoxDecoration(
-          color: colors.surface,
-          border: Border(
-            top: BorderSide(color: colors.outlineVariant, width: 1),
+    return Skeleton.ignore(
+      child: SafeArea(
+        top: false,
+        child: Container(
+          height: AppBottomBar.barHeight,
+          decoration: BoxDecoration(
+            color: colors.surface,
+            border: Border(
+              top: BorderSide(color: colors.outlineVariant, width: 1),
+            ),
           ),
-        ),
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final double slotWidth =
-                constraints.maxWidth / widget.destinations.length;
-            final double pillWidth = (slotWidth - 12)
-                .clamp(0.0, 56.0)
-                .toDouble();
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final double slotWidth =
+                  constraints.maxWidth / widget.destinations.length;
+              final double pillWidth = (slotWidth - 12)
+                  .clamp(0.0, 56.0)
+                  .toDouble();
 
-            return Row(
-              children: <Widget>[
-                for (final AppBottomBarDestination destination
-                    in widget.destinations)
-                  SizedBox(
-                    width: slotWidth,
-                    child: destination.isAdd
-                        ? _addSlot(destination, colors, pillWidth)
-                        : _tab(destination, colors, ui, pillWidth),
-                  ),
-              ],
-            );
-          },
+              return Row(
+                children: <Widget>[
+                  for (final AppBottomBarDestination destination
+                      in widget.destinations)
+                    SizedBox(
+                      width: slotWidth,
+                      child: destination.isAdd
+                          ? _addSlot(destination, colors, pillWidth)
+                          : _tab(destination, colors, ui, pillWidth),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -162,7 +165,7 @@ class _AppBottomBarState extends State<AppBottomBar> {
               duration: _duration,
               curve: _curve,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: selected ? colors.onSurface : colors.onSurfaceVariant,
               ),
@@ -217,7 +220,7 @@ class _AppBottomBarState extends State<AppBottomBar> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: colors.primary,
               ),
@@ -254,7 +257,7 @@ class _Badge extends StatelessWidget {
         child: Text(
           text,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
             color: foreground,
           ),

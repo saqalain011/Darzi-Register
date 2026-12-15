@@ -25,7 +25,7 @@ void main() {
     expect(checkbox.side?.width, 1.5);
   });
 
-  testWidgets('checked checkbox uses dark tick on light blue in dark theme', (
+  testWidgets('checked checkbox keeps a white tick in dark theme', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -40,12 +40,9 @@ void main() {
     );
     const Set<WidgetState> selected = <WidgetState>{WidgetState.selected};
 
-    expect(checkbox.checkColor?.resolve(selected), AppTheme.darkBackground);
+    expect(checkbox.checkColor?.resolve(selected), Colors.white);
     expect(checkbox.fillColor?.resolve(selected), AppTheme.lightBlue);
-    expect(
-      checkbox.side?.color,
-      Theme.of(tester.element(find.byType(Checkbox))).colorScheme.outline,
-    );
+    expect(checkbox.side?.color, AppTheme.softBorderDark);
   });
 }
 

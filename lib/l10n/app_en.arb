@@ -623,6 +623,24 @@
   "photoCancelled": "Cancelled",
   "photoPermissionDenied": "Camera permission denied",
   "photoSaveFailed": "Could not save photo",
+  "orderPhotosLabel": "Photos (optional)",
+  "orderPhotosTitle": "Photos",
+  "orderPhotosHint": "Photos help you remember the chosen cloth and design.",
+  "addPhoto": "Add photo",
+  "photoLimitReached": "You can add up to 3 photos per order.",
+  "deletePhotoTitle": "Delete photo?",
+  "deletePhotoMessage": "This photo will be permanently deleted.",
+  "photoDeleted": "Photo deleted",
+  "noOrderPhotos": "No photos yet",
+  "photosCount": "{count} photos",
+  "@photosCount": {
+    "description": "Number of cloth photos on an order.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "closeButton": "Close",
+  "viewPhoto": "View photo",
   "shopSaveFailed": "Could not save shop profile",
   "discardChangesTitle": "Discard changes?",
   "discardChangesMessage": "You have unsaved changes. Discard them?",
@@ -825,4 +843,38 @@
       "number": {"type": "String"}
     }
   }
+,
+  "shopTiming": "Shop timing",
+  "openingTime": "Opening time",
+  "closingTime": "Closing time",
+  "lastBackup": "Last backup",
+  "never": "Never",
+  "notSetUp": "Not set up",
+  "contactSupport": "Contact support",
+  "supportMessage": "Hi, I need help with Darzi Register. Version {version}, Shop: {shop}",
+  "@supportMessage": {
+    "description": "Prefilled WhatsApp message for support.",
+    "placeholders": {
+      "version": {"type": "String"},
+      "shop": {"type": "String"}
+    }
+  },
+  "changePhoto": "Change photo",
+  "edit": "Edit"
+,
+  "appVersion": "App version"
+,
+  "khata": "Khata",
+  "noDues": "No dues",
+  "fullBalance": "Full balance",
+  "halfBalance": "Half",
+  "editPayment": "Edit payment",
+  "notifyReady": "Notify on WhatsApp",
+  "overdueShort": "Overdue",
+  "clearedLabel": "Cleared",
+  "noOrdersForCustomer": "No orders yet",
+  "orderDateLabel": "Order date",
+  "itemsCountLabel": "Items"
+,
+  "splashTagline": "Measurements, orders and payments in one place."
 }

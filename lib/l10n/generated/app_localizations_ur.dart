@@ -847,6 +847,46 @@ class AppLocalizationsUr extends AppLocalizations {
   String get photoSaveFailed => 'تصویر محفوظ نہیں ہو سکی';
 
   @override
+  String get orderPhotosLabel => 'تصاویر (اختیاری)';
+
+  @override
+  String get orderPhotosTitle => 'تصاویر';
+
+  @override
+  String get orderPhotosHint =>
+      'تصاویر منتخب کپڑے اور ڈیزائن کو یاد رکھنے میں مدد دیتی ہیں۔';
+
+  @override
+  String get addPhoto => 'تصویر شامل کریں';
+
+  @override
+  String get photoLimitReached =>
+      'فی آرڈر زیادہ سے زیادہ 3 تصاویر شامل کی جا سکتی ہیں۔';
+
+  @override
+  String get deletePhotoTitle => 'تصویر حذف کریں؟';
+
+  @override
+  String get deletePhotoMessage => 'یہ تصویر مستقل طور پر حذف ہو جائے گی۔';
+
+  @override
+  String get photoDeleted => 'تصویر حذف ہو گئی';
+
+  @override
+  String get noOrderPhotos => 'ابھی کوئی تصویر نہیں';
+
+  @override
+  String photosCount(int count) {
+    return '$count تصاویر';
+  }
+
+  @override
+  String get closeButton => 'بند کریں';
+
+  @override
+  String get viewPhoto => 'تصویر دیکھیں';
+
+  @override
   String get shopSaveFailed => 'دکان کی پروفائل محفوظ نہیں ہو سکی';
 
   @override
@@ -1136,4 +1176,75 @@ class AppLocalizationsUr extends AppLocalizations {
   String customerNoPrefix(String number) {
     return 'گاہک نمبر $number';
   }
+
+  @override
+  String get shopTiming => 'دکان کا وقت';
+
+  @override
+  String get openingTime => 'کھلنے کا وقت';
+
+  @override
+  String get closingTime => 'بند ہونے کا وقت';
+
+  @override
+  String get lastBackup => 'آخری بیک اپ';
+
+  @override
+  String get never => 'کبھی نہیں';
+
+  @override
+  String get notSetUp => 'ابھی ترتیب نہیں';
+
+  @override
+  String get contactSupport => 'مدد کے لیے رابطہ کریں';
+
+  @override
+  String supportMessage(String version, String shop) {
+    return 'السلام علیکم، مجھے ڈارزی رجسٹر میں مدد چاہیے۔ ورژن $version، دکان: $shop';
+  }
+
+  @override
+  String get changePhoto => 'تصویر تبدیل کریں';
+
+  @override
+  String get edit => 'ترمیم';
+
+  @override
+  String get appVersion => 'ایپ ورژن';
+
+  @override
+  String get khata => 'حاتہ';
+
+  @override
+  String get noDues => 'کوئی بقایا نہیں';
+
+  @override
+  String get fullBalance => 'مکمل بقایا';
+
+  @override
+  String get halfBalance => 'آدھا';
+
+  @override
+  String get editPayment => 'ادائیگی میں ترمیم';
+
+  @override
+  String get notifyReady => 'واٹس ایپ پر مطلع کریں';
+
+  @override
+  String get overdueShort => 'تاخیر';
+
+  @override
+  String get clearedLabel => 'صاف';
+
+  @override
+  String get noOrdersForCustomer => 'ابھی کوئی آرڈر نہیں';
+
+  @override
+  String get orderDateLabel => 'آرڈر کی تاریخ';
+
+  @override
+  String get itemsCountLabel => 'تعداد';
+
+  @override
+  String get splashTagline => 'پیمائش، آرڈر اور ادائیگیاں ایک جگہ۔';
 }

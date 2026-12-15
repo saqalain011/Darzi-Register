@@ -8,6 +8,12 @@ import '../../theme.dart';
 class DesignTokens {
   const DesignTokens._();
 
+  /// WhatsApp support number in international format (wa.me).
+  static const String supportNumber = '923249845077';
+
+  /// Splash/native launch logo. Replace this asset only, not the reference.
+  static const String splashLogoAsset = 'assets/icons/app_icon.png';
+
   static const double space1 = 8;
   static const double space2 = 16;
   static const double space3 = 24;
@@ -42,22 +48,21 @@ class DesignTokens {
   static TextStyle screenTitle(Color color) =>
       TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: color);
 
-  static TextStyle sectionLabel(Color color) => TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0.6,
-    color: color,
-  );
+  static TextStyle sectionLabel(Color color) =>
+      TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color);
 
   static TextStyle rowTitle(Color color) =>
-      TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: color);
+      TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: color);
 
   static TextStyle rowSubtitle(Color color) =>
+      TextStyle(fontSize: 15, color: color);
+
+  static TextStyle caption(Color color) =>
       TextStyle(fontSize: 13, color: color);
 
   static TextStyle heroName(Color color) =>
       TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: color);
 
   static TextStyle heroSubtitle(Color color) =>
-      TextStyle(fontSize: 13, color: color);
+      TextStyle(fontSize: 15, color: color);
 }

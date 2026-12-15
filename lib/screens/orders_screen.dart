@@ -3,25 +3,27 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+import '../features/customers/customers_refresh.dart';
 import '../features/orders/orders_logic.dart';
 import '../features/orders/orders_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/order.dart';
+import '../services/startup_cache.dart';
 import '../ui/design/app_icons.dart';
 import '../ui/design/design_tokens.dart';
 import '../ui/design/order_status_colors.dart';
 import '../utils/formatters.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/app_spacing.dart';
 import '../widgets/loading_button.dart';
 import '../widgets/order_card.dart';
 import '../widgets/order_status_chip.dart';
 import '../widgets/order_status_sheet.dart';
+import '../widgets/skeleton_scope.dart';
 import 'add_order_screen.dart';
 import 'order_detail_screen.dart';
 
-/// Premium Orders tab: one joined query, pure filtering/grouping and quick
+/// Premium Orders tab: one jfined query, pure filtering/grouping and quick
 /// status changes from the shared [OrderCard].
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key, this.repository});
@@ -36,7 +38,19 @@ class OrdersScreen extends StatefulWidget {
 class OrdersScreenState extends State<OrdersScreen> {
   late final OrdersRepository _repository;
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   Timer? _debounce;
+
+  /// Called by the shell when the already selected Orders tab is tapped.
+  void scrollToTop() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    }
+  }
 
   List<Order> _allOrders = <Order>[];
   String _query = '';
@@ -48,18 +62,33 @@ class OrdersScreenState extends State<OrdersScreen> {
   void initState() {
     super.initState();
     _repository = widget.repository ?? OrdersRepository();
-    _loadOrders();
+    CustomersRefreshNotifier.notifier.addListener(_onDataChanged);
+    final List<Order>? cached = widget.repository == null
+        ? StartupCache.orders
+        : null;
+    if (cached != null) {
+      _allOrders = cached;
+      _isLoading = false;
+    } else {
+      _loadOrders();
+    }
   }
 
   @override
   void dispose() {
+    CustomersRefreshNotifier.notifier.removeListener(_onDataChanged);
     _debounce?.cancel();
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  /// Refreshes the list from the database.
-  Future<void> reload() => _loadOrders();
+  void _onDataChanged() {
+    if (mounted) _loadOrders(silent: true);
+  }
+
+  /// Reoreshes the list from the database without flashing the cached rows.
+  Future<void> reload({bool silent = false}) => _loadOrders(silent: silent);
 
   /// Applies a status filter requested by the dashboard's "See all" actions.
   void applyStatusFilter(String? status) {
@@ -67,16 +96,13 @@ class OrdersScreenState extends State<OrdersScreen> {
     setState(() => _statusFilter = status);
   }
 
-  Future<void> _loadOrders() async {
+  Future<void> _loadOrders({bool silent = false}) async {
     final int requestId = ++_requestId;
-    final DateTime started = DateTime.now();
-    if (mounted) setState(() => _isLoading = true);
+    if (mounted && !silent && _allOrders.isEmpty) {
+      setState(() => _isLoading = true);
+    }
     try {
       final List<Order> orders = await _repository.fetchAll();
-      final Duration elapsed = DateTime.now().difference(started);
-      if (elapsed < const Duration(milliseconds: 400)) {
-        await Future<void>.delayed(const Duration(milliseconds: 400) - elapsed);
-      }
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _allOrders = orders;
@@ -230,210 +256,250 @@ class OrdersScreenState extends State<OrdersScreen> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ColorScheme colors = Theme.of(context).colorScheme;
-    final List<Order> visible = filterOrders(_allOrders, _statusFilter, _query);
-    final List<OrderGroup> groups = groupOrders(visible, DateTime.now());
     final Map<String, int> counts = statusCounts(_allOrders);
     final int active = activeOrderCount(_allOrders);
     final double due = totalRemaining(_allOrders);
 
+    final List<Order> fakeOrders = <Order>[
+      for (int index = 0; index < 5; index++) Order.fake(index, DateTime.now()),
+    ];
+    final Map<String, int> fakeCounts = statusCounts(fakeOrders);
+    final int fakeActive = activeOrderCount(fakeOrders);
+    final double fakeDue = totalRemaining(fakeOrders);
+
+    Widget scrollView(List<Widget> slivers) =>
+        CustomScrollView(controller: _scrollController, slivers: slivers);
+
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openNewOrder,
-        backgroundColor: colors.primary,
-        foregroundColor: colors.onPrimary,
-        elevation: 0,
-        shape: StadiumBorder(
-          side: BorderSide(color: colors.onPrimary, width: 2),
+      floatingActionButton: Skeleton.ignore(
+        child: FloatingActionButton.extended(
+          onPressed: _openNewOrder,
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.fieldRadius),
+            side: BorderSide(color: colors.onPrimary, width: 2),
+          ),
+          icon: Icon(AppIcons.plus, size: 18),
+          label: Text(l10n.newOrderButton),
         ),
-        icon: Icon(AppIcons.plus, size: 18),
-        label: Text(l10n.newOrderButton),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: reload,
-          child: CustomScrollView(
-            slivers: <Widget>[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.stepHeaderHorizontalPadding,
-                    vertical: DesignTokens.space2,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        l10n.ordersTitle,
-                        style: DesignTokens.screenTitle(colors.onSurface),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.ordersSummary(active, formatWesternNumber(due)),
-                        style: DesignTokens.rowSubtitle(
-                          colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+          onRefresh: () => reload(silent: true),
+          child: AppSkeleton(
+            isLoading: _isLoading,
+            fakeChild: scrollView(
+              _contentSlivers(
+                fakeOrders,
+                fakeOrders.length,
+                fakeActive,
+                fakeDue,
+                fakeCounts,
+                l10n,
               ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.listHorizontalPadding,
-                    vertical: DesignTokens.space1,
-                  ),
-                  child: SizedBox(
-                    height: 44,
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: _onSearchChanged,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: l10n.searchOrdersNewHint,
-                        prefixIcon: Icon(
-                          AppIcons.search,
-                          size: 18,
-                          color: colors.onSurfaceVariant,
-                        ),
-                        suffixIcon: _query.isNotEmpty
-                            ? IconButton(
-                                tooltip: l10n.clearFilters,
-                                icon: Icon(AppIcons.close),
-                                onPressed: _clearFilters,
-                              )
-                            : null,
-                        isDense: true,
-                      ),
+            ),
+            child: _allOrders.isEmpty && _isLoading
+                ? const SizedBox.shrink()
+                : scrollView(
+                    _contentSlivers(
+                      _allOrders,
+                      _allOrders.length,
+                      active,
+                      due,
+                      counts,
+                      l10n,
                     ),
                   ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(top: 12, bottom: 4),
-                  child: SizedBox(
-                    height: 40,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsetsDirectional.only(
-                        start: AppSpacing.listHorizontalPadding,
-                        end: AppSpacing.listHorizontalPadding,
-                      ),
-                      itemCount: 5,
-                      itemBuilder: (BuildContext context, int index) {
-                        final String? status = index == 0
-                            ? null
-                            : OrderStatus.values[index - 1];
-                        final String label = index == 0
-                            ? l10n.filterAll
-                            : orderStatusLabel(l10n, status!);
-                        final int? count = index == 4
-                            ? null
-                            : (index == 0 ? _allOrders.length : counts[status]);
-                        return Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 8),
-                          child: Center(
-                            child: _FilterChip(
-                              label: count == null ? label : '$label ($count)',
-                              selected: _statusFilter == status,
-                              onTap: () => _setStatusFilter(status),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-              if (_isLoading) ...<Widget>[
-                for (int index = 0; index < 5; index++)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: AppSpacing.listHorizontalPadding,
-                        end: AppSpacing.listHorizontalPadding,
-                        bottom: 10,
-                      ),
-                      child: Skeletonizer(
-                        enabled: true,
-                        child: const _OrderSkeletonCard(),
-                      ),
-                    ),
-                  ),
-              ] else if (_allOrders.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _EmptyState(
-                    icon: AppIcons.order,
-                    title: l10n.noOrders,
-                    message: l10n.noOrdersLine,
-                    action: LoadingButton(
-                      label: l10n.newOrderButton,
-                      icon: AppIcons.plus,
-                      onPressed: _openNewOrder,
-                    ),
-                  ),
-                )
-              else if (visible.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _EmptyState(
-                    icon: AppIcons.search,
-                    title: l10n.noMatchingOrders,
-                    message: l10n.searchOrdersNewHint,
-                    action: TextButton(
-                      onPressed: _clearFilters,
-                      child: Text(l10n.clearFilters),
-                    ),
-                  ),
-                )
-              else
-                ...groups.expand<Widget>(
-                  (OrderGroup group) => <Widget>[
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          start: AppSpacing.listHorizontalPadding,
-                          end: AppSpacing.listHorizontalPadding,
-                          top: 16,
-                          bottom: 8,
-                        ),
-                        child: Text(
-                          '${_groupLabel(l10n, group.key)} · ${group.orders.length}',
-                          style: DesignTokens.sectionLabel(
-                            colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
-                    SliverList.builder(
-                      itemCount: group.orders.length,
-                      itemBuilder: (BuildContext context, int index) {
-                        final Order order = group.orders[index];
-                        return Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            start: AppSpacing.listHorizontalPadding,
-                            end: AppSpacing.listHorizontalPadding,
-                            bottom: 10,
-                          ),
-                          child: OrderCard(
-                            order: order,
-                            onTap: () => _openDetail(order),
-                            onStatusTap: () => _changeStatus(order),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              const SliverToBoxAdapter(child: SizedBox(height: 128)),
-            ],
           ),
         ),
       ),
     );
+  }
+
+  /// The real orders layout, built from whichever rows are supplied.
+  List<Widget> _contentSlivers(
+    List<Order> orders,
+    int count,
+    int active,
+    double due,
+    Map<String, int> counts,
+    AppLocalizations l10n,
+  ) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    final List<Order> visible = count == _allOrders.length
+        ? filterOrders(orders, _statusFilter, _query)
+        : orders;
+    final List<OrderGroup> groups = groupOrders(visible, DateTime.now());
+
+    return <Widget>[
+      SliverToBoxAdapter(
+        child: Skeleton.ignore(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.stepHeaderHorizontalPadding,
+              vertical: DesignTokens.space2,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  l10n.ordersTitle,
+                  style: DesignTokens.screenTitle(colors.onSurface),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.ordersSummary(active, formatWesternNumber(due)),
+                  style: DesignTokens.rowSubtitle(colors.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpacing.listHorizontalPadding,
+            vertical: DesignTokens.space1,
+          ),
+          child: SizedBox(
+            height: 44,
+            child: TextField(
+              controller: _searchController,
+              onChanged: _onSearchChanged,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: l10n.searchOrdersNewHint,
+                prefixIcon: Icon(
+                  AppIcons.search,
+                  size: 18,
+                  color: colors.onSurfaceVariant,
+                ),
+                suffixIcon: _query.isNotEmpty
+                    ? IconButton(
+                        tooltip: l10n.clearFilters,
+                        icon: Icon(AppIcons.close),
+                        onPressed: _clearFilters,
+                      )
+                    : null,
+                isDense: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(top: 12, bottom: 4),
+          child: SizedBox(
+            height: 40,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.listHorizontalPadding,
+                end: AppSpacing.listHorizontalPadding,
+              ),
+              itemCount: 5,
+              itemBuilder: (BuildContext context, int index) {
+                final String? status = index == 0
+                    ? null
+                    : OrderStatus.values[index - 1];
+                final String label = index == 0
+                    ? l10n.filterAll
+                    : orderStatusLabel(l10n, status!);
+                final int? chipCount = index == 4
+                    ? null
+                    : (index == 0 ? count : counts[status]);
+                return Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: Skeleton.ignore(
+                    child: Center(
+                      child: _FilterChip(
+                        label: chipCount == null
+                            ? label
+                            : '$label ($chipCount)',
+                        selected: _statusFilter == status,
+                        onTap: () => _setStatusFilter(status),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+      if (count == 0)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _EmptyState(
+            icon: AppIcons.order,
+            title: l10n.noOrders,
+            message: l10n.noOrdersLine,
+            action: LoadingButton(
+              label: l10n.newOrderButton,
+              icon: AppIcons.plus,
+              onPressed: _openNewOrder,
+            ),
+          ),
+        )
+      else if (visible.isEmpty)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _EmptyState(
+            icon: AppIcons.search,
+            title: l10n.noMatchingOrders,
+            message: l10n.searchOrdersNewHint,
+            action: Skeleton.ignore(
+              child: TextButton(
+                onPressed: _clearFilters,
+                child: Text(l10n.clearFilters),
+              ),
+            ),
+          ),
+        )
+      else
+        ...groups.expand<Widget>(
+          (OrderGroup group) => <Widget>[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: AppSpacing.listHorizontalPadding,
+                  end: AppSpacing.listHorizontalPadding,
+                  top: 16,
+                  bottom: 8,
+                ),
+                child: Text(
+                  '${_groupLabel(l10n, group.key)} · ${group.orders.length}',
+                  style: DesignTokens.sectionLabel(colors.onSurfaceVariant),
+                ),
+              ),
+            ),
+            SliverList.builder(
+              itemCount: group.orders.length,
+              itemBuilder: (BuildContext context, int index) {
+                final Order order = group.orders[index];
+                return Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: AppSpacing.listHorizontalPadding,
+                    end: AppSpacing.listHorizontalPadding,
+                    bottom: 10,
+                  ),
+                  child: OrderCard(
+                    order: order,
+                    onTap: () => _openDetail(order),
+                    onStatusTap: () => _changeStatus(order),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      const SliverToBoxAdapter(child: SizedBox(height: 128)),
+    ];
   }
 }
 
@@ -479,7 +545,7 @@ class _FilterChip extends StatelessWidget {
                       ? statusColors.selectedChipText
                       : colors.onSurfaceVariant,
                 ).copyWith(
-                  fontSize: 13,
+                  fontSize: 15,
                   fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
                 ),
           ),
@@ -528,66 +594,6 @@ class _EmptyState extends StatelessWidget {
             action,
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _OrderSkeletonCard extends StatelessWidget {
-  const _OrderSkeletonCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Container(
-                      height: 12,
-                      width: 120,
-                      color: colors.surfaceContainerHighest,
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      height: 10,
-                      width: 180,
-                      color: colors.surfaceContainerHighest,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Container(
-            height: 10,
-            width: double.infinity,
-            color: colors.surfaceContainerHighest,
-          ),
-          const SizedBox(height: 10),
-          Container(
-            height: 4,
-            width: double.infinity,
-            color: colors.surfaceContainerHighest,
-          ),
-        ],
       ),
     );
   }

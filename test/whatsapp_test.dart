@@ -9,6 +9,9 @@ void main() {
 
   test('normalizePkPhone keeps numbers that are already international', () {
     expect(normalizePkPhone('+92 300 1234567'), '923001234567');
+    expect(normalizeCallNumber('+966501234567'), '+966501234567');
+    expect(normalizeCallNumber('03001234567'), '+923001234567');
+    expect(normalizeCallNumber('0943123456'), '0943123456');
   });
 
   test('buildWhatsAppUri URL-encodes the message, including Urdu text', () {

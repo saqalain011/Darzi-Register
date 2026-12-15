@@ -24,9 +24,28 @@ void main() {
     expect(theme.colorScheme.onSurfaceVariant, AppTheme.muted);
   });
 
-  test('dark theme keeps its dark palette', () {
+  test('dark theme uses the full-black AMOLED palette', () {
     final ThemeData theme = AppTheme.dark;
-    expect(theme.colorScheme.surface, const Color(0xFF111827));
-    expect(theme.scaffoldBackgroundColor, const Color(0xFF111827));
+    final ColorScheme colors = theme.colorScheme;
+    expect(colors.surface, const Color(0xFF000000));
+    expect(theme.scaffoldBackgroundColor, const Color(0xFF000000));
+    expect(colors.surfaceContainerLow, const Color(0xFF141414));
+    expect(colors.onSurface, const Color(0xFFF2F2F2));
+    expect(colors.onSurfaceVariant, const Color(0xFF9A9A9A));
+    expect(colors.primary, const Color(0xFF6D93E8));
+    expect(colors.onPrimary, const Color(0xFF0B1220));
+    expect(theme.inputDecorationTheme.fillColor, Colors.transparent);
+    expect(
+      theme.inputDecorationTheme.enabledBorder?.borderSide.color,
+      const Color(0xFF2E2E2E),
+    );
+    expect(theme.cardTheme.color, const Color(0xFF141414));
+    expect(theme.dialogTheme.backgroundColor, const Color(0xFF141414));
+    expect(theme.bottomSheetTheme.backgroundColor, const Color(0xFF141414));
+    expect(theme.popupMenuTheme.color, const Color(0xFF141414));
+    expect(
+      theme.appBarTheme.systemOverlayStyle?.statusBarIconBrightness,
+      Brightness.light,
+    );
   });
 }

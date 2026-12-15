@@ -27,16 +27,22 @@ class _MainShellState extends State<MainShell> {
   static const int _settingsIndex = 4;
 
   final MainTabController _tabs = MainTabController.instance;
+  final GlobalKey<DashboardScreenState> _dashboardKey =
+      GlobalKey<DashboardScreenState>();
   final GlobalKey<CustomersScreenState> _customersKey =
       GlobalKey<CustomersScreenState>();
   final GlobalKey<OrdersScreenState> _ordersKey =
       GlobalKey<OrdersScreenState>();
+  final GlobalKey<SettingsScreenState> _settingsKey =
+      GlobalKey<SettingsScreenState>();
 
+  // All four pages stay mounted, so their cached data and scroll offsets are
+  // preserved across tab switches.
   List<Widget> get _pages => <Widget>[
-    const DashboardScreen(),
+    DashboardScreen(key: _dashboardKey),
     CustomersScreen(key: _customersKey),
     OrdersScreen(key: _ordersKey),
-    const SettingsScreen(),
+    SettingsScreen(key: _settingsKey),
   ];
 
   int get _pageIndex => switch (_tabs.selectedIndex) {
@@ -62,14 +68,10 @@ class _MainShellState extends State<MainShell> {
   void _onTabsChanged() {
     if (!mounted) return;
     setState(() {});
-    if (_tabs.selectedIndex == _customersIndex) {
-      _customersKey.currentState?.reload();
-      if (_tabs.consumeFocusSearch()) {
-        _customersKey.currentState?.focusSearch();
-      }
+    if (_tabs.selectedIndex == _customersIndex && _tabs.consumeFocusSearch()) {
+      _customersKey.currentState?.focusSearch();
     }
     if (_tabs.selectedIndex == _ordersIndex) {
-      _ordersKey.currentState?.reload();
       _ordersKey.currentState?.applyStatusFilter(_tabs.consumeStatusFilter());
     }
   }
@@ -112,6 +114,19 @@ class _MainShellState extends State<MainShell> {
       _openAddCustomerScreen();
       return;
     }
+    if (index == _tabs.selectedIndex) {
+      switch (index) {
+        case _homeIndex:
+          _dashboardKey.currentState?.scrollToTop();
+        case _customersIndex:
+          _customersKey.currentState?.scrollToTop();
+        case _ordersIndex:
+          _ordersKey.currentState?.scrollToTop();
+        case _settingsIndex:
+          _settingsKey.currentState?.scrollToTop();
+      }
+      return;
+    }
     _tabs.selectTab(index);
   }
 
@@ -120,7 +135,7 @@ class _MainShellState extends State<MainShell> {
       MaterialPageRoute<bool>(builder: (_) => const AddCustomerScreen()),
     );
     if (saved == true) {
-      await _customersKey.currentState?.reload();
+      await _customersKey.currentState?.reload(silent: true);
       await OverdueCountNotifier.refresh();
     }
   }

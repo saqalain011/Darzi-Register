@@ -115,7 +115,7 @@ void main() {
     expect((row.children.last as Flexible).child, isA<MeasurementValueText>());
 
     final Text name = tester.widget<Text>(find.text('Length'));
-    expect(name.style?.fontSize, 14);
+    expect(name.style?.fontSize, 15);
     expect(name.style?.fontWeight, FontWeight.w400);
 
     final Finder valueFinder = find.descendant(
@@ -125,7 +125,7 @@ void main() {
     final MeasurementValueText value = tester.widget<MeasurementValueText>(
       valueFinder,
     );
-    expect(value.style?.fontSize, 16);
+    expect(value.style?.fontSize, 17);
     expect(value.style?.fontWeight, FontWeight.w700);
   });
 
@@ -137,7 +137,7 @@ void main() {
         home: Scaffold(
           body: MeasurementValueText(
             value: 38.5,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
         ),
       ),
@@ -152,7 +152,7 @@ void main() {
     expect(whole.style?.fontWeight, FontWeight.w700);
     expect(fraction.text, '1/2');
     expect(fraction.style?.fontWeight, FontWeight.w700);
-    expect(fraction.style?.fontSize, lessThan(16));
+    expect(fraction.style?.fontSize, lessThan(17));
   });
 
   testWidgets('measurement rows mirror in Urdu', (WidgetTester tester) async {

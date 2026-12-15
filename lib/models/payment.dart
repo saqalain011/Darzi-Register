@@ -28,6 +28,7 @@ class Payment {
       'customer_id': customerId,
       'amount': amount,
       'paid_on': paidOn.toIso8601String(),
+      'paid_at': paidOn.toIso8601String(),
       'note': note,
     };
   }
@@ -40,7 +41,9 @@ class Payment {
       customerId: (map['customer_id'] as num?)?.toInt() ?? 0,
       amount: _asDouble(map['amount']) ?? 0,
       paidOn:
-          DateTime.tryParse((map['paid_on'] as String?) ?? '') ??
+          DateTime.tryParse(
+            (map['paid_at'] as String?) ?? (map['paid_on'] as String?) ?? '',
+          ) ??
           DateTime.now(),
       note: map['note'] as String?,
     );

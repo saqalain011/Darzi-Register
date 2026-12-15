@@ -312,8 +312,8 @@ class _MeasurementInputBodyState extends State<_MeasurementInputBody> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final TextStyle base =
-        theme.textTheme.titleMedium ?? const TextStyle(fontSize: 16);
+    final TextStyle base = (theme.textTheme.titleMedium ?? const TextStyle())
+        .copyWith(fontSize: 20, fontWeight: FontWeight.w700);
     final bool focused = _focusNode.hasFocus && widget.enabled;
     final bool hasValue = _compose() != null;
     const BorderRadius fieldRadius = BorderRadius.all(

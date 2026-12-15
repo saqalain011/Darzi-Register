@@ -14,7 +14,12 @@ class ShopProfile {
     this.address = '',
     this.ownerName = '',
     this.photoPath = '',
+    this.openingTime = '',
+    this.closingTime = '',
   });
+
+  static const String defaultOpeningTime = '09:00';
+  static const String defaultClosingTime = '20:00';
 
   final String shopName;
   final String mobile;
@@ -22,6 +27,8 @@ class ShopProfile {
   final String address;
   final String ownerName;
   final String photoPath;
+  final String openingTime;
+  final String closingTime;
 
   @override
   bool operator ==(Object other) =>
@@ -31,11 +38,21 @@ class ShopProfile {
       other.email == email &&
       other.address == address &&
       other.ownerName == ownerName &&
-      other.photoPath == photoPath;
+      other.photoPath == photoPath &&
+      other.openingTime == openingTime &&
+      other.closingTime == closingTime;
 
   @override
-  int get hashCode =>
-      Object.hash(shopName, mobile, email, address, ownerName, photoPath);
+  int get hashCode => Object.hash(
+    shopName,
+    mobile,
+    email,
+    address,
+    ownerName,
+    photoPath,
+    openingTime,
+    closingTime,
+  );
 
   bool get isEmpty =>
       shopName.isEmpty &&
@@ -43,7 +60,9 @@ class ShopProfile {
       email.isEmpty &&
       address.isEmpty &&
       ownerName.isEmpty &&
-      photoPath.isEmpty;
+      photoPath.isEmpty &&
+      openingTime.isEmpty &&
+      closingTime.isEmpty;
 
   ShopProfile copyWith({
     String? shopName,
@@ -52,6 +71,8 @@ class ShopProfile {
     String? address,
     String? ownerName,
     String? photoPath,
+    String? openingTime,
+    String? closingTime,
   }) {
     return ShopProfile(
       shopName: shopName ?? this.shopName,
@@ -60,6 +81,8 @@ class ShopProfile {
       address: address ?? this.address,
       ownerName: ownerName ?? this.ownerName,
       photoPath: photoPath ?? this.photoPath,
+      openingTime: openingTime ?? this.openingTime,
+      closingTime: closingTime ?? this.closingTime,
     );
   }
 }
@@ -86,6 +109,8 @@ class ShopProfileStore {
       address: prefs.getString('${_prefix}address') ?? '',
       ownerName: prefs.getString('${_prefix}ownerName') ?? '',
       photoPath: prefs.getString('${_prefix}photoPath') ?? '',
+      openingTime: prefs.getString('${_prefix}openingTime') ?? '',
+      closingTime: prefs.getString('${_prefix}closingTime') ?? '',
     );
     notifier.value = profile;
     return profile;
@@ -99,6 +124,8 @@ class ShopProfileStore {
     await prefs.setString('${_prefix}address', profile.address);
     await prefs.setString('${_prefix}ownerName', profile.ownerName);
     await prefs.setString('${_prefix}photoPath', profile.photoPath);
+    await prefs.setString('${_prefix}openingTime', profile.openingTime);
+    await prefs.setString('${_prefix}closingTime', profile.closingTime);
     notifier.value = profile;
   }
 
@@ -112,6 +139,8 @@ class ShopProfileStore {
       prefs.remove('${_prefix}address'),
       prefs.remove('${_prefix}ownerName'),
       prefs.remove('${_prefix}photoPath'),
+      prefs.remove('${_prefix}openingTime'),
+      prefs.remove('${_prefix}closingTime'),
     ]);
     await deletePhotoFile(oldPath);
     notifier.value = const ShopProfile();

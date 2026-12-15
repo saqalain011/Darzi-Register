@@ -62,7 +62,7 @@ class AppSegmented extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            fontSize: 13,
+                            fontSize: 15,
                             fontWeight: index == selectedIndex
                                 ? FontWeight.w600
                                 : FontWeight.w500,

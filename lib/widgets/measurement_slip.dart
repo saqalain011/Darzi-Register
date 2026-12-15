@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
@@ -13,13 +14,35 @@ import '../models/measurement_catalog.dart';
 import '../models/measurement_set.dart';
 import '../utils/formatters.dart';
 import '../utils/input_formatters.dart';
-import 'app_spacing.dart';
 import 'measurement_input.dart';
 
-/// One compact, RTL-aware page of the shareable measurement slip.
+// The slip is always light, whatever the app theme is.
+const Color _slipWhite = Color(0xFFFFFFFF);
+const Color _slipInk = Color(0xFF1F2937);
+const Color _slipMuted = Color(0xFF6B7280);
+const Color _slipCard = Color(0xFFF4F6FA);
+const Color _slipAccent = Color(0xFF2457C5);
+const Color _slipHairline = Color(0xFFDDE2EA);
+
+const List<String> _slipFonts = <String>['NotoNaskhArabic', 'Noto Sans Arabic'];
+
+TextStyle _slipStyle(
+  double size,
+  Color color, {
+  FontWeight weight = FontWeight.normal,
+  double letterSpacing = 0,
+}) => TextStyle(
+  fontSize: size,
+  color: color,
+  fontWeight: weight,
+  letterSpacing: letterSpacing,
+  fontFamilyFallback: _slipFonts,
+);
+
+/// One compact, always-light page of the shareable measurement slip.
 ///
-/// The slip is fixed at [slipWidth] logical pixels; each page is rendered at
-/// `pixelRatio: 3` before being shared as a PNG.
+/// The slip has a fixed logical width of 360 dp and is captured at
+/// `pixelRatio: 3`, so it looks identical on every phone.
 class MeasurementSlip extends StatelessWidget {
   const MeasurementSlip({
     super.key,
@@ -32,6 +55,8 @@ class MeasurementSlip extends StatelessWidget {
     this.sections = allSections,
     this.compactHeader = false,
     this.showFooter = true,
+    this.pageLabel = '',
+    this.customerNumber = 0,
   });
 
   final Customer customer;
@@ -44,10 +69,12 @@ class MeasurementSlip extends StatelessWidget {
   final bool compactHeader;
   final bool showFooter;
 
-  static const double slipWidth = 540;
+  /// "1/2" or "2/2" on split pages.
+  final String pageLabel;
+  final int customerNumber;
 
-  /// A single image must be no taller than 1.5 times its width.
-  static const double maxImageHeight = slipWidth * 1.5;
+  static const double slipWidth = 360;
+  static const double maxImageHeight = 1400;
 
   static const List<String> allSections = <String>[
     MeasurementGarment.qameez,
@@ -56,386 +83,322 @@ class MeasurementSlip extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => _buildSlip(context, this);
-}
-
-Widget _buildSlip(BuildContext context, MeasurementSlip slip) {
-  final AppLocalizations l10n = AppLocalizations.of(context);
-  final ThemeData theme = Theme.of(context);
-  final ColorScheme colors = theme.colorScheme;
-
-  return Container(
-    width: MeasurementSlip.slipWidth,
-    color: colors.surface,
-    padding: const EdgeInsets.all(12),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        if (slip.compactHeader)
-          _compactHeader(context, theme, colors, l10n, slip)
-        else
-          _fullHeader(context, theme, colors, l10n, slip),
-        const SizedBox(height: 8),
-        for (final String section in slip.sections) ...<Widget>[
-          ..._buildSection(context, section, l10n, slip),
-        ],
-        if (slip.showFooter) ...<Widget>[
-          const SizedBox(height: 6),
-          Text(
-            l10n.appTitle,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontSize: 10,
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
-Widget _fullHeader(
-  BuildContext context,
-  ThemeData theme,
-  ColorScheme colors,
-  AppLocalizations l10n,
-  MeasurementSlip slip,
-) {
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    decoration: BoxDecoration(
-      color: colors.primary,
-      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          slip.shopName.isEmpty ? l10n.appTitle : slip.shopName,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontSize: 15,
-            color: colors.onPrimary,
-          ),
-        ),
-        if (slip.shopMobile.isNotEmpty)
-          Text(
-            formatPhone(slip.shopMobile),
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontSize: 11,
-              color: colors.onPrimary,
-            ),
-          ),
-        if (slip.shopAddress.trim().isNotEmpty)
-          Text(
-            slip.shopAddress.trim().split(RegExp(r'[\r\n]')).first,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontSize: 11,
-              color: colors.onPrimary,
-            ),
-          ),
-        const SizedBox(height: 2),
-        Row(
+  Widget build(BuildContext context) {
+    final bool isUrdu = Localizations.localeOf(context).languageCode == 'ur';
+    return Directionality(
+      textDirection: isUrdu ? ui.TextDirection.rtl : ui.TextDirection.ltr,
+      child: Container(
+        width: slipWidth,
+        color: _slipWhite,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Expanded(
-              child: Text(
-                l10n.measurementSlipTitle,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: colors.onPrimary,
+            if (pageLabel.isNotEmpty)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text(
+                  pageLabel,
+                  style: _slipStyle(11, _slipAccent, weight: FontWeight.w700),
                 ),
               ),
-            ),
-            Text(
-              formatMediumDate(context, slip.date),
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 11,
-                color: colors.onPrimary,
+            _header(context, isUrdu),
+            const SizedBox(height: 8),
+            _customerLine(context, isUrdu),
+            const SizedBox(height: 8),
+            for (final String section in sections) ...<Widget>[
+              _section(context, section, isUrdu),
+              const SizedBox(height: 8),
+            ],
+            if (showFooter) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(
+                'Darzi Register',
+                textAlign: TextAlign.center,
+                style: _slipStyle(10, _slipMuted),
               ),
-            ),
+            ],
           ],
         ),
-        const SizedBox(height: 2),
-        Text(
-          slip.customer.name,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontSize: 14,
-            color: colors.onPrimary,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        if (slip.customer.customerNo > 0)
-          Text(
-            l10n.customerNoPrefix('${slip.customer.customerNo}'),
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontSize: 11,
-              color: colors.onPrimary,
-            ),
-          ),
-        if (slip.customer.phone != null && slip.customer.phone!.isNotEmpty)
-          Text(
-            formatPhone(slip.customer.phone!),
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontSize: 11,
-              color: colors.onPrimary,
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-Widget _compactHeader(
-  BuildContext context,
-  ThemeData theme,
-  ColorScheme colors,
-  AppLocalizations l10n,
-  MeasurementSlip slip,
-) {
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
-      color: colors.primary,
-      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-    ),
-    child: Row(
-      children: <Widget>[
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                slip.shopName.isEmpty ? l10n.appTitle : slip.shopName,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: colors.onPrimary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                slip.customer.name,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontSize: 11,
-                  color: colors.onPrimary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (slip.customer.customerNo > 0)
-                Text(
-                  l10n.customerNoPrefix('${slip.customer.customerNo}'),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontSize: 10,
-                    color: colors.onPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-            ],
-          ),
-        ),
-        Text(
-          formatMediumDate(context, slip.date),
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontSize: 11,
-            color: colors.onPrimary,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _SlipField {
-  const _SlipField(
-    this.label,
-    this.value, {
-    this.numeric = false,
-    this.ticked = false,
-  });
-
-  final String label;
-  final String value;
-  final bool numeric;
-  final bool ticked;
-}
-
-List<Widget> _buildSection(
-  BuildContext context,
-  String section,
-  AppLocalizations l10n,
-  MeasurementSlip slip,
-) {
-  final MeasurementSet? set = slip.sets.cast<MeasurementSet?>().firstWhere(
-    (MeasurementSet? item) => item?.garmentType == section,
-    orElse: () => null,
-  );
-  if (set == null) return const <Widget>[];
-
-  final ThemeData theme = Theme.of(context);
-  final ColorScheme colors = theme.colorScheme;
-  final bool isUrdu = Localizations.localeOf(context).languageCode == 'ur';
-  final String title = section == MeasurementGarment.suit
-      ? l10n.featuresSection
-      : isUrdu
-      ? MeasurementCatalog.garmentLabelUr(section)
-      : MeasurementCatalog.garmentLabelEn(section);
-
-  final List<_SlipField> fields = <_SlipField>[];
-  for (final MeasurementFieldDef field in MeasurementCatalog.forGarment(
-    section,
-  )) {
-    if (field.key == 'notes') {
-      if (set.notes != null && set.notes!.isNotEmpty) {
-        fields.add(
-          _SlipField(isUrdu ? field.labelUr : field.labelEn, set.notes!),
-        );
-      }
-      continue;
-    }
-
-    switch (field.type) {
-      case MeasurementFieldType.inches:
-      case MeasurementFieldType.count:
-        final double? value = set.values[field.key];
-        if (value != null) {
-          fields.add(
-            _SlipField(
-              isUrdu ? field.labelUr : field.labelEn,
-              formatMeasurementText(value, step: field.fractionStep),
-              numeric: true,
-            ),
-          );
-        }
-      case MeasurementFieldType.choice:
-        final Object? value = set.styles[field.key];
-        if (value is String && value.isNotEmpty) {
-          final String label =
-              field.choices
-                  .cast<MeasurementChoice?>()
-                  .firstWhere(
-                    (MeasurementChoice? choice) => choice?.code == value,
-                    orElse: () => null,
-                  )
-                  ?.let(
-                    (MeasurementChoice c) => isUrdu ? c.labelUr : c.labelEn,
-                  ) ??
-              value;
-          fields.add(_SlipField(isUrdu ? field.labelUr : field.labelEn, label));
-        }
-      case MeasurementFieldType.flag:
-        // Unticked checkboxes never appear on the slip.
-        if (set.styles[field.key] == true) {
-          fields.add(
-            _SlipField(
-              isUrdu ? field.labelUr : field.labelEn,
-              '✓',
-              ticked: true,
-            ),
-          );
-        }
-      case MeasurementFieldType.text:
-        final Object? value = set.styles[field.key];
-        if (value is String && value.isNotEmpty) {
-          fields.add(_SlipField(isUrdu ? field.labelUr : field.labelEn, value));
-        }
-    }
-  }
-
-  if (fields.isEmpty) return const <Widget>[];
-
-  final List<Widget> cells = <Widget>[];
-  for (int index = 0; index < fields.length; index += 2) {
-    cells.add(
-      Row(
-        children: <Widget>[
-          Expanded(child: _fieldCell(fields[index], theme, colors)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: index + 1 < fields.length
-                ? _fieldCell(fields[index + 1], theme, colors)
-                : const SizedBox.shrink(),
-          ),
-        ],
       ),
     );
   }
 
-  return <Widget>[
-    Container(
+  Widget _header(BuildContext context, bool isUrdu) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          shopName.trim().isEmpty ? l10n.appTitle : shopName.trim(),
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _slipStyle(16, _slipInk, weight: FontWeight.w700),
+        ),
+        if (shopMobile.isNotEmpty)
+          Text(
+            formatPhone(shopMobile),
+            textAlign: TextAlign.center,
+            style: _slipStyle(11, _slipMuted),
+          ),
+        const SizedBox(height: 6),
+        const Divider(height: 1, thickness: 1, color: _slipHairline),
+      ],
+    );
+  }
+
+  Widget _customerLine(BuildContext context, bool isUrdu) {
+    final int number = customerNumber > 0
+        ? customerNumber
+        : customer.customerNo;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    customer.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _slipStyle(15, _slipInk, weight: FontWeight.w700),
+                  ),
+                  if (number > 0)
+                    Text(
+                      isUrdu
+                          ? 'گراہک #${formatWesternNumber(number)}'
+                          : 'Customer #${formatWesternNumber(number)}',
+                      style: _slipStyle(11, _slipMuted),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              DateFormat.yMMMd('en').format(date),
+              style: _slipStyle(11, _slipMuted),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        const Divider(height: 1, thickness: 1, color: _slipHairline),
+      ],
+    );
+  }
+
+  Widget _section(BuildContext context, String section, bool isUrdu) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final MeasurementSet? set = sets.cast<MeasurementSet?>().firstWhere(
+      (MeasurementSet? item) => item?.garmentType == section,
+      orElse: () => null,
+    );
+    if (set == null) return const SizedBox.shrink();
+
+    final String name = section == MeasurementGarment.suit
+        ? l10n.featuresSection
+        : isUrdu
+        ? MeasurementCatalog.garmentLabelUr(section)
+        : MeasurementCatalog.garmentLabelEn(section);
+    final String title = isUrdu ? name : name.toUpperCase();
+
+    final List<_SlipField> fields = _fieldsFor(set, isUrdu);
+    if (fields.isEmpty) return const SizedBox.shrink();
+
+    final List<Widget> rows = <Widget>[];
+    for (int index = 0; index < fields.length;) {
+      final _SlipField first = fields[index];
+      if (first.wide) {
+        rows.add(_fieldCard(first));
+        index += 1;
+        continue;
+      }
+      _SlipField? second;
+      if (index + 1 < fields.length && !fields[index + 1].wide) {
+        second = fields[index + 1];
+      }
+      rows.add(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(child: _fieldCard(first)),
+            const SizedBox(width: 6),
+            Expanded(
+              child: second == null
+                  ? const SizedBox.shrink()
+                  : _fieldCard(second),
+            ),
+          ],
+        ),
+      );
+      rows.add(const SizedBox(height: 6));
+      index += second == null ? 1 : 2;
+    }
+
+    return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        color: _slipCard,
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Text(
             title,
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+            style: _slipStyle(
+              11,
+              _slipAccent,
+              weight: FontWeight.w700,
+              letterSpacing: 1.2,
             ),
           ),
-          const SizedBox(height: 4),
-          ...cells,
+          const SizedBox(height: 6),
+          ...rows,
         ],
       ),
-    ),
-    const SizedBox(height: 8),
-  ];
-}
+    );
+  }
 
-Widget _fieldCell(_SlipField field, ThemeData theme, ColorScheme colors) {
-  final TextStyle nameStyle = theme.textTheme.bodySmall!.copyWith(
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-  );
-  final TextStyle valueStyle = theme.textTheme.bodyMedium!.copyWith(
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
-    color: colors.onSurface,
-  );
+  List<_SlipField> _fieldsFor(MeasurementSet set, bool isUrdu) {
+    final List<_SlipField> fields = <_SlipField>[];
+    for (final MeasurementFieldDef field in MeasurementCatalog.forGarment(
+      set.garmentType,
+    )) {
+      final String label = isUrdu ? field.labelUr : field.labelEn;
+      switch (field.type) {
+        case MeasurementFieldType.inches:
+        case MeasurementFieldType.count:
+          final double? value = set.values[field.key];
+          if (value != null) {
+            fields.add(
+              _SlipField(
+                label,
+                value: value,
+                step: field.fractionStep,
+                numeric: true,
+              ),
+            );
+          }
+        case MeasurementFieldType.choice:
+          final Object? value = set.styles[field.key];
+          if (value is String && value.isNotEmpty) {
+            final String text =
+                field.choices
+                    .cast<MeasurementChoice?>()
+                    .firstWhere(
+                      (MeasurementChoice? choice) => choice?.code == value,
+                      orElse: () => null,
+                    )
+                    ?.let(
+                      (MeasurementChoice choice) =>
+                          isUrdu ? choice.labelUr : choice.labelEn,
+                    ) ??
+                value;
+            fields.add(_SlipField(label, text: text));
+          }
+        case MeasurementFieldType.flag:
+          if (set.styles[field.key] == true) {
+            fields.add(_SlipField(label, text: '', chip: true));
+          }
+        case MeasurementFieldType.text:
+          final Object? value = field.key == 'notes'
+              ? set.notes
+              : set.styles[field.key];
+          if (value is String && value.isNotEmpty) {
+            fields.add(_SlipField(label, text: value, wide: true));
+          }
+      }
+    }
+    return fields;
+  }
 
-  return SizedBox(
-    height: 34,
-    child: Row(
-      children: <Widget>[
-        Expanded(
-          child: Text(
+  Widget _fieldCard(_SlipField field) {
+    if (field.chip) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: _slipWhite,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: _slipAccent, width: 1),
+        ),
+        child: Text(
+          field.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: _slipStyle(12, _slipAccent, weight: FontWeight.w600),
+        ),
+      );
+    }
+
+    final Widget value = field.numeric
+        ? MeasurementValueText(
+            value: field.value,
+            step: field.step,
+            style: _slipStyle(16, _slipInk, weight: FontWeight.w700),
+          )
+        : Text(
+            field.text,
+            maxLines: field.wide ? 3 : 1,
+            overflow: TextOverflow.ellipsis,
+            style: _slipStyle(16, _slipInk, weight: FontWeight.w700),
+          );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: _slipWhite,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: _slipHairline, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
             field.label,
-            style: nameStyle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: _slipStyle(10, _slipMuted),
           ),
-        ),
-        const SizedBox(width: 4),
-        Flexible(
-          child: field.ticked
-              ? Icon(Icons.check_box, size: 16, color: colors.primary)
-              : field.numeric
-              ? MeasurementValueText(
-                  value: parseMeasurement(field.value),
-                  style: valueStyle,
-                )
-              : Text(
-                  field.value,
-                  textAlign: TextAlign.end,
-                  style: valueStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 2),
+          value,
+        ],
+      ),
+    );
+  }
 }
 
-/// Holds all three candidate pages off-screen so their sizes can be measured.
+class _SlipField {
+  const _SlipField(
+    this.label, {
+    this.text = '',
+    this.value,
+    this.step = 0.25,
+    this.numeric = false,
+    this.wide = false,
+    this.chip = false,
+  });
+
+  final String label;
+  final String text;
+  final double? value;
+  final double step;
+  final bool numeric;
+  final bool wide;
+  final bool chip;
+}
+
+extension _Let<T> on T {
+  R let<R>(R Function(T value) function) => function(this);
+}
+
+/// The three candidate pages kept laid out so the sharpest one can be picked.
 class MeasurementSlipPack extends StatelessWidget {
   const MeasurementSlipPack({
     super.key,
@@ -462,54 +425,49 @@ class MeasurementSlipPack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    MeasurementSlip page(List<String> sections, {String label = ''}) =>
+        MeasurementSlip(
+          customer: customer,
+          sets: sets,
+          shopName: shopName,
+          shopMobile: shopMobile,
+          shopAddress: shopAddress,
+          date: date,
+          sections: sections,
+          compactHeader: label.isNotEmpty,
+          showFooter: label.isEmpty,
+          pageLabel: label,
+          customerNumber: customer.customerNo,
+        );
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        RepaintBoundary(
-          key: fullKey,
-          child: MeasurementSlip(
-            customer: customer,
-            sets: sets,
-            shopName: shopName,
-            shopMobile: shopMobile,
-            shopAddress: shopAddress,
-            date: date,
-          ),
-        ),
+        RepaintBoundary(key: fullKey, child: page(MeasurementSlip.allSections)),
         RepaintBoundary(
           key: firstKey,
-          child: MeasurementSlip(
-            customer: customer,
-            sets: sets,
-            shopName: shopName,
-            shopMobile: shopMobile,
-            shopAddress: shopAddress,
-            date: date,
-            sections: const <String>[MeasurementGarment.qameez],
-            showFooter: false,
-          ),
+          child: page(const <String>[MeasurementGarment.qameez], label: '1/2'),
         ),
         RepaintBoundary(
           key: secondKey,
-          child: MeasurementSlip(
-            customer: customer,
-            sets: sets,
-            shopName: shopName,
-            shopMobile: shopMobile,
-            shopAddress: shopAddress,
-            date: date,
-            sections: const <String>[
-              MeasurementGarment.shalwar,
-              MeasurementGarment.suit,
-            ],
-            compactHeader: true,
-            showFooter: false,
-          ),
+          child: page(const <String>[
+            MeasurementGarment.shalwar,
+            MeasurementGarment.suit,
+          ], label: '2/2'),
         ),
       ],
     );
   }
+}
+
+/// Waits until the slip has been laid out and painted at least once.
+///
+/// Capturing after a fixed delay could read a half-painted image; two frame
+/// endings guarantee layout, paint and font fallback have been committed.
+Future<void> waitForSlipPaint() async {
+  await WidgetsBinding.instance.endOfFrame;
+  await WidgetsBinding.instance.endOfFrame;
 }
 
 /// Captures the slip pages at `pixelRatio: 3` and shares them in one call.
@@ -519,6 +477,7 @@ Future<void> shareMeasurementSlip({
   required GlobalKey secondKey,
   required AppLocalizations l10n,
   required String customerName,
+  int customerNumber = 0,
 }) async {
   final List<RenderRepaintBoundary> boundaries = <RenderRepaintBoundary>[
     for (final GlobalKey key in <GlobalKey>[fullKey, firstKey, secondKey])
@@ -536,27 +495,44 @@ Future<void> shareMeasurementSlip({
       ? <RenderRepaintBoundary>[boundaries.first]
       : boundaries.sublist(1);
 
-  final List<XFile> files = <XFile>[];
-  for (int index = 0; index < selected.length; index++) {
-    final ui.Image image = await selected[index].toImage(pixelRatio: 3);
-    final ByteData? bytes = await image.toByteData(
-      format: ui.ImageByteFormat.png,
-    );
-    if (bytes == null) throw StateError('Could not encode measurement slip');
-
-    final String path = p.join(
-      Directory.systemTemp.path,
-      'measurement_${DateTime.now().microsecondsSinceEpoch}_$index.png',
-    );
-    await File(path).writeAsBytes(bytes.buffer.asUint8List());
-    files.add(XFile(path));
-  }
-
-  await SharePlus.instance.share(
-    ShareParams(files: files, text: l10n.measurementShareCaption(customerName)),
+  final String safeName = customerName.trim().replaceAll(
+    RegExp(r'[^\p{L}\p{N}]+', unicode: true),
+    '_',
   );
-}
+  final String suffix = customerNumber > 0 ? '_$customerNumber' : '';
 
-extension _Let<T> on T {
-  R let<R>(R Function(T value) function) => function(this);
+  final List<XFile> files = <XFile>[];
+  try {
+    for (int index = 0; index < selected.length; index++) {
+      final ui.Image image = await selected[index].toImage(pixelRatio: 3);
+      final ByteData? bytes = await image.toByteData(
+        format: ui.ImageByteFormat.png,
+      );
+      if (bytes == null) throw StateError('Could not encode measurement slip');
+
+      final String path = p.join(
+        Directory.systemTemp.path,
+        'measurement_$safeName$suffix-${index + 1}.png',
+      );
+      await File(path).writeAsBytes(bytes.buffer.asUint8List());
+      files.add(XFile(path, mimeType: 'image/png'));
+    }
+
+    await SharePlus.instance.share(
+      ShareParams(
+        files: files,
+        text: l10n.measurementShareCaption(customerName),
+      ),
+    );
+  } finally {
+    for (final XFile file in files) {
+      if (file.path.isEmpty) continue;
+      try {
+        final File imageFile = File(file.path);
+        if (imageFile.existsSync()) imageFile.deleteSync();
+      } catch (error) {
+        debugPrint('Failed to clean up slip image: $error');
+      }
+    }
+  }
 }

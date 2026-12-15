@@ -41,6 +41,7 @@ Future<void> showShopPhotoSheet({
                     icon: AppIcons.camera,
                     title: l10n.takePhoto,
                     trailing: const SizedBox.shrink(),
+                    showChevron: false,
                     onTap: () {
                       Navigator.of(context).pop();
                       onPick(ImageSource.camera);
@@ -50,6 +51,7 @@ Future<void> showShopPhotoSheet({
                     icon: AppIcons.gallery,
                     title: l10n.chooseFromGallery,
                     trailing: const SizedBox.shrink(),
+                    showChevron: false,
                     onTap: () {
                       Navigator.of(context).pop();
                       onPick(ImageSource.gallery);
@@ -59,12 +61,21 @@ Future<void> showShopPhotoSheet({
                     SettingsRow(
                       icon: AppIcons.delete,
                       title: l10n.removePhoto,
+                      danger: true,
                       trailing: const SizedBox.shrink(),
+                      showChevron: false,
                       onTap: () {
                         Navigator.of(context).pop();
                         onRemove();
                       },
                     ),
+                  SettingsRow(
+                    icon: AppIcons.close,
+                    title: l10n.cancelButton,
+                    trailing: const SizedBox.shrink(),
+                    showChevron: false,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
                 ],
               ),
             ],

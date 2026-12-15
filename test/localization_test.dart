@@ -1,4 +1,4 @@
-import 'package:darzi_register/main.dart';
+import 'package:darzi_register/l10n/generated/app_localizations.dart';
 import 'package:darzi_register/screens/main_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +12,15 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearAllTestValues);
 
-    await tester.pumpWidget(const DarziRegisterApp());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(brightness: Brightness.dark),
+        locale: const Locale('ur'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const MainShell(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     final BuildContext context = tester.element(find.byType(MainShell));

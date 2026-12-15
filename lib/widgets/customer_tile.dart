@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../features/customers/customers_logic.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -54,8 +55,8 @@ class CustomerTile extends StatelessWidget {
               child: Text(
                 initialsOf(customer.name),
                 style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
                   color: colors.onSurfaceVariant,
                 ),
               ),
@@ -68,7 +69,8 @@ class CustomerTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: <Widget>[
-          leading,
+          // Avatar/initials/order icon become one solid bone while shimmering.
+          Skeleton.leaf(child: leading),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -127,8 +129,8 @@ class CustomerTile extends StatelessWidget {
                   'Rs ${formatWesternNumber(due)}',
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
                     color: colors.onSurface,
                   ),
                 ),

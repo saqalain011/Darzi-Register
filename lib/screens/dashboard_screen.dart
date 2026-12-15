@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
@@ -17,16 +18,19 @@ import '../models/customer.dart';
 import '../models/order.dart';
 import '../models/payment.dart';
 import '../services/shop_profile.dart';
+import '../services/startup_cache.dart';
 import '../theme.dart';
 import '../ui/design/app_icons.dart';
 import '../ui/design/order_status_colors.dart';
 import '../utils/formatters.dart';
+import '../utils/input_formatters.dart';
 import '../utils/whatsapp.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/app_spacing.dart';
 import '../widgets/order_card.dart';
 import '../widgets/order_status_chip.dart';
+import '../widgets/skeleton_scope.dart';
 import 'add_order_screen.dart';
 import 'customer_detail_screen.dart';
 import 'dues_screen.dart';
@@ -49,6 +53,18 @@ class DashboardScreenState extends State<DashboardScreen>
   late final DashboardRepository _repository;
   late final DashboardAnimator _animator;
   final MainTabController _tabs = MainTabController.instance;
+  final ScrollController _scrollController = ScrollController();
+
+  /// Called by the shell when the already selected Home tab is tapped again.
+  void scrollToTop() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    }
+  }
 
   DashboardSnapshot? _snapshot;
   DashboardSnapshot? _previousSnapshot;
@@ -69,13 +85,26 @@ class DashboardScreenState extends State<DashboardScreen>
     _repository = widget.repository ?? DashboardRepository();
     _animator = DashboardAnimator(vsync: this);
     CustomersRefreshNotifier.notifier.addListener(_onDataChanged);
-    _load();
+    final DashboardRows? cached = widget.repository == null
+        ? StartupCache.dashboardRows
+        : null;
+    if (cached != null) {
+      _snapshot = buildDashboardSnapshot(cached, _now);
+      _isLoading = false;
+      // The cached first frame skips reload(), which normally starts the
+      // entrance. Start it here so no DashboardEntrance stays at opacity 0.
+      _animator.playOnce();
+      _entrancePlayed = true;
+    } else {
+      _load();
+    }
   }
 
   @override
   void dispose() {
     CustomersRefreshNotifier.notifier.removeListener(_onDataChanged);
     _animator.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -84,16 +113,16 @@ class DashboardScreenState extends State<DashboardScreen>
   }
 
   /// Reloads raw rows and recomputes every derived value.
-  Future<void> reload() async {
+  ///
+  /// [silent] keeps the existing data on screen (used by tab switches,
+  /// pull-to-refresh and notifier-driven refreshes).
+  Future<void> reload({bool silent = false}) async {
     final int requestId = ++_requestId;
-    final DateTime started = DateTime.now();
-    if (mounted) setState(() => _isLoading = true);
+    if (mounted && !silent && _snapshot == null) {
+      setState(() => _isLoading = true);
+    }
     try {
       final DashboardRows rows = await _repository.fetch();
-      final Duration elapsed = DateTime.now().difference(started);
-      if (elapsed < const Duration(milliseconds: 400)) {
-        await Future<void>.delayed(const Duration(milliseconds: 400) - elapsed);
-      }
       if (!mounted || requestId != _requestId) return;
       final bool firstData = _snapshot == null;
       setState(() {
@@ -123,7 +152,7 @@ class DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  Future<void> _load() => reload();
+  Future<void> _load() => reload(silent: true);
 
   Future<void> _openNewOrder() async {
     final bool? saved = await Navigator.of(context).push<bool>(
@@ -281,34 +310,47 @@ class DashboardScreenState extends State<DashboardScreen>
             .format(DateTime(_now.year, _now.month, _now.day + index)),
     ];
 
+    final DashboardSnapshot fakeSnapshot = buildDashboardSnapshot(
+      DashboardRows.fake(_now),
+      _now,
+    );
+    final DashboardSnapshot shown = _snapshot ?? fakeSnapshot;
+
+    Widget scrollView(DashboardSnapshot snapshot) => CustomScrollView(
+      controller: _scrollController,
+      slivers: <Widget>[
+        // Screen header is never shimmered.
+        SliverToBoxAdapter(
+          child: Skeleton.ignore(
+            child: DashboardEntrance(
+              animation: _animator.entrance(0),
+              enabled: motion,
+              child: _Header(
+                dateText: dateText,
+                onAvatarTap: () => _tabs.selectTab(4),
+              ),
+            ),
+          ),
+        ),
+        ..._content(snapshot, l10n, colors, ui, weekdayLabels, motion),
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+      ],
+    );
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.overlayStyle(context),
       child: Scaffold(
         body: RefreshIndicator(
-          onRefresh: reload,
+          onRefresh: () => reload(silent: true),
           child: SafeArea(
             top: true,
             bottom: false,
-            child: CustomScrollView(
-              slivers: <Widget>[
-                SliverToBoxAdapter(
-                  child: DashboardEntrance(
-                    animation: _animator.entrance(0),
-                    enabled: motion,
-                    child: _Header(
-                      dateText: dateText,
-                      onAvatarTap: () => _tabs.selectTab(4),
-                    ),
-                  ),
-                ),
-                if (_isLoading || _snapshot == null)
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: 720, child: DashboardSkeleton()),
-                  )
-                else
-                  ..._content(l10n, colors, ui, weekdayLabels, motion),
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-              ],
+            child: AppSkeleton(
+              isLoading: _isLoading,
+              fakeChild: scrollView(fakeSnapshot),
+              child: _snapshot == null
+                  ? const SizedBox.shrink()
+                  : scrollView(shown),
             ),
           ),
         ),
@@ -317,13 +359,13 @@ class DashboardScreenState extends State<DashboardScreen>
   }
 
   List<Widget> _content(
+    DashboardSnapshot snapshot,
     AppLocalizations l10n,
     ColorScheme colors,
     OrderStatusColors ui,
     List<String> weekdayLabels,
     bool motion,
   ) {
-    final DashboardSnapshot snapshot = _snapshot!;
     final TodayStats stats = snapshot.stats;
     final bool hasOrders = snapshot.rows.orders.isNotEmpty;
 
@@ -421,7 +463,7 @@ class DashboardScreenState extends State<DashboardScreen>
               subtitle: subtitle,
               trailing: MessagePill(
                 label: l10n.notifyButton,
-                enabled: (order.customerPhone ?? '').trim().isNotEmpty,
+                enabled: canUseWhatsApp(order.customerPhone ?? ''),
                 onTap: () => _notify(order),
               ),
               onTap: () => _openOrderDetail(order),
@@ -487,7 +529,7 @@ class DashboardScreenState extends State<DashboardScreen>
               subtitle: l10n.rsDue(formatWesternNumber(due.amount)),
               trailing: MessagePill(
                 label: l10n.remindButton,
-                enabled: phone.trim().isNotEmpty,
+                enabled: canUseWhatsApp(phone),
                 onTap: () => _remind(due.name, phone, due.amount),
               ),
               onTap: () {
@@ -540,7 +582,7 @@ class DashboardScreenState extends State<DashboardScreen>
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 13,
           fontWeight: FontWeight.w500,
           color: foreground,
         ),
@@ -616,7 +658,7 @@ class _Header extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       display,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                       ),
@@ -746,27 +788,21 @@ class _HeroCard extends StatelessWidget {
                       if (!hasOrders)
                         Text(
                           l10n.addFirstOrderLine,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: Colors.white,
-                          ),
+                          style: TextStyle(fontSize: 15, color: ui.heroText),
                         )
                       else if (stats.dueToday == 0) ...<Widget>[
                         Text(
                           l10n.nothingDueToday,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                            color: ui.heroText,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           l10n.ordersInProgress(stats.ready + stats.overdue),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Colors.white,
-                          ),
+                          style: TextStyle(fontSize: 13, color: ui.heroText),
                         ),
                       ] else ...<Widget>[
                         Row(
@@ -783,10 +819,10 @@ class _HeroCard extends StatelessWidget {
                               duration: Duration(
                                 milliseconds: isFirstLoad ? 800 : 500,
                               ),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 44,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.white,
+                                color: ui.heroText,
                                 fontFeatures: <FontFeature>[
                                   FontFeature.tabularFigures(),
                                 ],
@@ -796,9 +832,9 @@ class _HeroCard extends StatelessWidget {
                             Flexible(
                               child: Text(
                                 l10n.deliveriesDue,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15,
-                                  color: Colors.white,
+                                  color: ui.heroText,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -809,10 +845,7 @@ class _HeroCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           l10n.deliveredToGo(stats.deliveredToday, stats.toGo),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Colors.white,
-                          ),
+                          style: TextStyle(fontSize: 13, color: ui.heroText),
                         ),
                       ],
                     ],
@@ -851,7 +884,7 @@ class _HeroCard extends StatelessWidget {
                   onPressed: onNewOrder,
                   style: ElevatedButton.styleFrom(
                     foregroundColor: ui.heroBlue,
-                    backgroundColor: Colors.white,
+                    backgroundColor: ui.heroText,
                     minimumSize: const Size(0, 36),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(999),
@@ -875,7 +908,7 @@ class _HeroCard extends StatelessWidget {
                     motion: motion,
                     isFirstLoad: isFirstLoad,
                     fill: ui.heroText.withValues(alpha: 0.16),
-                    foreground: Colors.white,
+                    foreground: ui.heroText,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -904,7 +937,7 @@ class _HeroCard extends StatelessWidget {
                     motion: motion,
                     isFirstLoad: isFirstLoad,
                     fill: ui.heroText.withValues(alpha: 0.16),
-                    foreground: Colors.white,
+                    foreground: ui.heroText,
                     flex: true,
                   ),
                 ),
@@ -942,41 +975,46 @@ class _StatBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: CountUpText(
-              value: count,
-              begin: begin,
-              enabled: motion,
-              prefix: prefix,
-              duration: Duration(milliseconds: isFirstLoad ? 800 : 500),
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: foreground,
-                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    // Summary card = one solid bone while the dashboard is shimmering.
+    return Skeleton.leaf(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: CountUpText(
+                value: count,
+                begin: begin,
+                enabled: motion,
+                prefix: prefix,
+                duration: Duration(milliseconds: isFirstLoad ? 800 : 500),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: foreground,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(fontSize: 12, color: foreground),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(fontSize: 13, color: foreground),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1015,10 +1053,7 @@ class _WeekCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   l10n.next7Days,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
                 ),
               ),
               Text(
@@ -1090,10 +1125,7 @@ class _MonthCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   l10n.thisMonth,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
                 ),
               ),
               Text(
@@ -1114,7 +1146,7 @@ class _MonthCard extends StatelessWidget {
                 : previous!.monthTotal,
             enabled: motion,
             prefix: 'Rs ',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w600,
               fontFeatures: <FontFeature>[FontFeature.tabularFigures()],

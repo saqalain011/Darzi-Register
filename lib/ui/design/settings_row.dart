@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'app_icons.dart';
 import 'design_tokens.dart';
 
-/// A grouped settings row with a tinted 32dp icon tile and optional trailing.
+/// A grouped settings row with a tinted 32dp icon tile and an end-aligned
+/// trailing group (value + chevron). All paddings/alignments are directional.
 class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
@@ -14,6 +15,9 @@ class SettingsRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.enabled = true,
+    this.minHeight = DesignTokens.rowMinHeight,
+    this.danger = false,
+    this.showChevron = true,
   });
 
   final IconData icon;
@@ -23,19 +27,31 @@ class SettingsRow extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool enabled;
+  final double minHeight;
+  final bool danger;
+  final bool showChevron;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
-    final Color titleColor = enabled
+    final Color titleColor = danger
+        ? colors.error
+        : enabled
         ? colors.onSurface
         : colors.onSurfaceVariant;
-    final Color iconColor = enabled ? colors.primary : colors.onSurfaceVariant;
-    final Color tileColor = enabled
+    final Color iconColor = danger
+        ? colors.error
+        : enabled
+        ? colors.primary
+        : colors.onSurfaceVariant;
+    final Color tileColor = danger
+        ? colors.errorContainer
+        : enabled
         ? DesignTokens.tint(context)
         : colors.surfaceContainerHighest;
 
     final Widget content = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         Container(
           width: DesignTokens.iconTileSize,
@@ -77,12 +93,22 @@ class SettingsRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: DesignTokens.space1),
-        trailing ??
-            Icon(
-              AppIcons.chevron(context),
-              size: DesignTokens.chevronSize,
-              color: colors.onSurfaceVariant,
-            ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            if (trailing != null) ...<Widget>[
+              trailing!,
+              const SizedBox(width: DesignTokens.space1),
+            ],
+            if (showChevron)
+              Icon(
+                AppIcons.chevron(context),
+                size: DesignTokens.chevronSize,
+                color: colors.onSurfaceVariant,
+              ),
+          ],
+        ),
       ],
     );
 
@@ -93,16 +119,11 @@ class SettingsRow extends StatelessWidget {
         highlightColor: colors.primary.withValues(alpha: 0.08),
         splashColor: colors.primary.withValues(alpha: 0.12),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: DesignTokens.rowMinHeight,
-          ),
+          constraints: BoxConstraints(minHeight: minHeight),
           child: Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: DesignTokens.space2,
-              end: DesignTokens.space2,
-              top: DesignTokens.space1,
-              bottom: DesignTokens.space1,
-            ),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: DesignTokens.space2,
+            ).copyWith(top: DesignTokens.space1, bottom: DesignTokens.space1),
             child: content,
           ),
         ),

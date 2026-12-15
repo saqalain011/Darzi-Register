@@ -223,7 +223,7 @@ void main() {
 
       final AppCard card = tester.widget<AppCard>(cards.at(index));
       expect(card.horizontalMargin, 0);
-      expect(card.padding, const EdgeInsets.all(12));
+      expect(card.padding, const EdgeInsetsDirectional.symmetric(vertical: 12));
     }
   });
 

@@ -4,6 +4,7 @@ import 'package:darzi_register/screens/settings_screen.dart';
 import 'package:darzi_register/screens/shop_profile_screen.dart';
 import 'package:darzi_register/services/locale_store.dart';
 import 'package:darzi_register/services/shop_profile.dart';
+import 'package:darzi_register/ui/design/settings_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -101,7 +102,13 @@ void main() {
     await tester.pumpWidget(_screen(const SettingsScreen()));
     await _pump(tester);
 
-    final Finder urdu = find.text('اردو');
+    final Finder languageRow = find.widgetWithText(SettingsRow, 'Language');
+    await tester.ensureVisible(languageRow);
+    await tester.pumpAndSettle();
+    await tester.tap(languageRow);
+    await tester.pumpAndSettle();
+
+    final Finder urdu = find.text('اردو').last;
     await tester.ensureVisible(urdu);
     await tester.pumpAndSettle();
     await tester.tap(urdu);

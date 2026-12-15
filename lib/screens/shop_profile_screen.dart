@@ -8,11 +8,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../db/database_helper.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
+import '../services/order_photo_service.dart';
 import '../services/shop_photo.dart';
 import '../services/shop_profile.dart';
 import '../ui/design/app_icons.dart';
 import '../ui/design/design_tokens.dart';
-import '../ui/design/hero_header.dart';
 import '../ui/design/shop_photo_sheet.dart';
 import '../utils/input_formatters.dart';
 import '../widgets/app_snackbar.dart';
@@ -49,6 +49,11 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
 
   ShopPhotoService get _photoService =>
       widget.photoService ?? ShopPhotoService.instance;
+
+  bool get _hasPhoto {
+    if (_profile.photoPath.isEmpty) return false;
+    return File(_profile.photoPath).existsSync();
+  }
 
   void _onPhoneFocusChanged() {
     if (mounted) setState(() {});
@@ -92,6 +97,8 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
     address: _addressController.text.trim(),
     ownerName: _profile.ownerName,
     photoPath: _profile.photoPath,
+    openingTime: _profile.openingTime,
+    closingTime: _profile.closingTime,
   );
 
   void _updateDirty() {
@@ -208,6 +215,8 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
 
     try {
       await _database.deleteAllData();
+      // Photo rows are gone; remove their files too.
+      await OrderPhotoService.instance.cleanupOrphanFolders(const <int>{});
       await _clearPreferencesExceptLocaleAndTheme();
       await widget.store.clear();
       await AuthService.deleteAccount();
@@ -266,21 +275,46 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
                 child: ListView(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   children: <Widget>[
-                    HeroHeader(
-                      photo: _profile.photoPath.isEmpty
-                          ? null
-                          : FileImage(File(_profile.photoPath)),
-                      title: _profile.shopName.trim().isEmpty
-                          ? l10n.yourShop
-                          : _profile.shopName.trim(),
-                      subtitle: _profile.address
-                          .trim()
-                          .split(RegExp(r'[\r\n]'))
-                          .first,
-                      onEditPhoto: _editPhoto,
-                      busy: _photoBusy,
+                    Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          GestureDetector(
+                            onTap: _photoBusy ? null : _editPhoto,
+                            child: Container(
+                              width: 96,
+                              height: 96,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: colors.surfaceContainerHighest,
+                                image: _hasPhoto
+                                    ? DecorationImage(
+                                        image: FileImage(
+                                          File(_profile.photoPath),
+                                        ),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null,
+                              ),
+                              child: !_hasPhoto
+                                  ? Center(
+                                      child: Icon(
+                                        AppIcons.shop,
+                                        size: 36,
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _photoBusy ? null : _editPhoto,
+                            child: Text(l10n.changePhoto),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: DesignTokens.space3),
+                    const SizedBox(height: DesignTokens.space2),
                     Text(
                       l10n.profileInformation,
                       style: DesignTokens.sectionLabel(colors.onSurfaceVariant),
@@ -299,7 +333,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
                     TextFormField(
                       controller: _phoneController,
                       focusNode: _phoneFocusNode,
-                      keyboardType: TextInputType.number,
+                      keyboardType: TextInputType.phone,
                       textDirection: TextDirection.ltr,
                       inputFormatters: <TextInputFormatter>[
                         const PhoneInputFormatter(),

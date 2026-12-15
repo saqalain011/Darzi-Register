@@ -10,11 +10,12 @@ class AppSpacing {
   /// Maximum width for list content on very wide screens.
   static const double listMaxWidth = 600;
 
-  /// Horizontal padding for form fields.
-  static const double formHorizontalPadding = 24;
+  /// Horizontal screen margin for form fields (same as list cards).
+  static const double formHorizontalPadding = 16;
 
-  /// Maximum width for centered form content.
-  static const double formMaxWidth = 400;
+  /// Forms stretch full width on phones; only tablets are capped and centred.
+  static const double formMaxWidth = 560;
+  static const double tabletBreakpoint = 600;
 
   /// Shared corner radii.
   static const double cardRadius = 12;
@@ -41,8 +42,8 @@ class AppSpacing {
   /// Gap between two form section cards.
   static const double sectionGap = 16;
 
-  /// Gap between the last field and the wizard buttons.
-  static const double buttonTopGap = 24;
+  /// Gap between the last field and the wizard buttons (and below them).
+  static const double buttonTopGap = 32;
 
   /// Diameter of one wizard step circle.
   static const double stepCircleDiameter = 28;

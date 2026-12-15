@@ -10,6 +10,7 @@ import '../features/customers/customers_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/customer.dart';
 import '../services/shop_profile.dart';
+import '../services/startup_cache.dart';
 import '../theme.dart';
 import '../ui/design/app_icons.dart';
 import '../ui/design/design_tokens.dart';
@@ -17,6 +18,7 @@ import '../widgets/app_snackbar.dart';
 import '../widgets/app_spacing.dart';
 import '../widgets/customer_tile.dart';
 import '../widgets/loading_button.dart';
+import '../widgets/skeleton_scope.dart';
 import 'add_customer_screen.dart';
 import 'customer_detail_screen.dart';
 
@@ -34,7 +36,19 @@ class CustomersScreenState extends State<CustomersScreen> {
   late final CustomersRepository _repository;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
   Timer? _debounce;
+
+  /// Called by the shell when the already selected Customers tab is tapped.
+  void scrollToTop() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    }
+  }
 
   List<Customer> _customers = <Customer>[];
   String _query = '';
@@ -46,7 +60,15 @@ class CustomersScreenState extends State<CustomersScreen> {
     super.initState();
     _repository = widget.repository ?? CustomersRepository();
     CustomersRefreshNotifier.notifier.addListener(_onDataChanged);
-    _loadCustomers();
+    final List<Customer>? cached = widget.repository == null
+        ? StartupCache.customers
+        : null;
+    if (cached != null) {
+      _customers = cached;
+      _isLoading = false;
+    } else {
+      _loadCustomers();
+    }
   }
 
   @override
@@ -55,15 +77,16 @@ class CustomersScreenState extends State<CustomersScreen> {
     _debounce?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
   void _onDataChanged() {
-    if (mounted) _loadCustomers();
+    if (mounted) _loadCustomers(silent: true);
   }
 
-  /// Reloads the list; the shop title listens to ShopProfileStore.notifier.
-  Future<void> reload() => _loadCustomers();
+  /// Reloads the list; a silent refresh keeps the cached rows on screen.
+  Future<void> reload({bool silent = false}) => _loadCustomers(silent: silent);
 
   /// Focuses the search field when the dashboard asks to find a customer.
   void focusSearch() {
@@ -71,16 +94,13 @@ class CustomersScreenState extends State<CustomersScreen> {
     _searchFocusNode.requestFocus();
   }
 
-  Future<void> _loadCustomers() async {
+  Future<void> _loadCustomers({bool silent = false}) async {
     final int requestId = ++_requestId;
-    final DateTime started = DateTime.now();
-    if (mounted) setState(() => _isLoading = true);
+    if (mounted && !silent && _customers.isEmpty) {
+      setState(() => _isLoading = true);
+    }
     try {
       final List<Customer> customers = await _repository.fetchAll();
-      final Duration elapsed = DateTime.now().difference(started);
-      if (elapsed < const Duration(milliseconds: 400)) {
-        await Future<void>.delayed(const Duration(milliseconds: 400) - elapsed);
-      }
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _customers = customers;
@@ -161,170 +181,183 @@ class CustomersScreenState extends State<CustomersScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ColorScheme colors = Theme.of(context).colorScheme;
     final CustomerFilterResult result = filterCustomers(_customers, _query);
     final List<CustomerGroup> groups = result.isNumberSearch
         ? <CustomerGroup>[]
         : groupCustomers(result.customers);
 
+    final List<Customer> fakeCustomers = <Customer>[
+      for (int index = 0; index < 6; index++) Customer.fake(index),
+    ];
+    final CustomerFilterResult fakeResult = filterCustomers(fakeCustomers, '');
+    final List<CustomerGroup> fakeGroups = groupCustomers(fakeCustomers);
+
+    Widget scrollView(List<Widget> slivers) =>
+        CustomScrollView(controller: _scrollController, slivers: slivers);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.overlayStyle(context),
       child: Scaffold(
         body: RefreshIndicator(
-          onRefresh: reload,
+          onRefresh: () => reload(silent: true),
           child: SafeArea(
             top: true,
             bottom: false,
-            child: CustomScrollView(
-              slivers: <Widget>[
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.stepHeaderHorizontalPadding,
-                      vertical: DesignTokens.space2,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        ValueListenableBuilder<ShopProfile>(
-                          valueListenable: ShopProfileStore.notifier,
-                          builder:
-                              (
-                                BuildContext context,
-                                ShopProfile profile,
-                                Widget? child,
-                              ) {
-                                return Text(
-                                  profile.shopName.trim().isEmpty
-                                      ? l10n.appTitle
-                                      : profile.shopName.trim(),
-                                  style: DesignTokens.screenTitle(
-                                    colors.onSurface,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                );
-                              },
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _customers.length == 1
-                              ? l10n.oneCustomer
-                              : l10n.customersCount(_customers.length),
-                          style: DesignTokens.rowSubtitle(
-                            colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+            child: AppSkeleton(
+              isLoading: _isLoading,
+              fakeChild: scrollView(
+                _contentSlivers(
+                  fakeResult,
+                  fakeGroups,
+                  fakeCustomers.length,
+                  l10n,
                 ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.listHorizontalPadding,
-                      vertical: DesignTokens.space1,
+              ),
+              child: _customers.isEmpty && _isLoading
+                  ? const SizedBox.shrink()
+                  : scrollView(
+                      _contentSlivers(result, groups, _customers.length, l10n),
                     ),
-                    child: SizedBox(
-                      height: 44,
-                      child: TextField(
-                        controller: _searchController,
-                        focusNode: _searchFocusNode,
-                        onChanged: _onSearchChanged,
-                        textInputAction: TextInputAction.search,
-                        decoration: InputDecoration(
-                          hintText: l10n.searchCustomersNewHint,
-                          prefixIcon: Icon(
-                            AppIcons.search,
-                            size: 18,
-                            color: colors.onSurfaceVariant,
-                          ),
-                          suffixIcon: _query.isNotEmpty
-                              ? IconButton(
-                                  tooltip: l10n.clearSearch,
-                                  icon: Icon(AppIcons.close),
-                                  onPressed: _clearSearch,
-                                )
-                              : null,
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                if (_isLoading) ...<Widget>[
-                  for (int index = 0; index < 6; index++)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          start: AppSpacing.listHorizontalPadding,
-                          end: AppSpacing.listHorizontalPadding,
-                          bottom: 8,
-                        ),
-                        child: Skeletonizer(
-                          enabled: true,
-                          child: const _CustomerSkeletonTile(),
-                        ),
-                      ),
-                    ),
-                ] else if (_customers.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _EmptyState(
-                      icon: AppIcons.users,
-                      title: l10n.noCustomers,
-                      message: l10n.noCustomersLine,
-                      action: LoadingButton(
-                        label: l10n.addCustomerButton,
-                        icon: AppIcons.userPlus,
-                        onPressed: _openAddCustomer,
-                      ),
-                    ),
-                  )
-                else if (result.customers.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _EmptyState(
-                      icon: AppIcons.search,
-                      title: l10n.noSearchResults,
-                      message: l10n.searchCustomersNewHint,
-                      action: TextButton(
-                        onPressed: _clearSearch,
-                        child: Text(l10n.clearSearch),
-                      ),
-                    ),
-                  )
-                else if (result.isNumberSearch)
-                  _customerSliver(result.customers)
-                else
-                  ...groups.expand<Widget>(
-                    (CustomerGroup group) => <Widget>[
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            start: AppSpacing.listHorizontalPadding,
-                            end: AppSpacing.listHorizontalPadding,
-                            top: 14,
-                            bottom: 6,
-                          ),
-                          child: Text(
-                            group.letter,
-                            style: DesignTokens.sectionLabel(
-                              colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ),
-                      _customerSliver(group.customers),
-                    ],
-                  ),
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
-              ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  /// The real list layout, built from whichever rows are supplied.
+  List<Widget> _contentSlivers(
+    CustomerFilterResult result,
+    List<CustomerGroup> groups,
+    int count,
+    AppLocalizations l10n,
+  ) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    return <Widget>[
+      SliverToBoxAdapter(
+        child: Skeleton.ignore(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.stepHeaderHorizontalPadding,
+              vertical: DesignTokens.space2,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                ValueListenableBuilder<ShopProfile>(
+                  valueListenable: ShopProfileStore.notifier,
+                  builder:
+                      (
+                        BuildContext context,
+                        ShopProfile profile,
+                        Widget? child,
+                      ) {
+                        return Text(
+                          profile.shopName.trim().isEmpty
+                              ? l10n.appTitle
+                              : profile.shopName.trim(),
+                          style: DesignTokens.screenTitle(colors.onSurface),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        );
+                      },
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  count == 1 ? l10n.oneCustomer : l10n.customersCount(count),
+                  style: DesignTokens.rowSubtitle(colors.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpacing.listHorizontalPadding,
+            vertical: DesignTokens.space1,
+          ),
+          child: SizedBox(
+            height: 44,
+            child: TextField(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+              onChanged: _onSearchChanged,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: l10n.searchCustomersNewHint,
+                prefixIcon: Icon(
+                  AppIcons.search,
+                  size: 18,
+                  color: colors.onSurfaceVariant,
+                ),
+                suffixIcon: _query.isNotEmpty
+                    ? IconButton(
+                        tooltip: l10n.clearSearch,
+                        icon: Icon(AppIcons.close),
+                        onPressed: _clearSearch,
+                      )
+                    : null,
+                isDense: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+      if (count == 0)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _EmptyState(
+            icon: AppIcons.users,
+            title: l10n.noCustomers,
+            message: l10n.noCustomersLine,
+            action: LoadingButton(
+              label: l10n.addCustomerButton,
+              icon: AppIcons.userPlus,
+              onPressed: _openAddCustomer,
+            ),
+          ),
+        )
+      else if (result.customers.isEmpty)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _EmptyState(
+            icon: AppIcons.search,
+            title: l10n.noSearchResults,
+            message: l10n.searchCustomersNewHint,
+            action: Skeleton.ignore(
+              child: TextButton(
+                onPressed: _clearSearch,
+                child: Text(l10n.clearSearch),
+              ),
+            ),
+          ),
+        )
+      else if (result.isNumberSearch)
+        _customerSliver(result.customers)
+      else
+        ...groups.expand<Widget>(
+          (CustomerGroup group) => <Widget>[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: AppSpacing.listHorizontalPadding,
+                  end: AppSpacing.listHorizontalPadding,
+                  top: 14,
+                  bottom: 6,
+                ),
+                child: Text(
+                  group.letter,
+                  style: DesignTokens.sectionLabel(colors.onSurfaceVariant),
+                ),
+              ),
+            ),
+            _customerSliver(group.customers),
+          ],
+        ),
+      const SliverToBoxAdapter(child: SizedBox(height: 16)),
+    ];
   }
 
   Widget _customerSliver(List<Customer> customers) {
@@ -406,50 +439,6 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-class _CustomerSkeletonTile extends StatelessWidget {
-  const _CustomerSkeletonTile();
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    return AppCardSkeleton(color: colors.surfaceContainerHighest);
-  }
-}
-
-class AppCardSkeleton extends StatelessWidget {
-  const AppCardSkeleton({super.key, required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-      ),
-      child: Row(
-        children: <Widget>[
-          Container(width: 40, height: 40, color: color),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Container(height: 12, width: 120, color: color),
-                const SizedBox(height: 6),
-                Container(height: 10, width: 160, color: color),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Confirmation dialog with a spinner while the delete runs.
 class _DeleteCustomerDialog extends StatefulWidget {
   const _DeleteCustomerDialog({required this.onDelete});
 

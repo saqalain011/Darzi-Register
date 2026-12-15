@@ -60,11 +60,39 @@ class Order {
     this.notes,
     required this.createdAt,
     this.statusChangedAt,
+    this.deliveredAt,
     this.customerName,
     this.customerPhone,
     this.paidAmount = 0,
     this.hasDeliveryDate = true,
+    this.photoCount = 0,
   });
+
+  /// Realistic placeholder used only to shimmer the real order card.
+  factory Order.fake(int index, DateTime now) => Order(
+    id: index + 1,
+    customerId: index + 1,
+    customerName: <String>[
+      'Abdul Rehman Khan',
+      'Muhammad Awais',
+      'Khursheed Ahmad',
+      'Sana Mahmood',
+    ][index % 4],
+    customerPhone: '0300-1234567',
+    garmentType: GarmentType.shalwarKameez,
+    quantity: index + 1,
+    price: 4500 + index * 500,
+    paidAmount: index == 0 ? 1500 : 0,
+    deliveryDate: now.add(Duration(days: index + 1)),
+    status: <String>[
+      OrderStatus.pending,
+      OrderStatus.inProgress,
+      OrderStatus.ready,
+      OrderStatus.delivered,
+    ][index % 4],
+    createdAt: now.subtract(const Duration(days: 3)),
+    statusChangedAt: now.subtract(const Duration(days: 1)),
+  );
 
   /// Database id. Null until the order has been inserted.
   final int? id;
@@ -82,6 +110,9 @@ class Order {
   /// When the current status was set (nullable for legacy rows).
   final DateTime? statusChangedAt;
 
+  /// When the order was marked delivered (nullable for legacy rows).
+  final DateTime? deliveredAt;
+
   /// Joined from the `customers` table when the order is read with a join.
   final String? customerName;
 
@@ -93,6 +124,12 @@ class Order {
 
   /// Sum of all payments for this order (0 when not loaded).
   final double paidAmount;
+
+  /// Number of cloth photos, joined from `order_photos` (0 when not loaded).
+  final int photoCount;
+
+  /// True when the order has at least one cloth photo.
+  bool get hasPhotos => photoCount > 0;
 
   /// What the customer still owes for this order (baqaya).
   double get balance => price - paidAmount;
@@ -111,6 +148,9 @@ class Order {
       'status': status,
       'notes': notes,
       'created_at': createdAt.toIso8601String(),
+      'order_date': createdAt.toIso8601String(),
+      'total_amount': price,
+      if (deliveredAt != null) 'delivered_at': deliveredAt!.toIso8601String(),
       'status_changed_at': (statusChangedAt ?? DateTime.now())
           .toIso8601String(),
     };
@@ -138,9 +178,11 @@ class Order {
       statusChangedAt: DateTime.tryParse(
         (map['status_changed_at'] as String?) ?? '',
       ),
+      deliveredAt: DateTime.tryParse((map['delivered_at'] as String?) ?? ''),
       customerName: map['customer_name'] as String?,
       customerPhone: map['customer_phone'] as String?,
       paidAmount: _asDouble(map['paid_amount']) ?? 0,
+      photoCount: (map['photo_count'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -156,10 +198,12 @@ class Order {
     String? notes,
     DateTime? createdAt,
     DateTime? statusChangedAt,
+    DateTime? deliveredAt,
     String? customerName,
     String? customerPhone,
     double? paidAmount,
     bool? hasDeliveryDate,
+    int? photoCount,
   }) {
     return Order(
       id: id ?? this.id,
@@ -172,10 +216,12 @@ class Order {
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       statusChangedAt: statusChangedAt ?? this.statusChangedAt,
+      deliveredAt: deliveredAt ?? this.deliveredAt,
       customerName: customerName ?? this.customerName,
       customerPhone: customerPhone ?? this.customerPhone,
       paidAmount: paidAmount ?? this.paidAmount,
       hasDeliveryDate: hasDeliveryDate ?? this.hasDeliveryDate,
+      photoCount: photoCount ?? this.photoCount,
     );
   }
 

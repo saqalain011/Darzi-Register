@@ -3,6 +3,8 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../db/database_helper.dart';
+import '../features/customers/customers_logic.dart';
+import '../features/orders/order_totals.dart';
 import '../features/orders/orders_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/customer.dart';
@@ -10,6 +12,7 @@ import '../models/measurement_catalog.dart';
 import '../models/measurement_set.dart';
 import '../models/order.dart';
 import '../services/shop_profile.dart';
+import '../ui/design/app_icons.dart';
 import '../utils/formatters.dart';
 import '../utils/input_formatters.dart';
 import '../utils/whatsapp.dart';
@@ -44,6 +47,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   List<Order> _orders = <Order>[];
   List<MeasurementSet> _sets = <MeasurementSet>[];
   double _balance = 0;
+  bool _unpaidOnly = false;
   bool _isLoading = true;
   bool _isSharing = false;
   final GlobalKey _slipFullKey = GlobalKey();
@@ -171,7 +175,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   void _call() {
     final String? phone = _customer.phone;
     if (phone == null || phone.isEmpty) return;
-    _launch(Uri.parse('tel:${phoneDigits(phone)}'));
+    _launch(Uri.parse('tel:${normalizeCallNumber(phone)}'));
   }
 
   void _message() {
@@ -208,14 +212,17 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
 
     overlay.insert(entry);
     try {
-      // Give the off-screen pages one frame to lay out before measuring.
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // The slip is laid out at a fixed width in the overlay (never Offstage
+      // and never inside Skeletonizer). Two frame endings guarantee layout,
+      // paint and font fallback are complete before toImage is called.
+      await waitForSlipPaint();
       await shareMeasurementSlip(
         fullKey: _slipFullKey,
         firstKey: _slipFirstKey,
         secondKey: _slipSecondKey,
         l10n: l10n,
         customerName: _customer.name,
+        customerNumber: _customer.customerNo,
       );
     } catch (error) {
       debugPrint('Failed to share: $error');
@@ -318,11 +325,24 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
 
     return Scaffold(
       appBar: AppBar(title: Text(_customer.name)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _newOrder,
-        icon: const Icon(Icons.post_add),
-        label: Text(l10n.newOrderButton),
+      floatingActionButton: Padding(
+        padding: const EdgeInsetsDirectional.only(bottom: 8),
+        child: SizedBox(
+          height: 44,
+          child: ElevatedButton.icon(
+            onPressed: _newOrder,
+            icon: Icon(AppIcons.plus, size: 18),
+            label: Text(l10n.newOrderButton),
+            style: ElevatedButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.fieldRadius),
+              ),
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 24),
+            ),
+          ),
+        ),
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       body: Skeletonizer(
         enabled: _isLoading,
         effect: ShimmerEffect(
@@ -335,7 +355,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 _buildInfoCard(l10n),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                _buildKhataRow(l10n),
+                const SizedBox(height: 8),
                 TabBar(
                   controller: _tabController,
                   labelColor: colors.primary,
@@ -343,18 +365,18 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   indicatorColor: colors.primary,
                   dividerColor: colors.outlineVariant,
                   labelStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
                   ),
-                  unselectedLabelStyle: const TextStyle(fontSize: 13),
+                  unselectedLabelStyle: const TextStyle(fontSize: 15),
                   tabs: <Widget>[
                     Tab(
                       icon: const Icon(Icons.straighten_outlined, size: 20),
                       text: l10n.measurementTab,
                     ),
                     Tab(
-                      icon: const Icon(Icons.receipt_long_outlined, size: 20),
-                      text: l10n.ordersTab,
+                      icon: Icon(AppIcons.order, size: 20),
+                      text: '${l10n.ordersTab} (${_orders.length})',
                     ),
                   ],
                 ),
@@ -375,6 +397,47 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     );
   }
 
+  Widget _buildKhataRow(AppLocalizations l10n) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    final double due = customerDue(_orders);
+    final Color dueColor = due > 0 ? colors.error : colors.tertiary;
+    return AppCard(
+      verticalMargin: 0,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        onTap: () {
+          setState(() => _unpaidOnly = due > 0);
+          _tabController.animateTo(1);
+        },
+        child: Row(
+          children: <Widget>[
+            Icon(AppIcons.cash, size: 18, color: colors.primary),
+            const SizedBox(width: AppSpacing.rowGap),
+            Expanded(
+              child: Text(
+                l10n.khata,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            Text(
+              due > 0
+                  ? '${l10n.dueShortLabel} Rs ${formatWesternNumber(due)}'
+                  : l10n.noDues,
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: dueColor, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              AppIcons.chevron(context),
+              size: 16,
+              color: colors.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildInfoCard(AppLocalizations l10n) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
@@ -385,6 +448,24 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     return AppCard(
       child: Row(
         children: <Widget>[
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: colors.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: Text(
+                initialsOf(_customer.name),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: colors.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -444,13 +525,15 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                       ),
                     ),
                   ),
-                const SizedBox(height: 4),
-                Text(
-                  '${l10n.lastChangedLabel}: ${formatMediumDate(context, changed)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
+                if (_customer.updatedAt != null) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    '${l10n.lastChangedLabel}: ${formatMediumDate(context, changed)}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -461,12 +544,13 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
               icon: const Icon(Icons.phone_outlined),
               color: colors.primary,
             ),
-            IconButton(
-              tooltip: l10n.messageButton,
-              onPressed: _message,
-              icon: const Icon(Icons.chat_outlined),
-              color: colors.primary,
-            ),
+            if (canUseWhatsApp(_customer.phone!))
+              IconButton(
+                tooltip: l10n.messageButton,
+                onPressed: _message,
+                icon: const Icon(Icons.chat_outlined),
+                color: colors.primary,
+              ),
           ],
         ],
       ),
@@ -571,12 +655,12 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     final ColorScheme colors = theme.colorScheme;
     final TextStyle nameStyle = theme.textTheme.bodyMedium!.copyWith(
       color: colors.onSurfaceVariant,
-      fontSize: 14,
+      fontSize: 15,
       fontWeight: FontWeight.w400,
     );
     final TextStyle valueStyle = theme.textTheme.bodyLarge!.copyWith(
       color: colors.onSurface,
-      fontSize: 16,
+      fontSize: 17,
       fontWeight: FontWeight.w700,
     );
 
@@ -603,6 +687,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
 
   Widget _buildOrdersTab(AppLocalizations l10n) {
     final ThemeData theme = Theme.of(context);
+    final List<Order> orders = _unpaidOnly
+        ? _orders.where((Order order) => order.balance > 0).toList()
+        : _orders;
 
     return ListView(
       padding: const EdgeInsets.only(top: 12, bottom: 96),
@@ -619,17 +706,17 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
           ),
         ),
         const SizedBox(height: 12),
-        if (_orders.isEmpty)
+        if (orders.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
-              l10n.noOrders,
+              l10n.noOrdersForCustomer,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium,
             ),
           )
         else
-          ..._orders.map(
+          ...orders.map(
             (Order order) => OrderCard(
               order: order,
               showCustomer: false,

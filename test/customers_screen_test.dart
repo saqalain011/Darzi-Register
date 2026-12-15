@@ -43,7 +43,7 @@ Future<void> settleLoad(WidgetTester tester) async {
 
 Finder groupLetter(String letter) => find.byWidgetPredicate(
   (Widget widget) =>
-      widget is Text && widget.data == letter && widget.style?.fontSize == 12,
+      widget is Text && widget.data == letter && widget.style?.fontSize == 15,
 );
 
 Future<void> search(WidgetTester tester, String text) async {

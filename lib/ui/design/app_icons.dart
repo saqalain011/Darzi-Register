@@ -29,6 +29,7 @@ class AppIcons {
   static const IconData whatsapp = TablerIcons.brandWhatsapp;
   static const IconData cash = TablerIcons.cash;
   static const IconData newOrder = TablerIcons.filePlus;
+  static const IconData clock = TablerIcons.clock;
 
   /// Icon fonts do not mirror themselves, so the chevron is chosen by direction.
   static IconData chevron(BuildContext context) =>

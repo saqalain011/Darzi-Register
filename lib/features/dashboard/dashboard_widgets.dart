@@ -3,7 +3,6 @@ import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/design/app_icons.dart';
-import '../../ui/design/design_tokens.dart';
 import '../../ui/design/order_status_colors.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_spacing.dart';
@@ -140,12 +139,14 @@ class DashboardIconSquare extends StatelessWidget {
   Widget build(BuildContext context) {
     final OrderStatusColors ui = OrderStatusColors.of(context);
     final ColorScheme colors = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: ui.iconTile,
-        borderRadius: BorderRadius.circular(10),
+    return Skeleton.leaf(
+      child: Container(
+        decoration: BoxDecoration(
+          color: ui.iconTile,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Center(child: Icon(icon, size: 22, color: colors.primary)),
       ),
-      child: Center(child: Icon(icon, size: 22, color: colors.primary)),
     );
   }
 }
@@ -159,12 +160,14 @@ class DashboardAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final OrderStatusColors ui = OrderStatusColors.of(context);
-    return Container(
-      decoration: BoxDecoration(color: ui.pendingBg, shape: BoxShape.circle),
-      child: Center(
-        child: Text(
-          initials,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+    return Skeleton.leaf(
+      child: Container(
+        decoration: BoxDecoration(color: ui.pendingBg, shape: BoxShape.circle),
+        child: Center(
+          child: Text(
+            initials,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          ),
         ),
       ),
     );
@@ -187,37 +190,39 @@ class MessagePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final OrderStatusColors ui = OrderStatusColors.of(context);
-    return PressableScale(
-      enabled: enabled,
-      onTap: onTap,
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: ui.readyBorder),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                AppIcons.whatsapp,
-                size: 16,
-                color: enabled ? ui.readyText : Colors.grey,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+    return Skeleton.ignore(
+      child: PressableScale(
+        enabled: enabled,
+        onTap: onTap,
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: ui.readyBorder),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  AppIcons.whatsapp,
+                  size: 16,
                   color: enabled ? ui.readyText : Colors.grey,
                 ),
-              ),
-            ],
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: enabled ? ui.readyText : Colors.grey,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -323,10 +328,10 @@ class ProgressRing extends StatelessWidget {
             child: Center(
               child: Text(
                 centerText,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: ui.heroText,
                 ),
               ),
             ),
@@ -522,7 +527,7 @@ class _WeekBar extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: day.isToday ? FontWeight.w700 : FontWeight.normal,
                   color: labelColor,
                 ),
@@ -606,7 +611,7 @@ class _BarCount extends StatelessWidget {
     final Widget label = Text(
       text,
       style: TextStyle(
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: bold ? FontWeight.w500 : FontWeight.normal,
         color: color,
       ),
@@ -688,7 +693,7 @@ class MonthBars extends StatelessWidget {
                       Text(
                         labels[index],
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 13,
                           color: colors.onSurfaceVariant,
                         ),
                         maxLines: 1,
@@ -697,47 +702,6 @@ class MonthBars extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Skeleton stand-ins for hero, week card and dashboard rows.
-class DashboardSkeleton extends StatelessWidget {
-  const DashboardSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Skeletonizer(
-      enabled: true,
-      effect: const SolidColorEffect(color: Color(0xFFE6EAF1)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Container(
-            height: 170,
-            margin: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.listHorizontalPadding,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-          AppCard(
-            child: SizedBox(
-              height: DesignTokens.heroMinHeight,
-              child: Container(color: Colors.white),
-            ),
-          ),
-          for (int index = 0; index < 3; index++)
-            AppCard(
-              child: SizedBox(
-                height: 56,
-                child: Container(color: Colors.white),
               ),
             ),
         ],

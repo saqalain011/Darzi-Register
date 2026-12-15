@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import '../models/customer.dart';
 import '../models/measurement_set.dart';
 import '../models/order.dart';
+import '../models/order_photo.dart';
 import '../models/payment.dart';
 import 'measurement_migration.dart';
 
@@ -25,12 +26,14 @@ class DatabaseHelper {
   static const String _ordersTable = 'orders';
   static const String _paymentsTable = 'payments';
   static const String _measurementSetsTable = 'measurement_sets';
+  static const String _orderPhotosTable = 'order_photos';
   static const String _metaTable = 'app_meta';
   static const String _nextCustomerNoKey = 'next_customer_no';
 
   /// Version 2 added orders/payments, 3 added measurement sets, 4 added
-  /// customer numbers, 5 added order status-change timestamps.
-  static const int _databaseVersion = 5;
+  /// customer numbers, 5 added status-change timestamps, 6 added the
+  /// canonical order/payment date and total columns, 7 added order photos.
+  static const int _databaseVersion = 7;
 
   /// Opened lazily on first use and reused afterwards.
   Database? _database;
@@ -65,6 +68,7 @@ class DatabaseHelper {
           await _setNextCustomerNumber(db, 1);
         }
         await _createOrderTables(db);
+        await _createOrderPhotosTable(db);
         await _createMeasurementSetsTable(db);
       },
       onUpgrade: (Database db, int oldVersion, int newVersion) async {
@@ -100,6 +104,13 @@ class DatabaseHelper {
             'SET status_changed_at = created_at '
             'WHERE status_changed_at IS NULL',
           );
+        }
+        if (oldVersion < 6) {
+          await _migrateOrderAndPaymentColumns(db);
+        }
+        if (oldVersion < 7) {
+          // Existing orders, payments and customers are left untouched.
+          await _createOrderPhotosTable(db);
         }
       },
     );
@@ -229,7 +240,10 @@ class DatabaseHelper {
         status TEXT NOT NULL DEFAULT 'pending',
         notes TEXT,
         created_at TEXT NOT NULL,
+        order_date TEXT,
+        delivered_at TEXT,
         status_changed_at TEXT,
+        total_amount REAL,
         FOREIGN KEY (customer_id) REFERENCES $_customersTable (id)
           ON DELETE CASCADE
       )
@@ -242,6 +256,7 @@ class DatabaseHelper {
         customer_id INTEGER NOT NULL,
         amount REAL NOT NULL,
         paid_on TEXT NOT NULL,
+        paid_at TEXT,
         note TEXT,
         FOREIGN KEY (order_id) REFERENCES $_ordersTable (id)
           ON DELETE CASCADE,
@@ -256,6 +271,29 @@ class DatabaseHelper {
     await db.execute(
       'CREATE INDEX idx_payments_order ON $_paymentsTable (order_id)',
     );
+  }
+
+  /// Creates the per-order photo table.
+  ///
+  /// Photos cascade with their order and the file name is relative, so the
+  /// rows stay valid when the files are restored on another phone.
+  Future<void> _createOrderPhotosTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $_orderPhotosTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id INTEGER NOT NULL,
+        file_name TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (order_id) REFERENCES $_ordersTable (id)
+          ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_order_photos_order
+      ON $_orderPhotosTable (order_id, sort_order)
+    ''');
   }
 
   /// Creates the measurement sets table and its indexes.
@@ -322,6 +360,58 @@ class DatabaseHelper {
         );
       }
     }
+  }
+
+  /// Adds the v6 columns without touching existing data.
+  ///
+  /// The legacy `created_at`, `price` and `paid_on` columns stay in place and
+  /// keep working; the new columns are only aliases used by the detail screens.
+  Future<void> _migrateOrderAndPaymentColumns(Database db) async {
+    final List<Map<String, Object?>> orderColumns = await db.rawQuery(
+      'PRAGMA table_info($_ordersTable)',
+    );
+    final Set<String> orderNames = orderColumns
+        .map((Map<String, Object?> column) => column['name'] as String)
+        .toSet();
+    if (!orderNames.contains('order_date')) {
+      await db.execute('ALTER TABLE $_ordersTable ADD COLUMN order_date TEXT');
+    }
+    if (!orderNames.contains('total_amount')) {
+      await db.execute(
+        'ALTER TABLE $_ordersTable ADD COLUMN total_amount REAL',
+      );
+    }
+    if (!orderNames.contains('delivered_at')) {
+      await db.execute(
+        'ALTER TABLE $_ordersTable ADD COLUMN delivered_at TEXT',
+      );
+    }
+    await db.execute(
+      'UPDATE $_ordersTable SET order_date = created_at '
+      'WHERE order_date IS NULL',
+    );
+    await db.execute(
+      'UPDATE $_ordersTable SET total_amount = price '
+      'WHERE total_amount IS NULL',
+    );
+    await db.execute(
+      'UPDATE $_ordersTable SET delivered_at = status_changed_at '
+      'WHERE delivered_at IS NULL AND status = ?',
+      <Object?>[OrderStatus.delivered],
+    );
+
+    final List<Map<String, Object?>> paymentColumns = await db.rawQuery(
+      'PRAGMA table_info($_paymentsTable)',
+    );
+    final bool hasPaidAt = paymentColumns.any(
+      (Map<String, Object?> column) => column['name'] == 'paid_at',
+    );
+    if (!hasPaidAt) {
+      await db.execute('ALTER TABLE $_paymentsTable ADD COLUMN paid_at TEXT');
+    }
+    await db.execute(
+      'UPDATE $_paymentsTable SET paid_at = paid_on WHERE paid_at IS NULL',
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -546,6 +636,7 @@ class DatabaseHelper {
     required List<MeasurementSet> measurements,
     Order? order,
     double advance = 0,
+    Future<void> Function(Transaction txn, int orderId)? onOrderCreated,
   }) async {
     final Database db = await database;
     return db.transaction<int>((Transaction txn) async {
@@ -590,6 +681,8 @@ class DatabaseHelper {
           _ordersTable,
           order.copyWith(customerId: customerId).toMap(),
         );
+        // Photos are moved and inserted inside the same transaction.
+        if (onOrderCreated != null) await onOrderCreated(txn, orderId);
         if (advance > 0) {
           final Payment payment = Payment(
             orderId: orderId,
@@ -609,6 +702,7 @@ class DatabaseHelper {
   Future<void> deleteAllData() async {
     final Database db = await database;
     await db.transaction<void>((Transaction txn) async {
+      await txn.delete(_orderPhotosTable);
       await txn.delete(_paymentsTable);
       await txn.delete(_ordersTable);
       await txn.delete(_measurementSetsTable);
@@ -628,10 +722,15 @@ class DatabaseHelper {
 
   /// Inserts a new order and, when [advance] is greater than zero, records it
   /// as the order's first payment. Both writes happen in one transaction.
-  Future<int> insertOrderWithAdvance(Order order, double advance) async {
+  Future<int> insertOrderWithAdvance(
+    Order order,
+    double advance, {
+    Future<void> Function(Transaction txn, int orderId)? onOrderCreated,
+  }) async {
     final Database db = await database;
     return db.transaction<int>((Transaction txn) async {
       final int orderId = await txn.insert(_ordersTable, order.toMap());
+      if (onOrderCreated != null) await onOrderCreated(txn, orderId);
       if (advance > 0) {
         final Payment payment = Payment(
           orderId: orderId,
@@ -687,11 +786,13 @@ class DatabaseHelper {
   /// Updates only the status of an order.
   Future<int> setOrderStatus(int id, String status) async {
     final Database db = await database;
+    final String now = DateTime.now().toIso8601String();
     return db.update(
       _ordersTable,
       <String, Object?>{
         'status': status,
-        'status_changed_at': DateTime.now().toIso8601String(),
+        'status_changed_at': now,
+        if (status == OrderStatus.delivered) 'delivered_at': now,
       },
       where: 'id = ?',
       whereArgs: <Object?>[id],
@@ -731,10 +832,96 @@ class DatabaseHelper {
     });
   }
 
-  /// Deletes the order with [id]. Its payments are removed by the cascade.
+  /// Deletes the order with [id]. Its payments and photo rows are removed by
+  /// the cascade rules; the caller removes the photo folder.
   Future<int> deleteOrder(int id) async {
     final Database db = await database;
     return db.delete(_ordersTable, where: 'id = ?', whereArgs: <Object?>[id]);
+  }
+
+  /// Returns the photos of one order, oldest first.
+  Future<List<OrderPhoto>> getOrderPhotos(int orderId) async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.query(
+      _orderPhotosTable,
+      where: 'order_id = ?',
+      whereArgs: <Object?>[orderId],
+      orderBy: 'sort_order ASC, id ASC',
+    );
+    return rows.map(OrderPhoto.fromMap).toList();
+  }
+
+  /// Number of photos stored for one order.
+  Future<int> getOrderPhotoCount(int orderId) async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.rawQuery(
+      'SELECT COUNT(*) AS count FROM $_orderPhotosTable WHERE order_id = ?',
+      <Object?>[orderId],
+    );
+    return (rows.first['count'] as num?)?.toInt() ?? 0;
+  }
+
+  /// Inserts one photo row and returns its id.
+  Future<int> insertOrderPhoto(OrderPhoto photo) async {
+    final Database db = await database;
+    return db.insert(_orderPhotosTable, photo.toMap());
+  }
+
+  /// Inserts photo rows inside an existing transaction.
+  Future<void> insertOrderPhotoFiles(
+    DatabaseExecutor db,
+    int orderId,
+    List<String> fileNames,
+  ) async {
+    for (int index = 0; index < fileNames.length; index++) {
+      await db.insert(
+        _orderPhotosTable,
+        OrderPhoto(
+          orderId: orderId,
+          fileName: fileNames[index],
+          sortOrder: index,
+          createdAt: DateTime.now(),
+        ).toMap(),
+      );
+    }
+  }
+
+  /// Deletes one photo row by id.
+  Future<int> deleteOrderPhotoRow(int id) async {
+    final Database db = await database;
+    return db.delete(
+      _orderPhotosTable,
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
+  /// Ids of every order in the database (used by the start-up photo cleanup).
+  Future<Set<int>> getOrderIds() async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.query(
+      _ordersTable,
+      columns: <String>['id'],
+    );
+    return rows
+        .map((Map<String, Object?> row) => (row['id'] as num?)?.toInt())
+        .whereType<int>()
+        .toSet();
+  }
+
+  /// Ids of the orders that belong to one customer.
+  Future<List<int>> getOrderIdsForCustomer(int customerId) async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.query(
+      _ordersTable,
+      columns: <String>['id'],
+      where: 'customer_id = ?',
+      whereArgs: <Object?>[customerId],
+    );
+    return rows
+        .map((Map<String, Object?> row) => (row['id'] as num?)?.toInt())
+        .whereType<int>()
+        .toList();
   }
 
   /// Returns orders with the customer name and total paid amount.
@@ -763,7 +950,9 @@ class DatabaseHelper {
 
     final List<Map<String, Object?>> rows = await db.rawQuery('''
       SELECT o.*, c.name AS customer_name, c.phone AS customer_phone,
-             COALESCE(SUM(p.amount), 0) AS paid_amount
+             COALESCE(SUM(p.amount), 0) AS paid_amount,
+             (SELECT COUNT(*) FROM $_orderPhotosTable ph
+              WHERE ph.order_id = o.id) AS photo_count
       FROM $_ordersTable o
       JOIN $_customersTable c ON c.id = o.customer_id
       LEFT JOIN $_paymentsTable p ON p.order_id = o.id
@@ -781,7 +970,9 @@ class DatabaseHelper {
     final List<Map<String, Object?>> rows = await db.rawQuery(
       '''
       SELECT o.*, c.name AS customer_name, c.phone AS customer_phone,
-             COALESCE(SUM(p.amount), 0) AS paid_amount
+             COALESCE(SUM(p.amount), 0) AS paid_amount,
+             (SELECT COUNT(*) FROM $_orderPhotosTable ph
+              WHERE ph.order_id = o.id) AS photo_count
       FROM $_ordersTable o
       JOIN $_customersTable c ON c.id = o.customer_id
       LEFT JOIN $_paymentsTable p ON p.order_id = o.id
@@ -800,7 +991,9 @@ class DatabaseHelper {
     final List<Map<String, Object?>> rows = await db.rawQuery(
       '''
       SELECT o.*, c.name AS customer_name, c.phone AS customer_phone,
-             COALESCE(SUM(p.amount), 0) AS paid_amount
+             COALESCE(SUM(p.amount), 0) AS paid_amount,
+             (SELECT COUNT(*) FROM $_orderPhotosTable ph
+              WHERE ph.order_id = o.id) AS photo_count
       FROM $_ordersTable o
       JOIN $_customersTable c ON c.id = o.customer_id
       LEFT JOIN $_paymentsTable p ON p.order_id = o.id
@@ -840,6 +1033,34 @@ class DatabaseHelper {
   Future<int> addPayment(Payment payment) async {
     final Database db = await database;
     return db.insert(_paymentsTable, payment.toMap());
+  }
+
+  /// Updates one payment (amount, date and note).
+  Future<int> updatePayment(Payment payment) async {
+    final Database db = await database;
+    final int? id = payment.id;
+    if (id == null) return 0;
+    return db.update(
+      _paymentsTable,
+      payment.toMap(),
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
+  /// Marks an order delivered and stamps the delivery time.
+  Future<int> setOrderDelivered(int id) async {
+    final Database db = await database;
+    return db.update(
+      _ordersTable,
+      <String, Object?>{
+        'status': OrderStatus.delivered,
+        'status_changed_at': DateTime.now().toIso8601String(),
+        'delivered_at': DateTime.now().toIso8601String(),
+      },
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
   }
 
   /// Deletes the payment with [id].

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:sqflite/sqflite.dart';
 
 import '../db/database_helper.dart';
 import '../features/customers/customers_refresh.dart';
@@ -11,6 +13,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/customer.dart';
 import '../models/measurement_catalog.dart';
 import '../models/measurement_set.dart';
+import '../services/order_photo_service.dart';
 import '../ui/design/app_icons.dart';
 import '../ui/design/design_tokens.dart';
 import '../utils/formatters.dart';
@@ -27,6 +30,7 @@ import '../widgets/remarks_field.dart';
 import '../widgets/skeleton_scope.dart';
 import '../widgets/measurement_spacing.dart';
 import '../widgets/order_form.dart';
+import '../widgets/order_photo_strip.dart';
 
 /// Three-step wizard used both to add a customer and to edit an existing one.
 ///
@@ -56,6 +60,7 @@ class AddCustomerScreen extends StatefulWidget {
 class _AddCustomerScreenState extends State<AddCustomerScreen>
     with TickerProviderStateMixin {
   final DatabaseHelper _database = DatabaseHelper.instance;
+  final OrderPhotoService _photoService = OrderPhotoService.instance;
   final GlobalKey<FormState> _customerFormKey = GlobalKey<FormState>();
   final GlobalKey<OrderFormState> _orderFormKey = GlobalKey<OrderFormState>();
   final stt.SpeechToText _speech = stt.SpeechToText();
@@ -72,6 +77,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
 
   /// 0 = name field, 1 = notes field.
   int _voiceTarget = 0;
+  String _voiceBaseText = '';
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
@@ -97,6 +103,10 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
   bool _moreDetailsExpanded = false;
   bool _isSaving = false;
   bool _isLoadingMeasurements = false;
+  bool _isPickingPhoto = false;
+
+  /// Compressed photos waiting to be moved into the saved order.
+  final List<String> _photoPaths = <String>[];
   DateTime _measuredOn = dateOnly(DateTime.now());
   List<Object?> _savedValues = <Object?>[];
 
@@ -119,6 +129,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
     _customerNumberController.text,
     _noMobile,
     _measuredOn.toIso8601String(),
+    ..._photoPaths,
     ..._measurements.values,
     ..._counts.values,
     ..._choices.values,
@@ -241,6 +252,8 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
     _notesFocusNode.dispose();
     _pulseController.dispose();
     _speech.cancel();
+    // Unsaved wizard photos are thrown away when the wizard is closed.
+    _photoService.deleteTempFiles(_photoPaths);
     for (final TextEditingController controller in _textControllers.values) {
       controller.dispose();
     }
@@ -479,17 +492,47 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
     setState(() => _step = _step + 1);
   }
 
-  Widget _voiceIcon({required bool listening, required Color color}) {
-    final Widget icon = Icon(
+  Widget _voiceIcon({required BuildContext context, required bool listening}) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    final Widget glyph = Icon(
       listening ? Icons.mic : Icons.mic_none,
-      color: listening ? color : null,
+      color: listening ? colors.error : null,
     );
-    if (!listening) return icon;
-    return ScaleTransition(
-      scale: Tween<double>(begin: 0.88, end: 1.12).animate(
-        CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    if (!listening) return glyph;
+
+    final Widget ring = Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: colors.error.withValues(alpha: 0.45),
+          width: 1.5,
+        ),
       ),
-      child: icon,
+    );
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return Stack(
+        alignment: Alignment.center,
+        children: <Widget>[ring, glyph],
+      );
+    }
+    final Animation<double> animation = CurvedAnimation(
+      parent: _pulseController,
+      curve: Curves.easeInOut,
+    );
+    return Stack(
+      alignment: Alignment.center,
+      children: <Widget>[
+        ScaleTransition(
+          scale: Tween<double>(begin: 0.82, end: 1.15).animate(animation),
+          child: FadeTransition(
+            opacity: Tween<double>(begin: 0.75, end: 0.2).animate(animation),
+            child: ring,
+          ),
+        ),
+        glyph,
+      ],
     );
   }
 
@@ -558,11 +601,18 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
       }
 
       _voiceTarget = target;
+      _voiceBaseText = target == 0
+          ? _nameController.text
+          : _notesController.text;
       _setListening(true);
       await _speech.listen(
-        listenOptions: stt.SpeechListenOptions(localeId: localeId),
+        listenOptions: stt.SpeechListenOptions(
+          localeId: localeId,
+          partialResults: true,
+          pauseFor: const Duration(seconds: 3),
+        ),
         onResult: (SpeechRecognitionResult result) {
-          if (!result.finalResult || !mounted) return;
+          if (!mounted) return;
           setState(() {
             final String spoken = _voiceTarget == 0
                 ? cleanName(result.recognizedWords)
@@ -570,15 +620,16 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
             final TextEditingController targetController = _voiceTarget == 0
                 ? _nameController
                 : _notesController;
-            final String current = targetController.text;
             final String separator =
-                current.isNotEmpty && !current.endsWith(' ') ? ' ' : '';
+                _voiceBaseText.isNotEmpty && !_voiceBaseText.endsWith(' ')
+                ? ' '
+                : '';
             targetController.text = _voiceTarget == 0
-                ? cleanName('$current$separator$spoken')
-                : '$current$separator$spoken';
-            _isListening = false;
+                ? cleanName('$_voiceBaseText$separator$spoken')
+                : '$_voiceBaseText$separator$spoken';
+            if (result.finalResult) _isListening = false;
           });
-          _pulseController.stop();
+          if (result.finalResult) _pulseController.stop();
         },
       );
     } catch (error) {
@@ -644,6 +695,14 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
         measurements: sets,
         order: createOrder ? orderForm.buildOrder(customerId: 0) : null,
         advance: createOrder ? orderForm.advance : 0,
+        onOrderCreated: createOrder && _photoPaths.isNotEmpty
+            ? (Transaction txn, int orderId) async {
+                // Photos move and their rows insert inside the save transaction.
+                final List<String> names = await _photoService
+                    .moveTempIntoOrder(orderId, List<String>.of(_photoPaths));
+                await _database.insertOrderPhotoFiles(txn, orderId, names);
+              }
+            : null,
       );
     } catch (error) {
       debugPrint('Failed to save customer: $error');
@@ -659,6 +718,70 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
     AppSnackbar.success(context, l10n.customerSaved);
     _rememberValues();
     Navigator.of(context).pop(true);
+  }
+
+  /// Picks one cloth photo into the temporary wizard folder.
+  Future<void> _pickOrderPhoto() async {
+    if (_isPickingPhoto || _isSaving || !mounted) return;
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (_photoPaths.length >= OrderPhotoService.maxPhotos) {
+      AppSnackbar.info(context, l10n.photoLimitReached);
+      return;
+    }
+
+    final ImageSource? source = await showOrderPhotoSourceSheet(context);
+    if (source == null || !mounted) return;
+
+    setState(() => _isPickingPhoto = true);
+    try {
+      final String path = await _photoService.pickTempPhoto(source);
+      if (!mounted) {
+        await _photoService.deleteTempFiles(<String>[path]);
+        return;
+      }
+      setState(() {
+        _photoPaths.add(path);
+        _isPickingPhoto = false;
+      });
+    } on OrderPhotoCancelled {
+      if (mounted) {
+        setState(() => _isPickingPhoto = false);
+        AppSnackbar.info(context, l10n.photoCancelled);
+      }
+    } on OrderPhotoDenied {
+      if (!mounted) return;
+      setState(() => _isPickingPhoto = false);
+      AppSnackbar.error(context, l10n.photoPermissionDenied);
+    } on Object catch (error) {
+      debugPrint('Could not pick order photo: $error');
+      if (!mounted) return;
+      setState(() => _isPickingPhoto = false);
+      AppSnackbar.error(context, l10n.photoSaveFailed);
+    }
+  }
+
+  /// Removes one unsaved photo and its temporary file.
+  void _removeOrderPhoto(int index) {
+    if (index < 0 || index >= _photoPaths.length) return;
+    final String path = _photoPaths.removeAt(index);
+    setState(() {});
+    _photoService.deleteTempFiles(<String>[path]);
+  }
+
+  Widget _buildPhotosSection(AppLocalizations l10n) {
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(l10n.orderPhotosLabel, style: theme.textTheme.titleMedium),
+        const SizedBox(height: AppSpacing.rowGap),
+        OrderPhotoStrip(
+          paths: _photoPaths,
+          onAdd: _pickOrderPhoto,
+          onRemove: _isPickingPhoto ? null : _removeOrderPhoto,
+        ),
+      ],
+    );
   }
 
   /// Builds only the sets that have at least one filled field.
@@ -802,7 +925,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
     );
   }
 
-  /// Centered, compact pill buttons placed inside the scrolling content.
+  /// Centered, fixed-width buttons placed inside the scrolling content.
   Widget _wizardButton(
     String label,
     IconData icon,
@@ -811,6 +934,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
     bool isLoading = false,
   }) {
     return SizedBox(
+      width: 130,
       height: 48,
       child: LoadingButton(
         label: label,
@@ -822,16 +946,30 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
     );
   }
 
+  /// One centred group of equal-width buttons. Row mirrors itself in RTL.
+  Widget _wizardButtonPair(List<Widget> buttons) => Center(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        for (int index = 0; index < buttons.length; index++) ...<Widget>[
+          if (index > 0) const SizedBox(width: AppSpacing.columnGap),
+          buttons[index],
+        ],
+      ],
+    ),
+  );
+
   Widget _buildFooter(AppLocalizations l10n) {
     if (_step == 0) {
-      return Center(
-        child: _wizardButton(
+      return _wizardButtonPair(<Widget>[
+        _wizardButton(
           l10n.nextButton,
           Icons.arrow_forward,
           _isSaving ? null : _next,
           isLoading: _isSaving,
         ),
-      );
+      ]);
     }
 
     final Widget previous = _wizardButton(
@@ -841,65 +979,49 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
       outlined: true,
     );
 
-    if (_step == 1 && !_isEditing) {
-      return Center(
-        child: Row(
-          children: <Widget>[
-            Flexible(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 160),
-                child: previous,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.columnGap),
-            Flexible(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 160),
-                child: _wizardButton(
-                  l10n.nextButton,
-                  Icons.arrow_forward,
-                  _isSaving ? null : _next,
-                  isLoading: _isSaving,
-                ),
-              ),
-            ),
-          ],
+    if (_step < 2) {
+      return _wizardButtonPair(<Widget>[
+        previous,
+        _wizardButton(
+          l10n.nextButton,
+          Icons.arrow_forward,
+          _isSaving ? null : _next,
+          isLoading: _isSaving,
         ),
-      );
+      ]);
     }
 
+    final Widget save = _wizardButton(
+      l10n.saveButton,
+      Icons.save_outlined,
+      _isSaving ? null : () => _save(includeOrder: true),
+      isLoading: _isSaving,
+    );
+
+    if (_isEditing) {
+      return _wizardButtonPair(<Widget>[previous, save]);
+    }
+
+    // Three actions: primary on top, the other two centred underneath.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Flexible(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 160),
-                child: previous,
+        _wizardButtonPair(<Widget>[save]),
+        const SizedBox(height: AppSpacing.columnGap),
+        _wizardButtonPair(<Widget>[
+          previous,
+          SizedBox(
+            width: 130,
+            height: 48,
+            child: TextButton(
+              onPressed: _isSaving ? null : () => _save(includeOrder: false),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(l10n.saveWithoutOrder),
               ),
             ),
-            const SizedBox(width: AppSpacing.columnGap),
-            Flexible(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 160),
-                child: _wizardButton(
-                  l10n.saveButton,
-                  Icons.save_outlined,
-                  _isSaving ? null : () => _save(includeOrder: true),
-                  isLoading: _isSaving,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (!_isEditing) ...<Widget>[
-          const SizedBox(height: AppSpacing.rowGap),
-          TextButton(
-            onPressed: _isSaving ? null : () => _save(includeOrder: false),
-            child: Text(l10n.saveWithoutOrder),
           ),
-        ],
+        ]),
       ],
     );
   }
@@ -909,28 +1031,35 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
     List<Widget> children,
     AppLocalizations l10n, {
     required Widget header,
+    required String title,
   }) {
     return GestureDetector(
       behavior: HitTestBehavior.deferToChild,
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: SingleChildScrollView(
-        padding: EdgeInsets.only(
+        padding: EdgeInsetsDirectional.only(
           bottom:
-              AppSpacing.sectionGap + MediaQuery.viewInsetsOf(context).bottom,
+              AppSpacing.buttonTopGap +
+              MediaQuery.viewPaddingOf(context).bottom +
+              MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.symmetric(
+              key: const ValueKey<String>('wizard_step_header'),
+              padding: const EdgeInsetsDirectional.symmetric(
                 horizontal: AppSpacing.stepHeaderHorizontalPadding,
               ),
               child: header,
             ),
+            const SizedBox(height: 24),
             FormWidth(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
+                  Text(title, style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: AppSpacing.sectionGap),
                   ...children,
                   const SizedBox(height: AppSpacing.buttonTopGap),
                   _buildFooter(l10n),
@@ -957,27 +1086,14 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
       key: _customerFormKey,
       child: _stepContent(
         <Widget>[
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  l10n.customerDetailsTitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.customerBasicInfoSubtitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
+          Text(
+            l10n.customerBasicInfoSubtitle,
+            textAlign: TextAlign.start,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: AppSpacing.sectionGap + 4),
+          const SizedBox(height: AppSpacing.sectionGap),
           TextFormField(
             controller: _nameController,
             focusNode: _nameFocusNode,
@@ -987,6 +1103,9 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
             inputFormatters: <TextInputFormatter>[const NameInputFormatter()],
             decoration: InputDecoration(
               labelText: l10n.customerNameHint,
+              hintText: _isListening && _voiceTarget == 0
+                  ? l10n.listening
+                  : null,
               prefixIcon: const Icon(Icons.person_outline),
               suffixIcon: IconButton(
                 tooltip: _isListening && _voiceTarget == 0
@@ -994,8 +1113,8 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
                     : l10n.microphoneButton,
                 onPressed: () => _startVoiceInput(0),
                 icon: _voiceIcon(
+                  context: context,
                   listening: _isListening && _voiceTarget == 0,
-                  color: colors.primary,
                 ),
               ),
             ),
@@ -1012,7 +1131,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
           TextFormField(
             controller: _phoneController,
             focusNode: _phoneFocusNode,
-            keyboardType: TextInputType.number,
+            keyboardType: TextInputType.phone,
             textDirection: TextDirection.ltr,
             enabled: !_noMobile,
             textInputAction: TextInputAction.next,
@@ -1054,6 +1173,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
         ],
         l10n,
         header: _stepHeader(l10n),
+        title: l10n.customerDetailsTitle,
       ),
     );
   }
@@ -1127,8 +1247,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
                       label: l10n.notesLabel,
                       controller: _notesController,
                       focusNode: _notesFocusNode,
-                      onVoiceInput: () => _startVoiceInput(1),
-                      isListening: _isListening && _voiceTarget == 1,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) =>
                           FocusManager.instance.primaryFocus?.unfocus(),
@@ -1144,16 +1262,13 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
   Widget _buildOrderStep(AppLocalizations l10n) {
     return _stepContent(
       <Widget>[
-        SizedBox(height: AppSpacing.fieldGap),
-        Text(
-          l10n.orderDetailsTitle,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        SizedBox(height: AppSpacing.fieldGap),
         OrderForm(key: _orderFormKey),
+        const SizedBox(height: AppSpacing.sectionGap),
+        _buildPhotosSection(l10n),
       ],
       l10n,
       header: _stepHeader(l10n),
+      title: l10n.orderDetailsTitle,
     );
   }
 
@@ -1163,7 +1278,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
       child: Form(
         child: _stepContent(
           <Widget>[
-            SizedBox(height: AppSpacing.fieldGap),
             _buildMeasurementDateField(l10n),
             SizedBox(height: AppSpacing.fieldGap),
             _buildMeasurementCard(
@@ -1186,6 +1300,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
           ],
           l10n,
           header: _stepHeader(l10n),
+          title: l10n.measurementTab,
         ),
       ),
     );
@@ -1214,7 +1329,11 @@ class _AddCustomerScreenState extends State<AddCustomerScreen>
     return AppCard(
       verticalMargin: 0,
       horizontalMargin: 0,
-      padding: const EdgeInsets.all(AppSpacing.cardInnerPadding),
+      // No horizontal inset: fields align with the date field and other
+      // form fields, which already carry the 16 dp screen margin.
+      padding: const EdgeInsetsDirectional.symmetric(
+        vertical: AppSpacing.cardInnerPadding,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -1592,7 +1711,6 @@ class _WizardProgress extends StatelessWidget {
   final AppLocalizations l10n;
 
   static const double _circleRadius = AppSpacing.stepCircleDiameter / 2;
-  static const double _connectorGap = 4;
   static const double _lineThickness = 2;
 
   @override
@@ -1607,19 +1725,32 @@ class _WizardProgress extends StatelessWidget {
         final double halfCell = cell / 2;
 
         // Directional coordinates: start is the first circle's side, so the
-        // same numbers mirror automatically in Urdu RTL.
+        // same numbers mirror automatically in Urdu RTL. The lines end exactly
+        // on each circle's circumference; the circles are painted above them.
         final List<double> starts = <double>[
-          _circleRadius * 2 + _connectorGap,
-          cell + halfCell + _circleRadius + _connectorGap,
+          _circleRadius * 2,
+          cell + halfCell + _circleRadius,
         ];
         final List<double> ends = <double>[
-          cell + halfCell - _circleRadius - _connectorGap,
-          cell * 3 - _circleRadius * 2 - _connectorGap,
+          cell + halfCell - _circleRadius,
+          cell * 3 - _circleRadius * 2,
         ];
 
         return Stack(
           clipBehavior: Clip.none,
           children: <Widget>[
+            for (int index = 0; index < starts.length; index++)
+              Positioned.directional(
+                key: ValueKey<String>('progress_connector_$index'),
+                textDirection: direction,
+                start: starts[index],
+                top: _circleRadius - _lineThickness / 2,
+                child: _Connector(
+                  id: index,
+                  width: ends[index] - starts[index],
+                  filled: step > index,
+                ),
+              ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -1633,6 +1764,13 @@ class _WizardProgress extends StatelessWidget {
                           : AlignmentDirectional.center,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
+                        // Align the circle itself to the cell edge/centre;
+                        // connectors then end exactly on its circumference.
+                        crossAxisAlignment: index == 0
+                            ? CrossAxisAlignment.start
+                            : index == labels.length - 1
+                            ? CrossAxisAlignment.end
+                            : CrossAxisAlignment.center,
                         children: <Widget>[
                           Builder(
                             builder: (BuildContext context) {
@@ -1656,9 +1794,13 @@ class _WizardProgress extends StatelessWidget {
                                       labels[index],
                                     );
                               return Semantics(
+                                key: ValueKey<String>('step_circle_$index'),
                                 container: true,
                                 label: semanticsLabel,
                                 child: Container(
+                                  key: ValueKey<String>(
+                                    'step_circle_shape_$index',
+                                  ),
                                   width: _circleRadius * 2,
                                   height: _circleRadius * 2,
                                   decoration: BoxDecoration(
@@ -1683,7 +1825,7 @@ class _WizardProgress extends StatelessWidget {
                                         : Text(
                                             '${index + 1}',
                                             style: TextStyle(
-                                              fontSize: 11,
+                                              fontSize: 13,
                                               color: current
                                                   ? colors.primary
                                                   : colors.onSurfaceVariant,
@@ -1705,8 +1847,10 @@ class _WizardProgress extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.labelMedium?.copyWith(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
+                                fontSize: 13,
+                                fontWeight: index == step
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
                                 color: index <= step
                                     ? colors.onSurface
                                     : colors.onSurfaceVariant,
@@ -1720,18 +1864,6 @@ class _WizardProgress extends StatelessWidget {
                 ],
               ],
             ),
-            for (int index = 0; index < starts.length; index++)
-              Positioned.directional(
-                key: ValueKey<String>('progress_connector_$index'),
-                textDirection: direction,
-                start: starts[index],
-                top: _circleRadius - _lineThickness / 2,
-                child: _Connector(
-                  id: index,
-                  width: ends[index] - starts[index],
-                  filled: step > index,
-                ),
-              ),
           ],
         );
       },

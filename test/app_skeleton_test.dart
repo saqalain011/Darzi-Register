@@ -50,39 +50,48 @@ class _HarnessState extends State<_Harness> {
 Finder get skeletonFinder =>
     find.byWidgetPredicate((Widget widget) => widget is Skeletonizer);
 
-/// During the 250 ms cross-fade both the outgoing (enabled) and incoming
-/// (disabled) skeletonizers are mounted, so check whether any is enabled.
+/// During the cross-fade both the outgoing (enabled) and incoming (disabled)
+/// skeletonizers are mounted, so check whether any is enabled.
 bool skeletonEnabled(WidgetTester tester) => skeletonFinder.evaluate().any(
   (Element element) => (element.widget as Skeletonizer).enabled,
 );
 
 void main() {
-  testWidgets('skeleton is visible immediately and for at least 500 ms', (
+  setUp(AppSkeleton.resetFirstLoadForTesting);
+
+  testWidgets('first load waits ~300 ms before showing a skeleton', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const _Harness());
     await tester.pump(const Duration(milliseconds: 50));
+    expect(skeletonEnabled(tester), isFalse);
+
+    await tester.pump(const Duration(milliseconds: 300));
     expect(skeletonEnabled(tester), isTrue);
 
     await tester.tap(find.text('finish'));
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(skeletonEnabled(tester), isTrue);
-
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(skeletonEnabled(tester), isTrue);
-
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
     await tester.pumpAndSettle();
     expect(skeletonEnabled(tester), isFalse);
     expect(find.text('new data'), findsOneWidget);
   });
 
-  testWidgets('silent refresh never brings the skeleton back', (
+  testWidgets('fast first load never shows the skeleton', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const _Harness());
+    await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(find.text('finish'));
-    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(skeletonEnabled(tester), isFalse);
+  });
+
+  testWidgets('later refreshes never bring the skeleton back', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const _Harness());
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.text('finish'));
     await tester.pumpAndSettle();
     expect(skeletonEnabled(tester), isFalse);
 
@@ -101,7 +110,7 @@ void main() {
         child: const _Harness(),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 350));
 
     final Skeletonizer skeletonizer = tester.widget<Skeletonizer>(
       skeletonFinder,
