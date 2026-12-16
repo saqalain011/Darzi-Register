@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -33,7 +36,51 @@ class DatabaseHelper {
   /// Version 2 added orders/payments, 3 added measurement sets, 4 added
   /// customer numbers, 5 added status-change timestamps, 6 added the
   /// canonical order/payment date and total columns, 7 added order photos.
-  static const int _databaseVersion = 7;
+  static const int databaseVersion = 7;
+
+  /// Called after every successful local write.
+  ///
+  /// The app wires this to the Google Drive backup in main(); tests leave it
+  /// null so they never touch the network.
+  static void Function()? onLocalWrite;
+
+  static void _afterWrite() {
+    final void Function()? listener = onLocalWrite;
+    if (listener == null) return;
+    try {
+      listener();
+    } catch (error) {
+      debugPrint('Local write listener failed: $error');
+    }
+  }
+
+  /// Absolute path of the live SQLite file.
+  Future<String> databaseFilePath() async =>
+      p.join(await getDatabasesPath(), databaseNameOverride);
+
+  /// Writes a consistent snapshot with `VACUUM INTO`, never by copying the
+  /// live file. The caller owns [target] and may delete it afterwards.
+  Future<void> snapshotTo(File target) async {
+    final Database db = await database;
+    if (await target.exists()) await target.delete();
+    await db.execute('VACUUM INTO ?', <Object?>[target.path]);
+  }
+
+  /// Closes the handle before a restore replaces the file on disk.
+  Future<void> closeForRestore() async {
+    final Database? db = _database;
+    _database = null;
+    if (db != null) await db.close();
+  }
+
+  /// Number of locally saved customers (used by the empty-phone checks).
+  Future<int> customerCount() async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.rawQuery(
+      'SELECT COUNT(*) AS count FROM $_customersTable',
+    );
+    return (rows.first['count'] as num?)?.toInt() ?? 0;
+  }
 
   /// Opened lazily on first use and reused afterwards.
   Database? _database;
@@ -55,7 +102,7 @@ class DatabaseHelper {
 
     return openDatabase(
       path,
-      version: databaseVersionOverride ?? _databaseVersion,
+      version: databaseVersionOverride ?? databaseVersion,
       onConfigure: (Database db) async {
         // Needed for the ON DELETE CASCADE rules below.
         await db.execute('PRAGMA foreign_keys = ON');
@@ -430,7 +477,7 @@ class DatabaseHelper {
   /// The number assignment and counter increment happen in one transaction.
   Future<int> insertCustomer(Customer customer) async {
     final Database db = await database;
-    return db.transaction<int>((Transaction txn) async {
+    final int id = await db.transaction<int>((Transaction txn) async {
       final List<Map<String, Object?>> rows = await txn.query(
         _metaTable,
         columns: <String>['value'],
@@ -450,12 +497,14 @@ class DatabaseHelper {
       if (number >= next) await _setNextCustomerNumber(txn, number + 1);
       return id;
     });
+    _afterWrite();
+    return id;
   }
 
   /// Updates an existing customer (matched by id).
   Future<int> updateCustomer(Customer customer) async {
     final Database db = await database;
-    return db.transaction<int>((Transaction txn) async {
+    final int updated = await db.transaction<int>((Transaction txn) async {
       final int updated = await txn.update(
         _customersTable,
         _customerRow(customer),
@@ -468,17 +517,21 @@ class DatabaseHelper {
       }
       return updated;
     });
+    _afterWrite();
+    return updated;
   }
 
   /// Deletes the customer with [id]. Their orders and payments are removed
   /// as well by the database's cascade rules.
   Future<int> deleteCustomer(int id) async {
     final Database db = await database;
-    return db.delete(
+    final int deleted = await db.delete(
       _customersTable,
       where: 'id = ?',
       whereArgs: <Object?>[id],
     );
+    _afterWrite();
+    return deleted;
   }
 
   /// Returns every customer, sorted by name.
@@ -585,7 +638,9 @@ class DatabaseHelper {
   /// Inserts a new set or updates the existing set for the same garment.
   Future<int> upsertMeasurementSet(MeasurementSet set) async {
     final Database db = await database;
-    return _upsertMeasurementSet(db, set);
+    final int id = await _upsertMeasurementSet(db, set);
+    _afterWrite();
+    return id;
   }
 
   /// Transaction-safe version of [upsertMeasurementSet].
@@ -620,11 +675,13 @@ class DatabaseHelper {
   /// Deletes one measurement set by id.
   Future<int> deleteMeasurementSet(int id) async {
     final Database db = await database;
-    return db.delete(
+    final int deleted = await db.delete(
       _measurementSetsTable,
       where: 'id = ?',
       whereArgs: <Object?>[id],
     );
+    _afterWrite();
+    return deleted;
   }
 
   /// Saves a customer, their measurement sets, and an optional first order.
@@ -639,7 +696,7 @@ class DatabaseHelper {
     Future<void> Function(Transaction txn, int orderId)? onOrderCreated,
   }) async {
     final Database db = await database;
-    return db.transaction<int>((Transaction txn) async {
+    final int customerId = await db.transaction<int>((Transaction txn) async {
       late final int customerId;
       final List<Map<String, Object?>> metaRows = await txn.query(
         _metaTable,
@@ -696,6 +753,8 @@ class DatabaseHelper {
 
       return customerId;
     });
+    _afterWrite();
+    return customerId;
   }
 
   /// Deletes every locally stored app record. Used by account deletion.
@@ -707,7 +766,10 @@ class DatabaseHelper {
       await txn.delete(_ordersTable);
       await txn.delete(_measurementSetsTable);
       await txn.delete(_customersTable);
+      // Reset the customer number counter so the next account starts at 1.
+      await txn.delete(_metaTable);
     });
+    _afterWrite();
   }
 
   // ---------------------------------------------------------------------------
@@ -717,7 +779,9 @@ class DatabaseHelper {
   /// Inserts a new order and returns the generated id.
   Future<int> insertOrder(Order order) async {
     final Database db = await database;
-    return db.insert(_ordersTable, order.toMap());
+    final int id = await db.insert(_ordersTable, order.toMap());
+    _afterWrite();
+    return id;
   }
 
   /// Inserts a new order and, when [advance] is greater than zero, records it
@@ -728,7 +792,7 @@ class DatabaseHelper {
     Future<void> Function(Transaction txn, int orderId)? onOrderCreated,
   }) async {
     final Database db = await database;
-    return db.transaction<int>((Transaction txn) async {
+    final int orderId = await db.transaction<int>((Transaction txn) async {
       final int orderId = await txn.insert(_ordersTable, order.toMap());
       if (onOrderCreated != null) await onOrderCreated(txn, orderId);
       if (advance > 0) {
@@ -742,6 +806,8 @@ class DatabaseHelper {
       }
       return orderId;
     });
+    _afterWrite();
+    return orderId;
   }
 
   /// Updates an existing order (matched by id).
@@ -753,7 +819,7 @@ class DatabaseHelper {
     if (id == null) return 0;
 
     final Database db = await database;
-    return db.transaction<int>((Transaction txn) async {
+    final int updated = await db.transaction<int>((Transaction txn) async {
       final List<Map<String, Object?>> oldRows = await txn.query(
         _ordersTable,
         columns: <String>['status'],
@@ -781,13 +847,15 @@ class DatabaseHelper {
       );
       return updated;
     });
+    _afterWrite();
+    return updated;
   }
 
   /// Updates only the status of an order.
   Future<int> setOrderStatus(int id, String status) async {
     final Database db = await database;
     final String now = DateTime.now().toIso8601String();
-    return db.update(
+    final int updated = await db.update(
       _ordersTable,
       <String, Object?>{
         'status': status,
@@ -797,6 +865,8 @@ class DatabaseHelper {
       where: 'id = ?',
       whereArgs: <Object?>[id],
     );
+    _afterWrite();
+    return updated;
   }
 
   /// Records a payment and marks the order delivered in one transaction.
@@ -830,13 +900,20 @@ class DatabaseHelper {
         whereArgs: <Object?>[id],
       );
     });
+    _afterWrite();
   }
 
   /// Deletes the order with [id]. Its payments and photo rows are removed by
   /// the cascade rules; the caller removes the photo folder.
   Future<int> deleteOrder(int id) async {
     final Database db = await database;
-    return db.delete(_ordersTable, where: 'id = ?', whereArgs: <Object?>[id]);
+    final int deleted = await db.delete(
+      _ordersTable,
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+    _afterWrite();
+    return deleted;
   }
 
   /// Returns the photos of one order, oldest first.
@@ -864,7 +941,9 @@ class DatabaseHelper {
   /// Inserts one photo row and returns its id.
   Future<int> insertOrderPhoto(OrderPhoto photo) async {
     final Database db = await database;
-    return db.insert(_orderPhotosTable, photo.toMap());
+    final int id = await db.insert(_orderPhotosTable, photo.toMap());
+    _afterWrite();
+    return id;
   }
 
   /// Inserts photo rows inside an existing transaction.
@@ -889,11 +968,23 @@ class DatabaseHelper {
   /// Deletes one photo row by id.
   Future<int> deleteOrderPhotoRow(int id) async {
     final Database db = await database;
-    return db.delete(
+    final int deleted = await db.delete(
       _orderPhotosTable,
       where: 'id = ?',
       whereArgs: <Object?>[id],
     );
+    _afterWrite();
+    return deleted;
+  }
+
+  /// Every stored photo, used by the Drive backup.
+  Future<List<OrderPhoto>> getAllOrderPhotos() async {
+    final Database db = await database;
+    final List<Map<String, Object?>> rows = await db.query(
+      _orderPhotosTable,
+      orderBy: 'order_id ASC, sort_order ASC, id ASC',
+    );
+    return rows.map(OrderPhoto.fromMap).toList();
   }
 
   /// Ids of every order in the database (used by the start-up photo cleanup).
@@ -1032,7 +1123,9 @@ class DatabaseHelper {
   /// Records a payment for an order and returns its id.
   Future<int> addPayment(Payment payment) async {
     final Database db = await database;
-    return db.insert(_paymentsTable, payment.toMap());
+    final int id = await db.insert(_paymentsTable, payment.toMap());
+    _afterWrite();
+    return id;
   }
 
   /// Updates one payment (amount, date and note).
@@ -1040,18 +1133,20 @@ class DatabaseHelper {
     final Database db = await database;
     final int? id = payment.id;
     if (id == null) return 0;
-    return db.update(
+    final int updated = await db.update(
       _paymentsTable,
       payment.toMap(),
       where: 'id = ?',
       whereArgs: <Object?>[id],
     );
+    _afterWrite();
+    return updated;
   }
 
   /// Marks an order delivered and stamps the delivery time.
   Future<int> setOrderDelivered(int id) async {
     final Database db = await database;
-    return db.update(
+    final int updated = await db.update(
       _ordersTable,
       <String, Object?>{
         'status': OrderStatus.delivered,
@@ -1061,12 +1156,20 @@ class DatabaseHelper {
       where: 'id = ?',
       whereArgs: <Object?>[id],
     );
+    _afterWrite();
+    return updated;
   }
 
   /// Deletes the payment with [id].
   Future<int> deletePayment(int id) async {
     final Database db = await database;
-    return db.delete(_paymentsTable, where: 'id = ?', whereArgs: <Object?>[id]);
+    final int deleted = await db.delete(
+      _paymentsTable,
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+    _afterWrite();
+    return deleted;
   }
 
   /// Every payment, used by the dashboard month totals.

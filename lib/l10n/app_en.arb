@@ -876,5 +876,80 @@
   "orderDateLabel": "Order date",
   "itemsCountLabel": "Items"
 ,
-  "splashTagline": "Measurements, orders and payments in one place."
+  "splashTagline": "Measurements, orders and payments in one place.",
+  "loginInternetNote": "Internet is needed only the first time.",
+  "continueWithGoogle": "Continue with Google",
+  "signInCancelled": "Sign in cancelled.",
+  "signInNoInternet": "No internet connection. Please try again.",
+  "signInNotEnabled": "Google sign-in is not enabled for this app yet.",
+  "signInConfigMissing": "Google sign-in is not set up correctly. Please contact support.",
+  "signInRecentLogin": "Please sign in again to continue.",
+  "signInFailed": "Could not sign in. Please try again.",
+  "driveAccessDenied": "Google Drive access was not granted. Backup is unavailable until you allow it.",
+  "accountConflictTitle": "This phone has data from another account",
+  "accountConflictMessage": "Sign in with the account that owns this phone's data, or erase the local data and continue with this account. Data from the two accounts is never merged.",
+  "eraseLocalData": "Erase local data and continue",
+  "restorePromptTitle": "Restore your data from Google Drive?",
+  "restorePromptMessage": "A backup was found for this account. Restore it now, or start with an empty register.",
+  "restoreNow": "Restore now",
+  "startFresh": "Start fresh",
+  "restoring": "Restoring your data...",
+  "restoreSuccess": "Data restored from Google Drive.",
+  "restoreNoBackup": "No backup was found on Google Drive.",
+  "restoreTooNew": "This backup was made by a newer version of the app. Update the app to restore it.",
+  "restoreInvalid": "The backup file is damaged and cannot be restored.",
+  "restoreDriveAccess": "Google Drive access was not granted.",
+  "restoreFailed": "Could not restore the backup. Your local data is unchanged.",
+  "setupTitle": "Set up your shop",
+  "setupSubtitle": "This information is shown on your shop profile and printed slips.",
+  "finishSetup": "Finish setup",
+  "logoutMessage": "You can sign in again with the same Google account. Local data stays on this phone.",
+  "logoutPendingBackupTitle": "Backup pending",
+  "logoutPendingBackupMessage": "Your latest changes are not backed up yet. Log out anyway?",
+  "logoutAnyway": "Log out anyway",
+  "googleAccountLabel": "Google account",
+  "notConnected": "Not connected",
+  "backUpNow": "Back up now",
+  "restoreFromDrive": "Restore from Google Drive",
+  "restoreConfirmTitle": "Restore from Google Drive?",
+  "restoreConfirmMessage": "This replaces the data on this phone with the latest Drive backup. The current data is kept as a safety copy.",
+  "backupUpToDate": "Up to date",
+  "backupInProgress": "Backing up...",
+  "backupPending": "Pending",
+  "backupFailed": "Failed",
+  "backupWaitingForInternet": "Waiting for internet",
+  "backupTapToRetry": "Tap to retry",
+  "backupFailureDriveNotEnabled": "Drive API not enabled",
+  "backupFailurePermission": "Permission not granted, please sign in again",
+  "backupFailureNoInternet": "No internet",
+  "backupFailureSignInExpired": "Sign-in expired",
+  "backupFirstRun": "First backup",
+  "backupLastBackup": "Last backup {when}",
+  "@backupLastBackup": {
+    "description": "Backup row subtitle with a relative time.",
+    "placeholders": {
+      "when": {"type": "String"}
+    }
+  },
+  "timeJustNow": "just now",
+  "timeMinutesAgo": "{count} min ago",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "timeHoursAgo": "{count} h ago",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "timeDaysAgo": "{count} d ago",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "backupManualSuccess": "Backup completed.",
+  "backupManualFailed": "Backup failed. Please try again."
 }

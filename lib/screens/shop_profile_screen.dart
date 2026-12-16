@@ -8,9 +8,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../db/database_helper.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
+import '../services/backup_service.dart';
 import '../services/order_photo_service.dart';
 import '../services/shop_photo.dart';
 import '../services/shop_profile.dart';
+import '../services/startup_cache.dart';
 import '../ui/design/app_icons.dart';
 import '../ui/design/design_tokens.dart';
 import '../ui/design/shop_photo_sheet.dart';
@@ -18,6 +20,7 @@ import '../utils/input_formatters.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/form_width.dart';
 import '../widgets/loading_button.dart';
+import 'login_screen.dart';
 
 class ShopProfileScreen extends StatefulWidget {
   const ShopProfileScreen({
@@ -213,20 +216,40 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
         false;
     if (!confirmed || !mounted) return;
 
+    // Stop the background backup first: nothing may re-upload the backup
+    // while the account is being deleted.
+    await BackupService.instance.stop();
+
+    // Remote data goes first: when any of this fails, local data is untouched.
+    try {
+      await BackupService.instance.deleteRemoteBackup();
+      await AuthService.instance.deleteAccount();
+    } catch (error) {
+      debugPrint('Failed to delete the account: $error');
+      // The account still exists, so the backup may run again.
+      await BackupService.instance.start();
+      if (mounted) AppSnackbar.error(context, l10n.deleteFailed);
+      return;
+    }
+
     try {
       await _database.deleteAllData();
+      StartupCache.clear();
       // Photo rows are gone; remove their files too.
       await OrderPhotoService.instance.cleanupOrphanFolders(const <int>{});
       await _clearPreferencesExceptLocaleAndTheme();
       await widget.store.clear();
-      await AuthService.deleteAccount();
+      await BackupService.instance.clearLocalBackupState();
     } catch (error) {
-      debugPrint('Failed to delete account: $error');
+      debugPrint('Failed to wipe local data: $error');
       if (mounted) AppSnackbar.error(context, l10n.deleteFailed);
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
+    Navigator.of(context).pushAndRemoveUntil<void>(
+      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+      (Route<dynamic> route) => false,
+    );
   }
 
   Future<bool> _confirmDiscard() async {

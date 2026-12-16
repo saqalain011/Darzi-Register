@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'backup_service.dart';
+
 /// Local shop profile. Empty by default.
 ///
-/// TODO: fill shopName from the signed-in Google account once login exists.
+/// Name/email are prefilled from the signed-in Google account during setup.
 class ShopProfile {
   const ShopProfile({
     this.shopName = '',
@@ -85,6 +87,32 @@ class ShopProfile {
       closingTime: closingTime ?? this.closingTime,
     );
   }
+
+  /// The shop identity stored in the Drive backup manifest.
+  ///
+  /// The photo is not included here: it has its own file in the backup.
+  Map<String, Object?> toBackupJson() {
+    return <String, Object?>{
+      'name': shopName,
+      'mobile': mobile,
+      'email': email,
+      'address': address,
+      'openingTime': openingTime,
+      'closingTime': closingTime,
+    };
+  }
+
+  /// Applies the fields from a backup manifest, keeping anything it lacks.
+  ShopProfile mergeBackupJson(Map<String, Object?> json) {
+    return copyWith(
+      shopName: json['name'] as String? ?? shopName,
+      mobile: json['mobile'] as String? ?? mobile,
+      email: json['email'] as String? ?? email,
+      address: json['address'] as String? ?? address,
+      openingTime: json['openingTime'] as String? ?? openingTime,
+      closingTime: json['closingTime'] as String? ?? closingTime,
+    );
+  }
 }
 
 /// Tiny local store backed by SharedPreferences.
@@ -95,6 +123,7 @@ class ShopProfileStore {
   const ShopProfileStore();
 
   static const String _prefix = 'shop_profile.';
+  static const String _setupDoneKey = 'shop_profile.setup_done';
   static const ShopProfileStore instance = ShopProfileStore();
   static final ValueNotifier<ShopProfile> notifier = ValueNotifier<ShopProfile>(
     const ShopProfile(),
@@ -116,6 +145,22 @@ class ShopProfileStore {
     return profile;
   }
 
+  /// True once the first-run shop setup was completed for this account.
+  Future<bool> isSetupDone() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_setupDoneKey) ?? false;
+  }
+
+  /// Marks the first-run setup as finished (or clears it on account wipe).
+  Future<void> setSetupDone(bool done) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (done) {
+      await prefs.setBool(_setupDoneKey, true);
+    } else {
+      await prefs.remove(_setupDoneKey);
+    }
+  }
+
   Future<void> save(ShopProfile profile) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString('${_prefix}shopName', profile.shopName);
@@ -127,6 +172,8 @@ class ShopProfileStore {
     await prefs.setString('${_prefix}openingTime', profile.openingTime);
     await prefs.setString('${_prefix}closingTime', profile.closingTime);
     notifier.value = profile;
+    // Local writes are the source of truth: schedule a backup of them.
+    BackupService.instance.notifyChange();
   }
 
   Future<void> clear() async {
@@ -141,6 +188,7 @@ class ShopProfileStore {
       prefs.remove('${_prefix}photoPath'),
       prefs.remove('${_prefix}openingTime'),
       prefs.remove('${_prefix}closingTime'),
+      prefs.remove(_setupDoneKey),
     ]);
     await deletePhotoFile(oldPath);
     notifier.value = const ShopProfile();

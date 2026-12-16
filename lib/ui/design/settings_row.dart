@@ -50,84 +50,104 @@ class SettingsRow extends StatelessWidget {
         ? DesignTokens.tint(context)
         : colors.surfaceContainerHighest;
 
-    final Widget content = Row(
+    final Widget label = Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DesignTokens.rowTitle(titleColor),
+          ),
+          if (subtitle != null) ...<Widget>[
+            const SizedBox(height: 2),
+            Text(
+              subtitle!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: DesignTokens.rowSubtitle(colors.onSurfaceVariant),
+            ),
+          ],
+          if (below != null) ...<Widget>[
+            const SizedBox(height: DesignTokens.space1),
+            below!,
+          ],
+        ],
+      ),
+    );
+
+    final Widget end = Row(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        Container(
-          width: DesignTokens.iconTileSize,
-          height: DesignTokens.iconTileSize,
-          decoration: BoxDecoration(
-            color: tileColor,
-            borderRadius: BorderRadius.circular(DesignTokens.iconTileRadius),
+        if (trailing != null) ...<Widget>[
+          Flexible(child: trailing!),
+          const SizedBox(width: DesignTokens.space1),
+        ],
+        if (showChevron)
+          Icon(
+            AppIcons.chevron(context),
+            size: DesignTokens.chevronSize,
+            color: colors.onSurfaceVariant,
           ),
-          child: Center(
-            child: Icon(icon, size: DesignTokens.iconSize, color: iconColor),
-          ),
-        ),
-        const SizedBox(width: DesignTokens.space1 + 4),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DesignTokens.rowTitle(titleColor),
-              ),
-              if (subtitle != null) ...<Widget>[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DesignTokens.rowSubtitle(colors.onSurfaceVariant),
-                ),
-              ],
-              if (below != null) ...<Widget>[
-                const SizedBox(height: DesignTokens.space1),
-                below!,
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(width: DesignTokens.space1),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: <Widget>[
-            if (trailing != null) ...<Widget>[
-              trailing!,
-              const SizedBox(width: DesignTokens.space1),
-            ],
-            if (showChevron)
-              Icon(
-                AppIcons.chevron(context),
-                size: DesignTokens.chevronSize,
-                color: colors.onSurfaceVariant,
-              ),
-          ],
-        ),
       ],
     );
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        highlightColor: colors.primary.withValues(alpha: 0.08),
-        splashColor: colors.primary.withValues(alpha: 0.12),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: minHeight),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: DesignTokens.space2,
-            ).copyWith(top: DesignTokens.space1, bottom: DesignTokens.space1),
-            child: content,
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        // At large text scales a long value can be wider than the row. Cap the
+        // end group so the title keeps its space and the value ellipsizes.
+        final double maxEnd = constraints.hasBoundedWidth
+            ? constraints.maxWidth * 0.5
+            : double.infinity;
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: enabled ? onTap : null,
+            highlightColor: colors.primary.withValues(alpha: 0.08),
+            splashColor: colors.primary.withValues(alpha: 0.12),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: minHeight),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: DesignTokens.space2,
+                ).copyWith(top: DesignTokens.space1, bottom: DesignTokens.space1),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    Container(
+                      width: DesignTokens.iconTileSize,
+                      height: DesignTokens.iconTileSize,
+                      decoration: BoxDecoration(
+                        color: tileColor,
+                        borderRadius: BorderRadius.circular(
+                          DesignTokens.iconTileRadius,
+                        ),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          icon,
+                          size: DesignTokens.iconSize,
+                          color: iconColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: DesignTokens.space1 + 4),
+                    label,
+                    const SizedBox(width: DesignTokens.space1),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxEnd),
+                      child: end,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

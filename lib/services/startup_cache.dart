@@ -18,6 +18,14 @@ class StartupCache {
   static bool get isReady =>
       dashboardRows != null && customers != null && orders != null;
 
+  /// Drops the preloaded rows after a restore or an account wipe so the next
+  /// screens read the new database instead of the startup snapshot.
+  static void clear() {
+    dashboardRows = null;
+    customers = null;
+    orders = null;
+  }
+
   /// Loads the three tabs in parallel. A failure in one source is logged and
   /// leaves that cache empty, so startup still reaches the first screen.
   static Future<void> preload() async {

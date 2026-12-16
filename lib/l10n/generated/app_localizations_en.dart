@@ -726,7 +726,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logoutTitle => 'Logout?';
 
   @override
-  String get logoutMessage => 'Do you want to sign out?';
+  String get logoutMessage =>
+      'You can sign in again with the same Google account. Local data stays on this phone.';
 
   @override
   String get english => 'English';
@@ -1250,4 +1251,183 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splashTagline => 'Measurements, orders and payments in one place.';
+
+  @override
+  String get loginInternetNote => 'Internet is needed only the first time.';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get signInCancelled => 'Sign in cancelled.';
+
+  @override
+  String get signInNoInternet => 'No internet connection. Please try again.';
+
+  @override
+  String get signInNotEnabled =>
+      'Google sign-in is not enabled for this app yet.';
+
+  @override
+  String get signInConfigMissing =>
+      'Google sign-in is not set up correctly. Please contact support.';
+
+  @override
+  String get signInRecentLogin => 'Please sign in again to continue.';
+
+  @override
+  String get signInFailed => 'Could not sign in. Please try again.';
+
+  @override
+  String get driveAccessDenied =>
+      'Google Drive access was not granted. Backup is unavailable until you allow it.';
+
+  @override
+  String get accountConflictTitle => 'This phone has data from another account';
+
+  @override
+  String get accountConflictMessage =>
+      'Sign in with the account that owns this phone\'s data, or erase the local data and continue with this account. Data from the two accounts is never merged.';
+
+  @override
+  String get eraseLocalData => 'Erase local data and continue';
+
+  @override
+  String get restorePromptTitle => 'Restore your data from Google Drive?';
+
+  @override
+  String get restorePromptMessage =>
+      'A backup was found for this account. Restore it now, or start with an empty register.';
+
+  @override
+  String get restoreNow => 'Restore now';
+
+  @override
+  String get startFresh => 'Start fresh';
+
+  @override
+  String get restoring => 'Restoring your data...';
+
+  @override
+  String get restoreSuccess => 'Data restored from Google Drive.';
+
+  @override
+  String get restoreNoBackup => 'No backup was found on Google Drive.';
+
+  @override
+  String get restoreTooNew =>
+      'This backup was made by a newer version of the app. Update the app to restore it.';
+
+  @override
+  String get restoreInvalid =>
+      'The backup file is damaged and cannot be restored.';
+
+  @override
+  String get restoreDriveAccess => 'Google Drive access was not granted.';
+
+  @override
+  String get restoreFailed =>
+      'Could not restore the backup. Your local data is unchanged.';
+
+  @override
+  String get setupTitle => 'Set up your shop';
+
+  @override
+  String get setupSubtitle =>
+      'This information is shown on your shop profile and printed slips.';
+
+  @override
+  String get finishSetup => 'Finish setup';
+
+  @override
+  String get logoutPendingBackupTitle => 'Backup pending';
+
+  @override
+  String get logoutPendingBackupMessage =>
+      'Your latest changes are not backed up yet. Log out anyway?';
+
+  @override
+  String get logoutAnyway => 'Log out anyway';
+
+  @override
+  String get googleAccountLabel => 'Google account';
+
+  @override
+  String get notConnected => 'Not connected';
+
+  @override
+  String get backUpNow => 'Back up now';
+
+  @override
+  String get restoreFromDrive => 'Restore from Google Drive';
+
+  @override
+  String get restoreConfirmTitle => 'Restore from Google Drive?';
+
+  @override
+  String get restoreConfirmMessage =>
+      'This replaces the data on this phone with the latest Drive backup. The current data is kept as a safety copy.';
+
+  @override
+  String get backupUpToDate => 'Up to date';
+
+  @override
+  String get backupInProgress => 'Backing up...';
+
+  @override
+  String get backupPending => 'Pending';
+
+  @override
+  String get backupFailed => 'Failed';
+
+  @override
+  String get backupWaitingForInternet => 'Waiting for internet';
+
+  @override
+  String get backupTapToRetry => 'Tap to retry';
+
+  @override
+  String get backupFailureDriveNotEnabled => 'Drive API not enabled';
+
+  @override
+  String get backupFailurePermission =>
+      'Permission not granted, please sign in again';
+
+  @override
+  String get backupFailureNoInternet => 'No internet';
+
+  @override
+  String get backupFailureSignInExpired => 'Sign-in expired';
+
+  @override
+  String get backupFirstRun => 'First backup';
+
+  @override
+  String backupLastBackup(String when) {
+    return 'Last backup $when';
+  }
+
+  @override
+  String get timeJustNow => 'just now';
+
+  @override
+  String timeMinutesAgo(int count) {
+    return '$count min ago';
+  }
+
+  @override
+  String timeHoursAgo(int count) {
+    return '$count h ago';
+  }
+
+  @override
+  String timeDaysAgo(int count) {
+    return '$count d ago';
+  }
+
+  @override
+  String get backupManualSuccess => 'Backup completed.';
+
+  @override
+  String get backupManualFailed => 'Backup failed. Please try again.';
 }

@@ -12,7 +12,7 @@ class DesignTokens {
   static const String supportNumber = '923249845077';
 
   /// Splash/native launch logo. Replace this asset only, not the reference.
-  static const String splashLogoAsset = 'assets/icons/app_icon.png';
+  static const String splashLogoAsset = 'assets/icons/iconapp.png';
 
   static const double space1 = 8;
   static const double space2 = 16;
@@ -44,6 +44,18 @@ class DesignTokens {
       Theme.of(context).brightness == Brightness.dark
       ? Theme.of(context).colorScheme.outlineVariant
       : AppTheme.hairline;
+
+  /// Success/positive text that stays readable on light and black backgrounds.
+  static Color positive(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF4ADE80)
+      : const Color(0xFF15803D);
+
+  /// Warning/pending text that stays readable on light and black backgrounds.
+  static Color warning(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFFFBBF24)
+      : const Color(0xFFB45309);
 
   static TextStyle screenTitle(Color color) =>
       TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: color);

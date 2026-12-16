@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'db/database_helper.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'screens/splash_screen.dart';
+import 'services/auth_service.dart';
+import 'services/backup_service.dart';
 import 'services/locale_store.dart';
 import 'services/order_photo_service.dart';
 import 'services/shop_profile.dart';
@@ -19,6 +24,21 @@ Future<void> main() async {
   // Load local choices before runApp so dark mode never flashes white.
   await SharedPreferences.getInstance();
   await DatabaseHelper.instance.database;
+  // Firebase reads the bundled google-services.json; a missing config is
+  // reported on the login screen instead of crashing the app.
+  await AuthService.instance.initialize();
+  // Local writes are the source of truth; the backup only observes them.
+  DatabaseHelper.onLocalWrite = () {
+    BackupService.instance.notifyChange();
+  };
+  await BackupService.instance.start();
+  // Signing out stops the background backup. Signing in starts it again from
+  // the login screen, after the account/restore choice is settled, so a pending
+  // backup never races with an account wipe or a restore.
+  AuthService.instance.authStateChanges.listen((User? user) {
+    if (user != null) return;
+    unawaited(BackupService.instance.stop());
+  });
   // Never awaited: stale photo files are removed while the splash animates.
   OrderPhotoService.instance.cleanupAtStartup().catchError((Object error) {
     debugPrint('Order photo cleanup failed: $error');

@@ -4,28 +4,56 @@ import 'package:flutter/material.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../services/auth_service.dart';
+import '../services/shop_profile.dart';
 import '../ui/design/design_tokens.dart';
+import 'login_screen.dart';
 import 'main_shell.dart';
+import 'shop_setup_screen.dart';
 
-/// One small startup router. After the animated splash it always opens the
-/// first screen (Dashboard) by replacing the splash route.
+/// Picks the first real screen after the animated splash.
 ///
-// TODO: if not signed in, go to Google login; if no shop profile, go to shop setup.
+/// Signed out -> login. Signed in but the first-run shop setup is missing ->
+/// shop setup. Otherwise the dashboard shell.
 class StartupRouter extends StatefulWidget {
-  const StartupRouter({super.key, required this.preload});
+  const StartupRouter({
+    super.key,
+    required this.preload,
+    this.resolveDestination,
+  });
 
   final Future<void> preload;
+
+  /// Test seam so widget tests can open [MainShell] without Firebase.
+  final Future<Widget> Function()? resolveDestination;
 
   @override
   State<StartupRouter> createState() => _StartupRouterState();
 }
 
 class _StartupRouterState extends State<StartupRouter> {
-  void _finish() {
+  bool _finished = false;
+
+  Future<void> _finish() async {
+    if (_finished) return;
+    _finished = true;
+    Widget destination;
+    try {
+      destination = await (widget.resolveDestination ?? _defaultDestination)();
+    } catch (error) {
+      debugPrint('Startup routing failed: $error');
+      destination = const LoginScreen();
+    }
     if (!mounted) return;
     Navigator.of(context).pushReplacement<void, void>(
-      MaterialPageRoute<void>(builder: (_) => const MainShell()),
+      MaterialPageRoute<void>(builder: (_) => destination),
     );
+  }
+
+  Future<Widget> _defaultDestination() async {
+    if (AuthService.instance.currentUser == null) return const LoginScreen();
+    final bool setupDone = await ShopProfileStore.instance.isSetupDone();
+    return setupDone ? const MainShell() : const ShopSetupScreen();
   }
 
   @override

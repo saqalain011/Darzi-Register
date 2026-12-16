@@ -721,7 +721,8 @@ class AppLocalizationsUr extends AppLocalizations {
   String get logoutTitle => 'لاگ آؤٹ؟';
 
   @override
-  String get logoutMessage => 'کیا آپ سائن آؤٹ کرنا چاہتے ہیں؟';
+  String get logoutMessage =>
+      'آپ اسی گوگل اکاؤنٹ سے دوبارہ سائن ان کر سکتے ہیں۔ لوکل ڈیٹا اس فون پر محفوظ رہے گا۔';
 
   @override
   String get english => 'English';
@@ -1247,4 +1248,181 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get splashTagline => 'پیمائش، آرڈر اور ادائیگیاں ایک جگہ۔';
+
+  @override
+  String get loginInternetNote => 'انٹرنیٹ صرف پہلی بار درکار ہے۔';
+
+  @override
+  String get continueWithGoogle => 'گوگل کے ساتھ جاری رکھیں';
+
+  @override
+  String get signInCancelled => 'سائن ان منسوخ ہو گیا۔';
+
+  @override
+  String get signInNoInternet => 'انٹرنیٹ کنکشن نہیں۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get signInNotEnabled => 'اس ایپ کے لیے گوگل سائن ان ابھی فعال نہیں۔';
+
+  @override
+  String get signInConfigMissing =>
+      'گوگل سائن ان درست طریقے سے ترتیب نہیں دیا گیا۔ مدد کے لیے رابطہ کریں۔';
+
+  @override
+  String get signInRecentLogin => 'جاری رکھنے کے لیے دوبارہ سائن ان کریں۔';
+
+  @override
+  String get signInFailed => 'سائن ان نہیں ہو سکا۔ دوبارہ کوشش کریں۔';
+
+  @override
+  String get driveAccessDenied =>
+      'گوگل ڈرائیو تک رسائی نہیں دی گئی۔ اجازت تک بیک اپ دستیاب نہیں۔';
+
+  @override
+  String get accountConflictTitle => 'اس فون میں دوسرے اکاؤنٹ کا ڈیٹا موجود ہے';
+
+  @override
+  String get accountConflictMessage =>
+      'جس اکاؤنٹ کا یہ فون کا ڈیٹا ہے اسی سے سائن ان کریں، یا لوکل ڈیٹا مٹا کر اس اکاؤنٹ کے ساتھ جاری رکھیں۔ دونوں اکاؤنٹس کا ڈیٹا کبھی نہیں ملایا جاتا۔';
+
+  @override
+  String get eraseLocalData => 'لوکل ڈیٹا مٹا کر جاری رکھیں';
+
+  @override
+  String get restorePromptTitle => 'گوگل ڈرائیو سے اپنا ڈیٹا بحال کریں؟';
+
+  @override
+  String get restorePromptMessage =>
+      'اس اکاؤنٹ کے لیے بیک اپ ملا ہے۔ ابھی بحال کریں یا خالی رجسٹر سے شروع کریں۔';
+
+  @override
+  String get restoreNow => 'ابھی بحال کریں';
+
+  @override
+  String get startFresh => 'نئے سرے سے شروع کریں';
+
+  @override
+  String get restoring => 'آپ کا ڈیٹا بحال ہو رہا ہے...';
+
+  @override
+  String get restoreSuccess => 'ڈیٹا گوگل ڈرائیو سے بحال ہو گیا۔';
+
+  @override
+  String get restoreNoBackup => 'گوگل ڈرائیو پر کوئی بیک اپ نہیں ملا۔';
+
+  @override
+  String get restoreTooNew =>
+      'یہ بیک اپ ایپ کے نئے ورژن سے بنایا گیا ہے۔ بحالی کے لیے ایپ اپ ڈیٹ کریں۔';
+
+  @override
+  String get restoreInvalid => 'بیک اپ فائل خراب ہے اور بحال نہیں ہو سکتی۔';
+
+  @override
+  String get restoreDriveAccess => 'گوگل ڈرائیو تک رسائی نہیں دی گئی۔';
+
+  @override
+  String get restoreFailed =>
+      'بیک اپ بحال نہیں ہو سکا۔ آپ کا لوکل ڈیٹا محفوظ ہے۔';
+
+  @override
+  String get setupTitle => 'اپنی دکان ترتیب دیں';
+
+  @override
+  String get setupSubtitle =>
+      'یہ معلومات آپ کی دکان کی پروفائل اور پرنٹ سلپس پر دکھائی جاتی ہیں۔';
+
+  @override
+  String get finishSetup => 'سیٹ اپ مکمل کریں';
+
+  @override
+  String get logoutPendingBackupTitle => 'بیک اپ باقی ہے';
+
+  @override
+  String get logoutPendingBackupMessage =>
+      'آپ کی تازہ تبدیلیوں کا بیک اپ ابھی نہیں ہوا۔ پھر بھی لاگ آؤٹ کریں؟';
+
+  @override
+  String get logoutAnyway => 'پھر بھی لاگ آؤٹ کریں';
+
+  @override
+  String get googleAccountLabel => 'گوگل اکاؤنٹ';
+
+  @override
+  String get notConnected => 'منسلک نہیں';
+
+  @override
+  String get backUpNow => 'ابھی بیک اپ کریں';
+
+  @override
+  String get restoreFromDrive => 'گوگل ڈرائیو سے بحال کریں';
+
+  @override
+  String get restoreConfirmTitle => 'گوگل ڈرائیو سے بحال کریں؟';
+
+  @override
+  String get restoreConfirmMessage =>
+      'یہ اس فون کا ڈیٹا تازہ ترین ڈرائیو بیک اپ سے بدل دے گا۔ موجودہ ڈیٹا حفاظتی کاپی کے طور پر رکھا جائے گا۔';
+
+  @override
+  String get backupUpToDate => 'اپ ٹو ڈیٹ';
+
+  @override
+  String get backupInProgress => 'بیک اپ ہو رہا ہے...';
+
+  @override
+  String get backupPending => 'باقی';
+
+  @override
+  String get backupFailed => 'ناکام';
+
+  @override
+  String get backupWaitingForInternet => 'انٹرنیٹ کا انتظار';
+
+  @override
+  String get backupTapToRetry => 'دوبارہ کوشش کے لیے ٹیپ کریں';
+
+  @override
+  String get backupFailureDriveNotEnabled => 'Drive API فعال نہیں ہے';
+
+  @override
+  String get backupFailurePermission =>
+      'اجازت نہیں ملی، براہ کرم دوبارہ سائن ان کریں';
+
+  @override
+  String get backupFailureNoInternet => 'انٹرنیٹ نہیں ہے';
+
+  @override
+  String get backupFailureSignInExpired => 'سائن ان کی مدت ختم ہو گئی';
+
+  @override
+  String get backupFirstRun => 'پہلا بیک اپ';
+
+  @override
+  String backupLastBackup(String when) {
+    return 'آخری بیک اپ $when';
+  }
+
+  @override
+  String get timeJustNow => 'ابھی';
+
+  @override
+  String timeMinutesAgo(int count) {
+    return '$count منٹ پہلے';
+  }
+
+  @override
+  String timeHoursAgo(int count) {
+    return '$count گھنٹے پہلے';
+  }
+
+  @override
+  String timeDaysAgo(int count) {
+    return '$count دن پہلے';
+  }
+
+  @override
+  String get backupManualSuccess => 'بیک اپ مکمل ہو گیا۔';
+
+  @override
+  String get backupManualFailed => 'بیک اپ ناکام۔ دوبارہ کوشش کریں۔';
 }

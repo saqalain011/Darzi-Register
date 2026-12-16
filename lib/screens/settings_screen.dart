@@ -8,10 +8,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../features/customers/customers_logic.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
+import '../services/backup_service.dart';
+import '../services/backup_state.dart';
 import '../services/locale_store.dart';
 import '../services/shop_photo.dart';
 import '../services/shop_profile.dart';
 import '../services/theme_mode_store.dart';
+import '../utils/backup_text.dart';
 import '../utils/input_formatters.dart';
 import '../widgets/app_spacing.dart';
 import '../ui/design/app_icons.dart';
@@ -22,6 +25,8 @@ import '../ui/design/settings_row.dart';
 import '../ui/design/shop_photo_sheet.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_snackbar.dart';
+import 'login_screen.dart';
+import 'main_shell.dart';
 import 'shop_profile_screen.dart';
 
 /// The prefilled WhatsApp link used by the Contact support row.
@@ -44,6 +49,8 @@ class SettingsScreenState extends State<SettingsScreen> {
 
   PackageInfo? _packageInfo;
   bool _photoBusy = false;
+  bool _backupBusy = false;
+  bool _restoring = false;
 
   void scrollToTop() {
     if (_scrollController.hasClients) {
@@ -336,14 +343,86 @@ class SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _confirmLogout() async {
+  String _relativeTime(AppLocalizations l10n, DateTime time) {
+    final Duration diff = DateTime.now().difference(time);
+    if (diff.inMinutes < 1) return l10n.timeJustNow;
+    if (diff.inMinutes < 60) return l10n.timeMinutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.timeHoursAgo(diff.inHours);
+    return l10n.timeDaysAgo(diff.inDays);
+  }
+
+  (String, Color, String, String?) _backupInfo(
+    AppLocalizations l10n,
+    BackupStatus status,
+  ) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    switch (status.phase) {
+      case BackupPhase.upToDate:
+        final DateTime? time = status.lastBackupTime;
+        if (time == null) {
+          return (l10n.notSetUp, colors.onSurfaceVariant, l10n.never, null);
+        }
+        return (
+          l10n.backupUpToDate,
+          DesignTokens.positive(context),
+          l10n.backupLastBackup(_relativeTime(l10n, time)),
+          null,
+        );
+      case BackupPhase.backingUp:
+        final DateTime? time = status.lastBackupTime;
+        return (
+          l10n.backupInProgress,
+          colors.primary,
+          time == null
+              ? l10n.backupFirstRun
+              : l10n.backupLastBackup(_relativeTime(l10n, time)),
+          null,
+        );
+      case BackupPhase.pending:
+        return (
+          l10n.backupPending,
+          DesignTokens.warning(context),
+          l10n.backupWaitingForInternet,
+          null,
+        );
+      case BackupPhase.failed:
+        final String? reason = status.reason;
+        return (
+          l10n.backupFailed,
+          colors.error,
+          l10n.backupTapToRetry,
+          reason == null ? null : BackupText.backupFailure(l10n, reason),
+        );
+    }
+  }
+
+  Future<void> _backUpNow() async {
+    if (_backupBusy || _restoring) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool confirmed =
-        await showDialog<bool>(
+    setState(() => _backupBusy = true);
+    try {
+      final bool ok = await BackupService.instance.backUpNow();
+      if (!mounted) return;
+      if (ok) {
+        AppSnackbar.success(context, l10n.backupManualSuccess);
+      } else {
+        AppSnackbar.error(context, l10n.backupManualFailed);
+      }
+    } catch (error) {
+      debugPrint('Manual backup failed: $error');
+      if (mounted) AppSnackbar.error(context, l10n.backupManualFailed);
+    } finally {
+      if (mounted) setState(() => _backupBusy = false);
+    }
+  }
+
+  Future<bool> _confirmRestore() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return await showDialog<bool>(
           context: context,
-          builder: (_) => AlertDialog(
-            title: Text(l10n.logoutTitle),
-            content: Text(l10n.logoutPlaceholder),
+          builder: (BuildContext context) => AlertDialog(
+            title: Text(l10n.restoreConfirmTitle),
+            content: Text(l10n.restoreConfirmMessage),
             actions: <Widget>[
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
@@ -351,7 +430,68 @@ class SettingsScreenState extends State<SettingsScreen> {
               ),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
-                child: Text(l10n.logoutRow),
+                child: Text(l10n.restoreNow),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<void> _restoreFromDrive() async {
+    if (_restoring || _backupBusy) return;
+    if (!await _confirmRestore() || !mounted) return;
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    setState(() => _restoring = true);
+    try {
+      await BackupService.instance.restore();
+      if (!mounted) return;
+      AppSnackbar.success(context, l10n.restoreSuccess);
+      Navigator.of(context).pushAndRemoveUntil<void>(
+        MaterialPageRoute<void>(builder: (_) => const MainShell()),
+        (Route<dynamic> route) => false,
+      );
+    } on RestoreException catch (error) {
+      if (!mounted) return;
+      AppSnackbar.error(
+        context,
+        BackupText.restoreFailure(l10n, error.reason),
+      );
+    } catch (error) {
+      debugPrint('Restore failed: $error');
+      if (mounted) AppSnackbar.error(context, l10n.restoreFailed);
+    } finally {
+      if (mounted) setState(() => _restoring = false);
+    }
+  }
+
+  Future<void> _confirmLogout() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final BackupPhase phase = BackupService.instance.status.value.phase;
+    final bool backupPending =
+        phase == BackupPhase.pending || phase == BackupPhase.failed;
+    final bool confirmed =
+        await showDialog<bool>(
+          context: context,
+          builder: (_) => AlertDialog(
+            title: Text(
+              backupPending ? l10n.logoutPendingBackupTitle : l10n.logoutTitle,
+            ),
+            content: Text(
+              backupPending
+                  ? l10n.logoutPendingBackupMessage
+                  : l10n.logoutMessage,
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l10n.cancelButton),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(
+                  backupPending ? l10n.logoutAnyway : l10n.logoutRow,
+                ),
               ),
             ],
           ),
@@ -359,11 +499,14 @@ class SettingsScreenState extends State<SettingsScreen> {
         false;
     if (!confirmed) return;
 
-    // TODO: real Google/Firebase sign-out arrives with login. No claim is made
-    // that an account was signed out; this only clears the local session.
-    await AuthService.signOut();
+    // Local data is kept; only the Google/Firebase session ends.
+    await AuthService.instance.signOut();
+    await BackupService.instance.stop();
     if (!mounted) return;
-    Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
+    Navigator.of(context).pushAndRemoveUntil<void>(
+      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+      (Route<dynamic> route) => false,
+    );
   }
 
   @override
@@ -522,23 +665,116 @@ class SettingsScreenState extends State<SettingsScreen> {
                             },
                       ),
                       SectionLabel(text: l10n.settingsDataSection),
-                      GroupedCard(
-                        children: <Widget>[
-                          SettingsRow(
-                            icon: AppIcons.backup,
-                            title: l10n.backupLabel,
-                            minHeight: DesignTokens.rowMinHeight,
-                            trailing: _value(context, l10n.notSetUp),
-                            onTap: () =>
-                                AppSnackbar.info(context, l10n.comingSoon),
-                          ),
-                          SettingsRow(
-                            icon: AppIcons.clock,
-                            title: l10n.lastBackup,
-                            minHeight: DesignTokens.rowMinHeight,
-                            trailing: _value(context, l10n.never),
-                          ),
-                        ],
+                      ValueListenableBuilder<BackupStatus>(
+                        valueListenable: BackupService.instance.status,
+                        builder:
+                            (
+                              BuildContext context,
+                              BackupStatus status,
+                              Widget? child,
+                            ) {
+                              final (
+                                String label,
+                                Color color,
+                                String detail,
+                                String? failure,
+                              ) = _backupInfo(l10n, status);
+                              final bool busy =
+                                  status.phase == BackupPhase.backingUp ||
+                                  _backupBusy ||
+                                  _restoring;
+                              return GroupedCard(
+                                children: <Widget>[
+                                  SettingsRow(
+                                    icon: AppIcons.backup,
+                                    title: l10n.backupLabel,
+                                    subtitle: detail,
+                                    below: failure == null
+                                        ? null
+                                        : Text(
+                                            failure,
+                                            style: DesignTokens.caption(
+                                              colors.error,
+                                            ),
+                                          ),
+                                    minHeight: DesignTokens.rowMinHeight,
+                                    onTap: busy ? null : _backUpNow,
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        if (status.phase ==
+                                            BackupPhase.backingUp) ...<Widget>[
+                                          SizedBox(
+                                            width: 13,
+                                            height: 13,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: color,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                        ],
+                                        Flexible(
+                                          child: Text(
+                                            label,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: DesignTokens.rowSubtitle(
+                                              color,
+                                            ).copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  SettingsRow(
+                                    icon: AppIcons.google,
+                                    title: l10n.googleAccountLabel,
+                                    minHeight: DesignTokens.rowMinHeight,
+                                    trailing: _value(
+                                      context,
+                                      AuthService.instance.email.isEmpty
+                                          ? l10n.notConnected
+                                          : AuthService.instance.email,
+                                    ),
+                                    showChevron: false,
+                                  ),
+                                  SettingsRow(
+                                    icon: AppIcons.upload,
+                                    title: l10n.backUpNow,
+                                    minHeight: DesignTokens.rowMinHeight,
+                                    trailing: _backupBusy
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : null,
+                                    showChevron: false,
+                                    onTap: busy ? null : _backUpNow,
+                                  ),
+                                  SettingsRow(
+                                    icon: AppIcons.restore,
+                                    title: l10n.restoreFromDrive,
+                                    minHeight: DesignTokens.rowMinHeight,
+                                    trailing: _restoring
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : null,
+                                    onTap: busy ? null : _restoreFromDrive,
+                                  ),
+                                ],
+                              );
+                            },
                       ),
                       SectionLabel(text: l10n.settingsAboutSection),
                       GroupedCard(

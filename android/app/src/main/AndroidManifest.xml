@@ -1,8 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Google sign-in, Drive backup and the shop document need the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="darzi_register"
+        android:label="Darzi Register"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

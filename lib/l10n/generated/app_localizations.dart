@@ -1493,7 +1493,7 @@ abstract class AppLocalizations {
   /// No description provided for @logoutMessage.
   ///
   /// In en, this message translates to:
-  /// **'Do you want to sign out?'**
+  /// **'You can sign in again with the same Google account. Local data stays on this phone.'**
   String get logoutMessage;
 
   /// No description provided for @english.
@@ -2437,6 +2437,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Measurements, orders and payments in one place.'**
   String get splashTagline;
+
+  /// No description provided for @loginInternetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet is needed only the first time.'**
+  String get loginInternetNote;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @signInCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in cancelled.'**
+  String get signInCancelled;
+
+  /// No description provided for @signInNoInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Please try again.'**
+  String get signInNoInternet;
+
+  /// No description provided for @signInNotEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is not enabled for this app yet.'**
+  String get signInNotEnabled;
+
+  /// No description provided for @signInConfigMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is not set up correctly. Please contact support.'**
+  String get signInConfigMissing;
+
+  /// No description provided for @signInRecentLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in again to continue.'**
+  String get signInRecentLogin;
+
+  /// No description provided for @signInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in. Please try again.'**
+  String get signInFailed;
+
+  /// No description provided for @driveAccessDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive access was not granted. Backup is unavailable until you allow it.'**
+  String get driveAccessDenied;
+
+  /// No description provided for @accountConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has data from another account'**
+  String get accountConflictTitle;
+
+  /// No description provided for @accountConflictMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with the account that owns this phone\'s data, or erase the local data and continue with this account. Data from the two accounts is never merged.'**
+  String get accountConflictMessage;
+
+  /// No description provided for @eraseLocalData.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase local data and continue'**
+  String get eraseLocalData;
+
+  /// No description provided for @restorePromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore your data from Google Drive?'**
+  String get restorePromptTitle;
+
+  /// No description provided for @restorePromptMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A backup was found for this account. Restore it now, or start with an empty register.'**
+  String get restorePromptMessage;
+
+  /// No description provided for @restoreNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore now'**
+  String get restoreNow;
+
+  /// No description provided for @startFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Start fresh'**
+  String get startFresh;
+
+  /// No description provided for @restoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring your data...'**
+  String get restoring;
+
+  /// No description provided for @restoreSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Data restored from Google Drive.'**
+  String get restoreSuccess;
+
+  /// No description provided for @restoreNoBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup was found on Google Drive.'**
+  String get restoreNoBackup;
+
+  /// No description provided for @restoreTooNew.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup was made by a newer version of the app. Update the app to restore it.'**
+  String get restoreTooNew;
+
+  /// No description provided for @restoreInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup file is damaged and cannot be restored.'**
+  String get restoreInvalid;
+
+  /// No description provided for @restoreDriveAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive access was not granted.'**
+  String get restoreDriveAccess;
+
+  /// No description provided for @restoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore the backup. Your local data is unchanged.'**
+  String get restoreFailed;
+
+  /// No description provided for @setupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your shop'**
+  String get setupTitle;
+
+  /// No description provided for @setupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This information is shown on your shop profile and printed slips.'**
+  String get setupSubtitle;
+
+  /// No description provided for @finishSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish setup'**
+  String get finishSetup;
+
+  /// No description provided for @logoutPendingBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup pending'**
+  String get logoutPendingBackupTitle;
+
+  /// No description provided for @logoutPendingBackupMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your latest changes are not backed up yet. Log out anyway?'**
+  String get logoutPendingBackupMessage;
+
+  /// No description provided for @logoutAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out anyway'**
+  String get logoutAnyway;
+
+  /// No description provided for @googleAccountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Google account'**
+  String get googleAccountLabel;
+
+  /// No description provided for @notConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get notConnected;
+
+  /// No description provided for @backUpNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up now'**
+  String get backUpNow;
+
+  /// No description provided for @restoreFromDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from Google Drive'**
+  String get restoreFromDrive;
+
+  /// No description provided for @restoreConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from Google Drive?'**
+  String get restoreConfirmTitle;
+
+  /// No description provided for @restoreConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces the data on this phone with the latest Drive backup. The current data is kept as a safety copy.'**
+  String get restoreConfirmMessage;
+
+  /// No description provided for @backupUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get backupUpToDate;
+
+  /// No description provided for @backupInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up...'**
+  String get backupInProgress;
+
+  /// No description provided for @backupPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get backupPending;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get backupFailed;
+
+  /// No description provided for @backupWaitingForInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for internet'**
+  String get backupWaitingForInternet;
+
+  /// No description provided for @backupTapToRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to retry'**
+  String get backupTapToRetry;
+
+  /// No description provided for @backupFailureDriveNotEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive API not enabled'**
+  String get backupFailureDriveNotEnabled;
+
+  /// No description provided for @backupFailurePermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission not granted, please sign in again'**
+  String get backupFailurePermission;
+
+  /// No description provided for @backupFailureNoInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet'**
+  String get backupFailureNoInternet;
+
+  /// No description provided for @backupFailureSignInExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in expired'**
+  String get backupFailureSignInExpired;
+
+  /// No description provided for @backupFirstRun.
+  ///
+  /// In en, this message translates to:
+  /// **'First backup'**
+  String get backupFirstRun;
+
+  /// Backup row subtitle with a relative time.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup {when}'**
+  String backupLastBackup(String when);
+
+  /// No description provided for @timeJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get timeJustNow;
+
+  /// No description provided for @timeMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min ago'**
+  String timeMinutesAgo(int count);
+
+  /// No description provided for @timeHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} h ago'**
+  String timeHoursAgo(int count);
+
+  /// No description provided for @timeDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} d ago'**
+  String timeDaysAgo(int count);
+
+  /// No description provided for @backupManualSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup completed.'**
+  String get backupManualSuccess;
+
+  /// No description provided for @backupManualFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup failed. Please try again.'**
+  String get backupManualFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "558304584916",
+    "project_id": "darzi-register-1bf79",
+    "storage_bucket": "darzi-register-1bf79.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:558304584916:android:0a58a7dac40652fa5ac741",
+        "android_client_info": {
+          "package_name": "com.saqib.darzi_register"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "558304584916-v8r3kpemabju5vub73cfmbgovmhp91kj.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.saqib.darzi_register",
+            "certificate_hash": "c6cbd0b23be75aa87ca997a02db7fb2a25f5f1e0"
+          }
+        },
+        {
+          "client_id": "558304584916-ebvqvfvrou3d50d0qrhf37tpm93hvn8m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDlTImDnsqgxNxdeGyrQ4I-xSY39bCd6tU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "558304584916-ebvqvfvrou3d50d0qrhf37tpm93hvn8m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

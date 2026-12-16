@@ -562,5 +562,80 @@
   "orderDateLabel": "آرڈر کی تاریخ",
   "itemsCountLabel": "تعداد"
 ,
-  "splashTagline": "پیمائش، آرڈر اور ادائیگیاں ایک جگہ۔"
+  "splashTagline": "پیمائش، آرڈر اور ادائیگیاں ایک جگہ۔",
+  "loginInternetNote": "انٹرنیٹ صرف پہلی بار درکار ہے۔",
+  "continueWithGoogle": "گوگل کے ساتھ جاری رکھیں",
+  "signInCancelled": "سائن ان منسوخ ہو گیا۔",
+  "signInNoInternet": "انٹرنیٹ کنکشن نہیں۔ دوبارہ کوشش کریں۔",
+  "signInNotEnabled": "اس ایپ کے لیے گوگل سائن ان ابھی فعال نہیں۔",
+  "signInConfigMissing": "گوگل سائن ان درست طریقے سے ترتیب نہیں دیا گیا۔ مدد کے لیے رابطہ کریں۔",
+  "signInRecentLogin": "جاری رکھنے کے لیے دوبارہ سائن ان کریں۔",
+  "signInFailed": "سائن ان نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+  "driveAccessDenied": "گوگل ڈرائیو تک رسائی نہیں دی گئی۔ اجازت تک بیک اپ دستیاب نہیں۔",
+  "accountConflictTitle": "اس فون میں دوسرے اکاؤنٹ کا ڈیٹا موجود ہے",
+  "accountConflictMessage": "جس اکاؤنٹ کا یہ فون کا ڈیٹا ہے اسی سے سائن ان کریں، یا لوکل ڈیٹا مٹا کر اس اکاؤنٹ کے ساتھ جاری رکھیں۔ دونوں اکاؤنٹس کا ڈیٹا کبھی نہیں ملایا جاتا۔",
+  "eraseLocalData": "لوکل ڈیٹا مٹا کر جاری رکھیں",
+  "restorePromptTitle": "گوگل ڈرائیو سے اپنا ڈیٹا بحال کریں؟",
+  "restorePromptMessage": "اس اکاؤنٹ کے لیے بیک اپ ملا ہے۔ ابھی بحال کریں یا خالی رجسٹر سے شروع کریں۔",
+  "restoreNow": "ابھی بحال کریں",
+  "startFresh": "نئے سرے سے شروع کریں",
+  "restoring": "آپ کا ڈیٹا بحال ہو رہا ہے...",
+  "restoreSuccess": "ڈیٹا گوگل ڈرائیو سے بحال ہو گیا۔",
+  "restoreNoBackup": "گوگل ڈرائیو پر کوئی بیک اپ نہیں ملا۔",
+  "restoreTooNew": "یہ بیک اپ ایپ کے نئے ورژن سے بنایا گیا ہے۔ بحالی کے لیے ایپ اپ ڈیٹ کریں۔",
+  "restoreInvalid": "بیک اپ فائل خراب ہے اور بحال نہیں ہو سکتی۔",
+  "restoreDriveAccess": "گوگل ڈرائیو تک رسائی نہیں دی گئی۔",
+  "restoreFailed": "بیک اپ بحال نہیں ہو سکا۔ آپ کا لوکل ڈیٹا محفوظ ہے۔",
+  "setupTitle": "اپنی دکان ترتیب دیں",
+  "setupSubtitle": "یہ معلومات آپ کی دکان کی پروفائل اور پرنٹ سلپس پر دکھائی جاتی ہیں۔",
+  "finishSetup": "سیٹ اپ مکمل کریں",
+  "logoutMessage": "آپ اسی گوگل اکاؤنٹ سے دوبارہ سائن ان کر سکتے ہیں۔ لوکل ڈیٹا اس فون پر محفوظ رہے گا۔",
+  "logoutPendingBackupTitle": "بیک اپ باقی ہے",
+  "logoutPendingBackupMessage": "آپ کی تازہ تبدیلیوں کا بیک اپ ابھی نہیں ہوا۔ پھر بھی لاگ آؤٹ کریں؟",
+  "logoutAnyway": "پھر بھی لاگ آؤٹ کریں",
+  "googleAccountLabel": "گوگل اکاؤنٹ",
+  "notConnected": "منسلک نہیں",
+  "backUpNow": "ابھی بیک اپ کریں",
+  "restoreFromDrive": "گوگل ڈرائیو سے بحال کریں",
+  "restoreConfirmTitle": "گوگل ڈرائیو سے بحال کریں؟",
+  "restoreConfirmMessage": "یہ اس فون کا ڈیٹا تازہ ترین ڈرائیو بیک اپ سے بدل دے گا۔ موجودہ ڈیٹا حفاظتی کاپی کے طور پر رکھا جائے گا۔",
+  "backupUpToDate": "اپ ٹو ڈیٹ",
+  "backupInProgress": "بیک اپ ہو رہا ہے...",
+  "backupPending": "باقی",
+  "backupFailed": "ناکام",
+  "backupWaitingForInternet": "انٹرنیٹ کا انتظار",
+  "backupTapToRetry": "دوبارہ کوشش کے لیے ٹیپ کریں",
+  "backupFailureDriveNotEnabled": "Drive API فعال نہیں ہے",
+  "backupFailurePermission": "اجازت نہیں ملی، براہ کرم دوبارہ سائن ان کریں",
+  "backupFailureNoInternet": "انٹرنیٹ نہیں ہے",
+  "backupFailureSignInExpired": "سائن ان کی مدت ختم ہو گئی",
+  "backupFirstRun": "پہلا بیک اپ",
+  "backupLastBackup": "آخری بیک اپ {when}",
+  "@backupLastBackup": {
+    "description": "Backup row subtitle with a relative time.",
+    "placeholders": {
+      "when": {"type": "String"}
+    }
+  },
+  "timeJustNow": "ابھی",
+  "timeMinutesAgo": "{count} منٹ پہلے",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "timeHoursAgo": "{count} گھنٹے پہلے",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "timeDaysAgo": "{count} دن پہلے",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "backupManualSuccess": "بیک اپ مکمل ہو گیا۔",
+  "backupManualFailed": "بیک اپ ناکام۔ دوبارہ کوشش کریں۔"
 }

@@ -12,6 +12,9 @@ class AppIcons {
   static const IconData language = TablerIcons.language;
   static const IconData theme = TablerIcons.moon;
   static const IconData backup = TablerIcons.cloudUpload;
+  static const IconData upload = TablerIcons.cloudUpload;
+  static const IconData restore = TablerIcons.cloudDownload;
+  static const IconData google = TablerIcons.brandGoogle;
   static const IconData about = TablerIcons.infoCircle;
   static const IconData logout = TablerIcons.logout;
   static const IconData delete = TablerIcons.trash;

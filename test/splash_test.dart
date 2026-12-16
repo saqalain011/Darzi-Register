@@ -30,7 +30,10 @@ Widget _app({required Widget home, bool reduceMotion = false}) {
   );
 }
 
-Widget _router() => StartupRouter(preload: Future<void>.value());
+Widget _router() => StartupRouter(
+  preload: Future<void>.value(),
+  resolveDestination: () async => const MainShell(),
+);
 
 void main() {
   testWidgets('cold launch shows animated splash then Home', (
@@ -82,7 +85,14 @@ void main() {
     WidgetTester tester,
   ) async {
     final Completer<void> preload = Completer<void>();
-    await tester.pumpWidget(_app(home: StartupRouter(preload: preload.future)));
+    await tester.pumpWidget(
+      _app(
+        home: StartupRouter(
+          preload: preload.future,
+          resolveDestination: () async => const MainShell(),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(SplashScreen), findsOneWidget);
     expect(find.byType(MainShell), findsNothing);
